@@ -2,10 +2,10 @@
   "display_name": "心语回响",
   "name": "HeartEcho",
   "id": "heart-echo",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "extension",
   "js": "index.js",
   "css": "style.css",
   "author": "stringkilo777",
-  "description": "集成分幕核心记忆、灵动开场白工坊（支持联动酒馆预设与杀八股插件）、9款高定日夜色卡主题、多人卡心智演化与跨窗编辑的双端记忆扩展。"
+  "description": "集成分幕核心记忆、极速零卡顿切换、10款阅读器级日夜色卡皮肤、强情感张力开场白工坊与多人卡心智演化的双端记忆扩展。"
 }
