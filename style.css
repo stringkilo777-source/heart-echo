@@ -1,6 +1,6 @@
 /* ==========================================================================
-   心语回响 (HeartEcho) v1.5.2 - 极速防污染双端样式表 & 10款阅读器级日夜色卡
-   Author: stringkilo777 | 强制防歪框漏字、修复浅色小字对比度、双行整齐顶栏
+   心语回响 (HeartEcho) v1.5.3 - 防撕裂防污染双端样式表 & 10款阅读器级日夜色卡
+   Author: stringkilo777 | 清除贴图边框干扰、硬件图层隔离防闪歪、紧凑胶囊通知
    ========================================================================== */
 
 /* ① 默认：跟随酒馆美化 */
@@ -167,37 +167,45 @@
 #he-root *::before,
 #he-root *::after {
   box-sizing: border-box !important;
+  border-image: none !important;
+  -webkit-border-image: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
 }
 
-/* ===== 顶部轻提示气泡 ===== */
+/* ===== 顶部紧凑小胶囊气泡（自适应字数宽度，绝不撑成大横幅！） ===== */
 #he-toast-wrap {
   position: fixed;
-  top: 14px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2000012;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   pointer-events: none;
-  width: 92vw;
-  max-width: 440px;
+  width: auto;
+  max-width: 84vw;
 }
 
 .he-toast {
   pointer-events: auto;
+  width: fit-content;
+  max-width: 340px;
   background: var(--he-panel) !important;
   color: var(--he-text) !important;
-  border: 1.5px solid var(--he-accent) !important;
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 13px;
-  line-height: 1.45;
-  box-shadow: var(--he-shadow);
-  display: flex;
+  border: 1px solid var(--he-accent) !important;
+  border-radius: 20px !important;
+  padding: 6px 13px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -221,11 +229,11 @@
 
 .he-finish-box {
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
   background: var(--he-bg) !important;
   color: var(--he-text) !important;
   border: 1.5px solid var(--he-accent) !important;
-  border-radius: 12px;
+  border-radius: 12px !important;
   box-shadow: var(--he-shadow);
   padding: 14px 16px;
   display: flex;
@@ -240,6 +248,7 @@
   height: 44px !important;
   border-radius: 50% !important;
   background: var(--he-panel) !important;
+  background-image: none !important;
   color: var(--he-accent) !important;
   border: 1.5px solid var(--he-accent) !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
@@ -299,7 +308,7 @@
   50% { transform: scale(1.07); }
 }
 
-/* ===== 主面板 ===== */
+/* ===== 主面板（独立硬件合成层，防止切短页签时撕裂顶栏！） ===== */
 #he-backdrop {
   position: fixed;
   inset: 0;
@@ -319,13 +328,16 @@
   height: 86vh;
   max-height: 88vh;
   background: var(--he-bg) !important;
+  background-image: none !important;
   color: var(--he-text) !important;
   border: 1px solid var(--he-border) !important;
-  border-radius: 12px;
+  border-radius: 12px !important;
   box-shadow: var(--he-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 
 #he-backdrop.he-fullscreen { padding: 0; }
@@ -334,11 +346,11 @@
   width: 100vw;
   height: 100vh;
   max-height: 100vh;
-  border-radius: 0;
+  border-radius: 0 !important;
   border: none !important;
 }
 
-/* ===== 双行整齐顶栏（修复图一非全屏乱成四行的问题！） ===== */
+/* ===== 双行整齐顶栏（加 translateZ(0) 独立图层锁死，绝不被下方页签带歪！） ===== */
 .he-header {
   flex-shrink: 0;
   display: flex;
@@ -346,7 +358,11 @@
   gap: 7px;
   padding: 9px 13px;
   background: var(--he-panel) !important;
+  background-image: none !important;
   border-bottom: 1px solid var(--he-border) !important;
+  transform: translateZ(0);
+  position: relative;
+  z-index: 2;
 }
 
 .he-header-top {
@@ -427,9 +443,11 @@
   display: flex;
   align-items: stretch;
   background: var(--he-panel) !important;
+  background-image: none !important;
   border-bottom: 1px solid var(--he-border) !important;
   overflow-x: auto;
   scrollbar-width: none;
+  transform: translateZ(0);
 }
 
 .he-tabs::-webkit-scrollbar { display: none; }
@@ -437,7 +455,7 @@
 #he-root button.he-tab {
   flex: 1 0 auto !important;
   width: auto !important;
-  min-width: max-content !important;
+  min-width: 0 !important;
   min-height: 42px !important;
   height: auto !important;
   padding: 9px 12px !important;
@@ -446,6 +464,7 @@
   color: var(--he-muted) !important;
   -webkit-text-fill-color: var(--he-muted) !important;
   background: transparent !important;
+  background-image: none !important;
   border: none !important;
   border-bottom: 2.5px solid transparent !important;
   border-radius: 0 !important;
@@ -475,12 +494,12 @@
   padding: 7px 9px;
   background: var(--he-panel) !important;
   border: 1px solid var(--he-border) !important;
-  border-radius: 8px;
+  border-radius: 8px !important;
 }
 
 #he-root button.he-char-pill {
   width: auto !important;
-  min-width: max-content !important;
+  min-width: 0 !important;
   height: auto !important;
   display: inline-flex !important;
   align-items: center;
@@ -490,6 +509,7 @@
   font-size: 12px !important;
   border: 1px solid var(--he-border) !important;
   background: var(--he-card) !important;
+  background-image: none !important;
   color: var(--he-muted) !important;
   -webkit-text-fill-color: var(--he-muted) !important;
   box-shadow: none !important;
@@ -508,25 +528,29 @@
 .he-dot.on { background: var(--he-accent); }
 .he-dot.off { border: 1px solid var(--he-muted); background: transparent; }
 
-/* ===== 主体滚动区 ===== */
+/* ===== 主体滚动区（固定纵向滚动条槽位 scrollbar-gutter + overflow-y: scroll，彻底杜绝短页签重排闪歪！） ===== */
 .he-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transform: translateZ(0);
 }
 
-.he-pane { display: none; flex-direction: column; gap: 12px; }
+.he-pane { display: none; flex-direction: column; gap: 12px; width: 100%; }
 .he-pane.he-active { display: flex; }
 
-/* ===== 卡片与强制防歪框表单（彻底解决图一框包不全字的问题！） ===== */
+/* ===== 卡片与防歪框表单 ===== */
 .he-card {
   background: var(--he-card) !important;
+  background-image: none !important;
   border: 1px solid var(--he-border) !important;
-  border-radius: 8px;
+  border-radius: 8px !important;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -576,6 +600,7 @@
 
 #he-root button.he-zoom-icon-btn {
   background: var(--he-input-bg) !important;
+  background-image: none !important;
   border: 1px solid var(--he-border) !important;
   color: var(--he-muted) !important;
   border-radius: 4px !important;
@@ -606,10 +631,11 @@
   line-height: 1.45;
 }
 
-/* ★ 解除酒馆全局对 input / textarea / select 的固定宽高或黑底限制！ */
 #he-root input.he-input,
 #he-root textarea.he-textarea,
 #he-root select.he-select {
+  appearance: none;
+  -webkit-appearance: none;
   display: block;
   width: 100% !important;
   max-width: 100% !important;
@@ -617,6 +643,7 @@
   height: auto !important;
   background: var(--he-input-bg) !important;
   background-color: var(--he-input-bg) !important;
+  background-image: none !important;
   color: var(--he-text) !important;
   -webkit-text-fill-color: var(--he-text) !important;
   border: 1px solid var(--he-border) !important;
@@ -628,6 +655,12 @@
   box-shadow: none !important;
   outline: none !important;
   text-shadow: none !important;
+  transform: none !important;
+}
+
+#he-root select.he-select {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
 }
 
 #he-root select.he-select.he-inline-sel {
@@ -664,39 +697,48 @@
   border-color: var(--he-accent) !important;
 }
 
-/* ★ 强制所有按钮自适应文字宽度，绝不截断漏字或歪边框！ */
+/* ★ 彻底修复按钮包不住字与歪边框：禁用 min-width:max-content 兼容性 Bug，改用标准内联弹性盒 + transform:none！ */
 #he-root button.he-btn {
   appearance: none !important;
   -webkit-appearance: none !important;
+  box-sizing: border-box !important;
   width: auto !important;
-  min-width: max-content !important;
-  max-width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
   height: auto !important;
-  min-height: 28px !important;
+  min-height: 30px !important;
   background: var(--he-input-bg) !important;
+  background-image: none !important;
   color: var(--he-text) !important;
   -webkit-text-fill-color: var(--he-text) !important;
   border: 1px solid var(--he-border) !important;
   border-radius: 6px !important;
-  padding: 5px 10px !important;
+  padding: 5px 11px !important;
   margin: 0 !important;
   font-size: 12px !important;
-  line-height: 1.35 !important;
+  line-height: 1.4 !important;
   box-shadow: none !important;
   text-shadow: none !important;
+  transform: none !important;
   cursor: pointer;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 5px;
   white-space: nowrap !important;
-  flex-shrink: 0;
+  flex: 0 0 auto !important;
   transition: none !important;
 }
 
 #he-root button.he-btn span {
+  display: inline-block;
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
+  line-height: 1.4 !important;
+}
+
+#he-root button.he-btn svg {
+  flex-shrink: 0 !important;
 }
 
 #he-root button.he-btn::before,
@@ -726,21 +768,24 @@
 #he-root button.he-btn-danger {
   color: var(--he-danger) !important;
   -webkit-text-fill-color: var(--he-danger) !important;
-  border-color: rgba(212, 106, 106, 0.48) !important;
+  border-color: rgba(212, 106, 106, 0.5) !important;
 }
 
 .he-badge {
+  display: inline-block;
   font-size: 11px;
+  line-height: 1.35;
   padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid var(--he-border);
-  background: var(--he-input-bg);
+  border-radius: 4px !important;
+  border: 1px solid var(--he-border) !important;
+  background: var(--he-input-bg) !important;
+  background-image: none !important;
   color: var(--he-muted) !important;
   -webkit-text-fill-color: var(--he-muted) !important;
   white-space: nowrap;
 }
 
-/* ★ 修复图二：所有日间浅色皮肤下选档按钮及其下方 <small> 说明文字清晰度！ */
+/* 选档四格按钮 */
 .he-gear-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
 .he-gear-group-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; }
 
@@ -751,6 +796,7 @@
 
 #he-root button.he-gear-btn {
   width: 100% !important;
+  min-width: 0 !important;
   height: auto !important;
   min-height: 46px !important;
   padding: 7px 8px !important;
@@ -761,10 +807,12 @@
   border-radius: 6px !important;
   border: 1px solid var(--he-border) !important;
   background: var(--he-input-bg) !important;
+  background-image: none !important;
   color: var(--he-text) !important;
   -webkit-text-fill-color: var(--he-text) !important;
   box-shadow: none !important;
   text-shadow: none !important;
+  transform: none !important;
   cursor: pointer;
   line-height: 1.4 !important;
   white-space: normal !important;
@@ -796,7 +844,6 @@
 #he-root button.he-gear-btn.he-active small {
   color: var(--he-text) !important;
   -webkit-text-fill-color: var(--he-text) !important;
-  opacity: 0.92 !important;
 }
 
 .he-mod-checks { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -806,19 +853,18 @@
   align-items: center;
   gap: 5px;
   padding: 4px 9px;
-  border-radius: 6px;
-  border: 1px solid var(--he-border);
-  background: var(--he-input-bg);
+  border-radius: 6px !important;
+  border: 1px solid var(--he-border) !important;
+  background: var(--he-input-bg) !important;
   color: var(--he-text) !important;
   font-size: 12px;
   cursor: pointer;
 }
 
-/* 折叠手风琴块 */
 .he-fold {
-  border: 1px solid var(--he-border);
-  border-radius: 7px;
-  background: var(--he-input-bg);
+  border: 1px solid var(--he-border) !important;
+  border-radius: 7px !important;
+  background: var(--he-input-bg) !important;
   overflow: hidden;
 }
 
@@ -841,7 +887,7 @@
 
 .he-fold-body {
   padding: 9px 11px;
-  border-top: 1px solid var(--he-border);
+  border-top: 1px solid var(--he-border) !important;
   font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -851,20 +897,22 @@
   overflow-y: auto;
 }
 
-/* ===== 底栏 ===== */
+/* ===== 底栏（独立图层防抖，不显示长报错） ===== */
 .he-footer {
   flex-shrink: 0;
   padding: 9px 14px;
   background: var(--he-panel) !important;
+  background-image: none !important;
   border-top: 1px solid var(--he-border) !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  transform: translateZ(0);
 }
 
-.he-status-bar { font-size: 12px; color: var(--he-muted) !important; flex: 1; min-width: 140px; }
+.he-status-bar { font-size: 12px; color: var(--he-muted) !important; flex: 1; min-width: 120px; }
 
 /* ===== 二级弹窗 ===== */
 #he-submodal {
@@ -887,7 +935,7 @@
   background: var(--he-bg) !important;
   color: var(--he-text) !important;
   border: 1px solid var(--he-accent) !important;
-  border-radius: 10px;
+  border-radius: 10px !important;
   box-shadow: var(--he-shadow);
   display: flex;
   flex-direction: column;
