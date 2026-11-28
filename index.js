@@ -1113,7 +1113,7 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
     picked.push(`【第${i}楼 · ${speaker}】\n${raw}`);
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
-}
+          }
 
 // =========================================================================
 // 七、清爽折叠版二级弹窗系统
@@ -1396,7 +1396,7 @@ function openFloorManageModal(d) {
       doInsertAt(raw);
     });
   });
-            }
+}
 
 // =========================================================================
 // 八、主界面挂载（双行整齐顶栏 + 原生直入0楼与一键润色开场白工坊）
