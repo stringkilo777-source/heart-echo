@@ -2,10 +2,10 @@
   "display_name": "心语回响",
   "name": "HeartEcho",
   "id": "heart-echo",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "type": "extension",
   "js": "index.js",
   "css": "style.css",
   "author": "stringkilo777",
-  "description": "集成分幕核心记忆、全量读取预设+人设+所有已挂载世界书的群像开场白工坊、10款高清日夜色卡与首屏秒开优化的双端记忆扩展。"
+  "description": "集成分幕核心记忆、酒馆原生管线直入第0楼开场白与一键定向润色、硬件防撕裂高清10色卡皮肤、多人卡心智演化的双端记忆扩展。"
 }
