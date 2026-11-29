@@ -18,7 +18,7 @@
 - **关系主动推进引擎 & 防复读机破局锁**：内置四档关系推进器（专治角色木头人不送礼、跨越关系默认暧昧恋情、卡瓶颈死活不表白正名）与火葬场强制实质行动锁（专治口头喊“冲我来/一起死”的道德复读机）。
 
 ### 2. 掉马四档变速箱 & 防吃书物理黑名单
-- **通用伏笔 / 掉马四档推进器**：一键切换 `①埋种潜伏` / `②重影暗中铺垫` / `③违和蓄势试探` / `④本回合立即引爆`，精准掌控马甲揭晓、危机爆发或惊喜筹备的节奏，防 AI 开天眼提前剧透或死都不爆。
+- **通用伏笔 / 掉马四档推进器**：一键切换四种模式，精准掌控马甲揭晓、危机爆发或惊喜筹备的节奏，防 AI 开天眼提前剧透或死都不爆。
 - **不可逆物理 / 战力 / 伤病钢印**：锁死已治愈旧伤、真实修为/异能上限、物资余量与性别伪装完好度，严禁 AI 吃书乱编旧疾复发卖惨。
 
 ### 3. 隐藏百楼不断气的「切口快照」与安全楼层管理
@@ -48,7 +48,7 @@
 - **安卓 Tauri Tavern 路径**：
   `/storage/emulated/0/Android/data/com.tauritavern.client/data/extensions/third-party/heart-echo/`
 - **PC 标准版 SillyTavern 路径**：
-  `SillyTavern/data/<你的用户名>/extensions/third-party/heart-echo/`
+  `SillyTavern/data/<stringkilo777>/extensions/third-party/heart-echo/`
 
 ---
 
