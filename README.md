@@ -41,7 +41,7 @@
 
 ### 方法一：通过酒馆 GitHub 扩展链接一键安装（推荐）
 1. 打开 SillyTavern / Tauri Tavern，进入顶部 **「扩展 (Extensions)」** -> **「安装扩展 (Install Extension)」**。
-2. 粘贴本仓库 GitHub 链接：`https://github.com/stringkilo777-source/heart-echo/tree/main`，点击安装即可。
+2. 粘贴本仓库 GitHub 链接：`https://github.com/stringkilo777-source/heart-echo`，点击安装即可。
 
 ### 方法二：手动放入目录安装
 下载本仓库全部文件（确保文件夹名为 `heart-echo`，内含 `manifest.json`、`index.js`、`style.css`），放入对应扩展目录后**彻底重启酒馆**：
