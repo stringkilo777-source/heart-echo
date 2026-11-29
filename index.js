@@ -1231,6 +1231,164 @@ function openFloorManageModal(d) {
   });
 }
 
+  // 一键导出与导入备份管理弹窗（支持全量整机迁移 / 单窗口分享 / 剪贴板兜底）
+  function openBackupModal(d) {
+    const buildFullPayload = includeKey => {
+      const clonedSet = JSON.parse(JSON.stringify(globalSettings));
+      if (!includeKey) {
+        clonedSet.apiKey = '';
+        if (Array.isArray(clonedSet.apiPresets)) clonedSet.apiPresets.forEach(p => { p.apiKey = ''; });
+      }
+      return {
+        backupType: 'heart_echo_full_v1',
+        version: PLUGIN_VERSION,
+        exportedAt: new Date().toLocaleString(),
+        globalSettings: clonedSet,
+        shelf: loadShelf(),
+        currentChatData: isValidActiveChat() ? getWorkingData() : null
+      };
+    };
+
+    const buildChatPayload = () => ({
+      backupType: 'heart_echo_chat_v1',
+      version: PLUGIN_VERSION,
+      exportedAt: new Date().toLocaleString(),
+      charName: remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '角色'),
+      currentChatData: getWorkingData()
+    });
+
+    const downloadJson = (obj, prefix) => {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${prefix}_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+    };
+
+    const applyImportedJson = rawStr => {
+      let parsed = null;
+      try { parsed = JSON.parse(String(rawStr || '').trim()); } catch (e) {
+        showToast('备份文件格式错误，非合法 JSON', 'err');
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object') { showToast('无效的备份内容', 'err'); return; }
+
+      const isFull = parsed.backupType === 'heart_echo_full_v1';
+      const isChat = parsed.backupType === 'heart_echo_chat_v1' || Array.isArray(parsed.profiles) || Array.isArray(parsed.acts);
+      if (!isFull && !isChat) { showToast('未识别为心语回响备份文件', 'err'); return; }
+
+      const desc = isFull
+        ? `检测到<b>全量整机备份</b>（导出于 ${escapeHtml(parsed.exportedAt || '未知时间')}），将合并恢复【角色书架全部存档 + 提示词预设 + 全局设置${isValidActiveChat() && parsed.currentChatData ? ' + 当前聊天记忆' : ''}】。确定恢复吗？`
+        : `检测到<b>单窗口记忆备份</b>，将覆盖导入到当前窗口（原记忆会自动留存至历史时光机）。确定导入吗？`;
+
+      openConfirmDialog('恢复备份数据', desc, '确认导入恢复', async () => {
+        if (isFull) {
+          if (parsed.globalSettings) {
+            const keepOldKey = globalSettings.apiKey;
+            const keepOldPresets = globalSettings.apiPresets;
+            globalSettings = Object.assign(createDefaultSettings(), parsed.globalSettings);
+            if (!globalSettings.apiKey && keepOldKey) globalSettings.apiKey = keepOldKey;
+            if ((!Array.isArray(globalSettings.apiPresets) || !globalSettings.apiPresets.some(p => p.apiKey)) && Array.isArray(keepOldPresets) && keepOldPresets.length) {
+              globalSettings.apiPresets = keepOldPresets;
+            }
+            saveGlobalSettings();
+            applyThemeClass();
+            applyFabPosition();
+          }
+          if (parsed.shelf && typeof parsed.shelf === 'object') {
+            const mergedShelf = Object.assign(loadShelf(), parsed.shelf);
+            localStorage.setItem(STORAGE_SHELF_KEY, JSON.stringify(mergedShelf));
+          }
+          if (parsed.currentChatData && isValidActiveChat()) {
+            pushHistorySnapshot(d, '导入全量备份前自动留存');
+            Object.assign(d, normalizeDataShape(parsed.currentChatData, getCtx().name2 || '主控角色'));
+            await saveWorkingData();
+          }
+        } else {
+          if (!isValidActiveChat() && !remoteEditTarget) {
+            showToast('请先进入一个角色聊天窗口后再导入单窗记忆', 'err');
+            return;
+          }
+          const chatSrc = parsed.currentChatData || parsed;
+          pushHistorySnapshot(d, '导入单窗备份前自动留存');
+          Object.assign(d, normalizeDataShape(chatSrc, parsed.charName || getCtx().name2 || '主控角色'));
+          await saveWorkingData();
+        }
+        renderedTabsSet.clear();
+        renderPanelFromData();
+        showToast('备份已成功导入恢复！', 'ok');
+      });
+    };
+
+    openSubModal(
+      `数据备份与迁移中心（一键导出 / 导入）`,
+      `
+        <div class="he-card">
+          <div class="he-card-head"><span>一、导出备份（换机防丢档 / 分享存档）</span></div>
+          <label class="he-row" style="font-size:12px; cursor:pointer;">
+            <input type="checkbox" id="he-bak-inc-key" />
+            <span>在全量备份中包含 API 密钥（自己换设备迁移时可勾；发给他人请勿勾选以防泄密！）</span>
+          </label>
+          <div class="he-row">
+            <button class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份 (.json)</span></button>
+            <button class="he-btn" id="he-bak-dl-chat">${ICONS.book} <span>仅导出当前窗口记忆 (.json)</span></button>
+            <button class="he-btn" id="he-bak-copy-full"><span>复制全量备份码</span></button>
+          </div>
+        </div>
+
+        <div class="he-card">
+          <div class="he-card-head"><span>二、导入恢复（自动识别全量包或单窗包）</span></div>
+          <div class="he-row">
+            <input type="file" id="he-bak-file" accept=".json,application/json" style="display:none !important;" />
+            <button class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 备份文件导入</span></button>
+          </div>
+          <details class="he-fold" style="margin-top:4px;">
+            <summary>安卓文件不好找？点此直接粘贴备份码文本恢复</summary>
+            <div class="he-fold-body" style="display:flex; flex-direction:column; gap:6px;">
+              <textarea class="he-textarea" id="he-bak-paste-ta" placeholder="将复制的 JSON 备份文本粘贴在此处..." style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea>
+              <div class="he-row" style="justify-content:flex-end;">
+                <button class="he-btn he-btn-primary" id="he-bak-paste-go"><span>解析文本并恢复</span></button>
+              </div>
+            </div>
+          </details>
+        </div>
+      `,
+      false,
+      body => {
+        body.querySelector('#he-bak-dl-full')?.addEventListener('click', () => {
+          const inc = !!body.querySelector('#he-bak-inc-key')?.checked;
+          downloadJson(buildFullPayload(inc), '心语回响_全量备份');
+          showToast('已导出全量备份 .json 文件', 'ok');
+        });
+        body.querySelector('#he-bak-dl-chat')?.addEventListener('click', () => {
+          const cName = remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '当前窗口');
+          downloadJson(buildChatPayload(), `心语回响_单窗记忆_${cName}`);
+          showToast('已导出当前窗口记忆 .json', 'ok');
+        });
+        body.querySelector('#he-bak-copy-full')?.addEventListener('click', async () => {
+          const inc = !!body.querySelector('#he-bak-inc-key')?.checked;
+          await navigator.clipboard?.writeText(JSON.stringify(buildFullPayload(inc)));
+          showToast('已复制全量备份码到剪贴板', 'ok');
+        });
+        const fileInp = body.querySelector('#he-bak-file');
+        body.querySelector('#he-bak-pick-file')?.addEventListener('click', () => fileInp?.click());
+        fileInp?.addEventListener('change', async e => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const txt = await f.text();
+          applyImportedJson(txt);
+        });
+        body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => {
+          const txt = body.querySelector('#he-bak-paste-ta')?.value || '';
+          if (!txt.trim()) { showToast('请先粘贴备份文本', 'err'); return; }
+          applyImportedJson(txt);
+        });
+      }
+    );
+  }
+  
 // =========================================================================
 // 八、主界面挂载（去除了全部外部插件字样 + 重构原生直入第0楼 & 一键定向润色开场白工坊！）
 // =========================================================================
@@ -1535,6 +1693,13 @@ function mountUI() {
               <div class="he-label"><span id="he-prompt-readonly-tip">系统总结提示词</span>${zoomBtnHtml('he-set-prompt', '系统总结提示词')}</div>
               <textarea class="he-textarea" id="he-set-prompt" style="min-height:120px;"></textarea>
             </div>
+              <div class="he-card">
+                <div class="he-card-head">
+                  <span>数据备份与迁移（换机防丢档 / 导入恢复）</span>
+                  <button class="he-btn he-btn-primary" data-act="open-backup-mgr">${ICONS.shelf} <span>打开一键导出 / 导入备份中心</span></button>
+                </div>
+                <div class="he-hint">支持一键导出/恢复全部角色书架存档、提示词预设与当前窗口记忆（默认自动隐藏 API 密钥防误发泄密）。</div>
+              </div>
           </div>
         </div>
 
@@ -2455,6 +2620,8 @@ ${curZeroText}`;
         saveGlobalSettings(); renderSingleTabLazy('settings', true); showToast('已删除自定义提示词', 'ok');
       } else if (act === 'fetch-models') {
         collectFormToData(); await handleFetchModels();
+      } else if (act === 'open-backup-mgr') {
+        collectFormToData(); openBackupModal(d);
       }
     });
   }
