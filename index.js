@@ -208,25 +208,36 @@ You are an objective literary archivist analyzing a private adult fictional role
     setTimeout(() => { if (item.parentNode) item.remove(); }, isErr ? 4500 : 2200);
   }
 
-  function showFinishAlertModal(titleText, summaryPreviewText, onDirectSave, onGoInspect, onDiscard) {
+    function showFinishAlertModal(titleText, summaryPreviewText, onDirectSave, onGoInspect, onDiscard) {
     const alertEl = document.getElementById('he-finish-alert');
     const bodyEl = document.getElementById('he-finish-alert-body');
     if (!alertEl || !bodyEl) return;
 
+    const closeSelf = () => alertEl.classList.remove('he-open');
+
     bodyEl.innerHTML = `
-      <div class="he-card-head"><span>${ICONS.spark} ${escapeHtml(titleText)}</span></div>
-      <div class="he-hint" style="max-height:120px; overflow-y:auto; background:var(--he-input-bg); padding:8px 10px; border-radius:6px; border:1px solid var(--he-border); color:var(--he-text) !important;">${escapeHtml(summaryPreviewText)}</div>
+      <div class="he-card-head" style="flex-wrap:nowrap;">
+        <span style="flex:1;">${ICONS.spark} ${escapeHtml(titleText)}</span>
+        <button class="he-btn" id="he-fin-x" title="关闭弹窗">${ICONS.close}</button>
+      </div>
+      <div class="he-hint" style="max-height:130px; overflow-y:auto; background:var(--he-input-bg); padding:8px 10px; border-radius:6px; border:1px solid var(--he-border); color:var(--he-text) !important;">${escapeHtml(summaryPreviewText)}</div>
       <div class="he-row" style="justify-content:flex-end; margin-top:4px;">
         ${onDiscard ? `<button class="he-btn he-btn-danger" id="he-fin-discard"><span>放弃本次</span></button>` : ''}
         ${onGoInspect ? `<button class="he-btn" id="he-fin-inspect"><span>打开面板查看</span></button>` : ''}
-        ${onDirectSave ? `<button class="he-btn he-btn-primary" id="he-fin-save">${ICONS.check} <span>直接确认存盘</span></button>` : ''}
+        ${onDirectSave
+          ? `<button class="he-btn he-btn-primary" id="he-fin-save">${ICONS.check} <span>直接确认存盘</span></button>`
+          : `<button class="he-btn he-btn-primary" id="he-fin-ok">${ICONS.check} <span>我知道了</span></button>`}
       </div>
     `;
     alertEl.classList.add('he-open');
-    bodyEl.querySelector('#he-fin-save')?.addEventListener('click', () => { alertEl.classList.remove('he-open'); onDirectSave(); });
-    bodyEl.querySelector('#he-fin-inspect')?.addEventListener('click', () => { alertEl.classList.remove('he-open'); onGoInspect(); });
-    bodyEl.querySelector('#he-fin-discard')?.addEventListener('click', () => { alertEl.classList.remove('he-open'); onDiscard(); });
-  }
+
+    alertEl.onclick = e => { if (e.target === alertEl) closeSelf(); };
+    bodyEl.querySelector('#he-fin-x')?.addEventListener('click', closeSelf);
+    bodyEl.querySelector('#he-fin-ok')?.addEventListener('click', closeSelf);
+    bodyEl.querySelector('#he-fin-save')?.addEventListener('click', () => { closeSelf(); onDirectSave(); });
+    bodyEl.querySelector('#he-fin-inspect')?.addEventListener('click', () => { closeSelf(); onGoInspect(); });
+    bodyEl.querySelector('#he-fin-discard')?.addEventListener('click', () => { closeSelf(); onDiscard(); });
+    }
 
   function flashButtonSaved(btnEl, tempText) {
     if (!btnEl) return;
@@ -2037,36 +2048,32 @@ function mountUI() {
     const charName = ctx.name2 || 'Char';
     const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES[2];
 
-    const titleLine = op.addTitleHeader
-      ? '- 开头附一行极简纯文本小标题（格式如：—— 标题 ——），随后空一行进入正文，勿加多余HTML代码'
-      : '- 无需加章节标题或分割线，直接从场景画面第一句切入正文';
     const statusLine = op.keepStatusTheater
-      ? '- 正文结束后，请正常输出预设或世界书所要求的状态栏、小剧场等组件'
-      : '- 本次仅输出干净的小说正文，忽略并停止输出状态栏、折叠面板或小剧场';
+      ? '- 组件规范：请按当前预设或世界书的原有格式，正常保留思维链、角色心声弹幕、状态栏或小剧场等附加模块。'
+      : '- 纯净画面：本次仅需呈现开篇正文（可保留预设内嵌的行间小彩蛋，但省略底部的状态面板或尾声小剧场）。';
 
-    const metaPrompt = `当前回合进入元指令。停止旧剧情，进入【开场白模式】，开始创作故事开场白：
+    const metaPrompt = `【心语回响 · 新局序幕场记单】
+本轮请暂停常规接龙，为当前故事撰写一段全新的开篇第 0 楼正文。
 
-请严格遵循以下开场构想，同时保持世界观、所有人物设定与逻辑连续性：
-「${op.guidance || '请结合角色设定、世界书背景与玩家设定，自然展开一段富有生活气息与恰当留白的初遇/开篇场景。'}」
+▶ 场记情境与动线要求：
+${op.guidance || '请依据角色档案、挂载的世界书背景与玩家设定，构思一幕富有生活实感与呼吸感的开场画面。'}
 
-创作开场白请遵循以下原则：
-0. 作为故事开篇，忽略过往对话历史，仅以原设定与世界书为基础，谨慎使用回忆和倒叙。
-1. 仔细核对 ${charName}、${userName} 及相关配角/队友/NPC 的设定细节，塑造立体自然、对话贴近真实生活的人物，让在场的队友或周围人物保有适度鲜活的存在感，切勿生硬剥离背景。
-2. 融合玩家设定：${scaleRule}
-3. 匹配当前关系阶段的分寸感，视角与称呼采用预设要求的形式，字数约 ${op.wordTarget || '800-1500字'}。
-${titleLine}
+▶ 执笔细则：
+1. 起点归零：以原始设定集与世界书为唯一基准展开新局，不引用过往历史记录，避免冗长的背景倒叙。
+2. 群像与人味：准确还原 ${charName}、${userName} 及在场同伴/路人的性格反差与日常相处细节；保持真实的空间层次与周围环境声息，避免将人物生硬剥离背景。
+3. 玩家分寸：${scaleRule}
+4. 镜头与收束：符合双方当前关系阶段的距离感，人称视角遵循预设规范，篇幅控制在 ${op.wordTarget || '800-1500字'} 左右，无需额外添加章节标题，直接以画面切入并在留有互动余地处收尾。
 ${statusLine}`;
 
     isSummarizing = true;
     updateFabBusyBadge(true, '写开场白');
     closePanel();
-    showToast('正在通过酒馆原生管线创作开场白，完成后自动存入第0楼新分支...', 'ok');
+    showToast('正在通过酒馆原生管线创作开场白...', 'ok');
 
     let resultText = await runViaRealTavernPipelineToFloorZero(metaPrompt);
 
-    // 若特殊环境禁用了斜杠指令，则用干净API兜底
     if (!resultText) {
-      const llmRes = await callCleanLLM('你是细腻克制的互动小说主笔，只输出开场白正文，不写多余解释。', metaPrompt, len => updateFabBusyBadge(true, `${len}字`), true);
+      const llmRes = await callCleanLLM('你是细腻克制的互动叙事主笔，直接输出开篇正文，不写多余寒暄解释。', metaPrompt, len => updateFabBusyBadge(true, `${len}字`), true);
       if (llmRes?.text) resultText = stripModelReasoningBlocks(llmRes.text);
     }
 
