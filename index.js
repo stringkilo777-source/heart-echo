@@ -6,7 +6,7 @@
   // =========================================================================
   const PLUGIN_ID = 'heart-echo';
   const PLUGIN_NAME = '心语回响';
-  const PLUGIN_VERSION = '1.5.5';
+  const PLUGIN_VERSION = '1.5.6';
   const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
   const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
   const STORAGE_EMERGENCY_KEY = 'he_emergency_floor_backup_v1';
@@ -37,19 +37,6 @@
 
   function escapeHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  // ★ 专治安卓本地酒馆（手机浏览器）软键盘收起后网页被顶上去下不来的视口复位器！
-  function resetMobileBrowserScroll() {
-    try {
-      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
-      if (document.documentElement && document.documentElement.scrollTop !== 0) {
-        document.documentElement.scrollTop = 0;
-      }
-      if (document.body && document.body.scrollTop !== 0) {
-        document.body.scrollTop = 0;
-      }
-    } catch (_) {}
   }
 
   const ICONS = {
@@ -181,7 +168,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 三、状态变量、小巧胶囊提示、带三重关闭出口的完成提醒窗与安全存储
+  // 三、状态变量、小巧胶囊提示、三重关闭提醒窗与安全存储
   // =========================================================================
   let globalSettings = createDefaultSettings();
   let currentTab = 'acts';
@@ -219,7 +206,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     setTimeout(() => { if (item.parentNode) item.remove(); }, isErr ? 4500 : 2200);
   }
 
-  // ★ 修复死锁：配备右上角 ×、点击黑底关闭、以及保底「我知道了」按钮三重安全退出机制！
   function showFinishAlertModal(titleText, summaryPreviewText, onDirectSave, onGoInspect, onDiscard) {
     const alertEl = document.getElementById('he-finish-alert');
     const bodyEl = document.getElementById('he-finish-alert-body');
@@ -227,7 +213,7 @@ You are an objective literary archivist analyzing a private adult fictional role
 
     const closeSelf = () => {
       alertEl.classList.remove('he-open');
-      resetMobileBrowserScroll();
+      alertEl.style.display = 'none';
     };
 
     bodyEl.innerHTML = `
@@ -244,6 +230,7 @@ You are an objective literary archivist analyzing a private adult fictional role
           : `<button class="he-btn he-btn-primary" id="he-fin-ok">${ICONS.check} <span>我知道了</span></button>`}
       </div>
     `;
+    alertEl.style.display = 'flex';
     alertEl.classList.add('he-open');
 
     alertEl.onclick = e => { if (e.target === alertEl) closeSelf(); };
@@ -615,7 +602,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 五、世界书接口 & 酒馆真实原生管线生成到第 0 楼
+  // 五、世界书读写接口、世界书条目读取与原生管线生成到第 0 楼
   // =========================================================================
   function getStHeaders() {
     const ctx = getCtx();
@@ -643,7 +630,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   async function fetchAvailableWorldBooks() {
     const names = new Set();
     if (Array.isArray(window.world_names)) window.world_names.forEach(n => n && names.add(n));
-    document.querySelectorAll('#world_editor_select option, #character_world option').forEach(opt => {
+    document.querySelectorAll('#world_editor_select option, #character_world option, #world_info option').forEach(opt => {
       const v = (opt.textContent || opt.value || '').trim();
       if (v && v !== 'None' && !v.includes('---') && !v.includes('选择')) names.add(v);
     });
@@ -657,6 +644,29 @@ You are an objective literary archivist analyzing a private adult fictional role
       } catch (_) {}
     }
     return Array.from(names);
+  }
+
+  async function fetchEntriesOfWorldBook(worldName) {
+    if (!worldName) return [];
+    try {
+      const res = await fetch('/api/worldinfo/get', {
+        method: 'POST',
+        headers: getStHeaders(),
+        body: JSON.stringify({ name: worldName })
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Object.values(data?.entries || {})
+        .filter(e => e && e.content && String(e.content).trim().length > 0)
+        .sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100))
+        .map(e => ({
+          name: e.comment || (Array.isArray(e.key) && e.key.length ? e.key.join(', ') : `条目 #${e.uid ?? 0}`),
+          disabled: !!e.disable,
+          content: String(e.content).trim()
+        }));
+    } catch (_) {
+      return [];
+    }
   }
 
   function getCharacterBoundWorldBook() {
@@ -780,7 +790,7 @@ You are an objective literary archivist analyzing a private adult fictional role
     if (globalSettings.enableJailbreak && globalSettings.jailbreakPrompt) sysParts.push(globalSettings.jailbreakPrompt.trim());
     sysParts.push(systemPrompt);
     if (globalSettings.enableExtraRef && globalSettings.extraRefPrompt) {
-      sysParts.push('【附加预设参考要求】：\n' + globalSettings.extraRefPrompt.trim());
+      sysParts.push('【附加预设与世界书参考要求】：\n' + globalSettings.extraRefPrompt.trim());
     }
 
     const messages = [{ role: 'system', content: sysParts.join('\n\n') }, { role: 'user', content: userContent }];
@@ -961,7 +971,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 七、二级弹窗系统（诊断器、时光机、楼层挂载、世界书、一键备份与迁移中心）
+  // 七、二级弹窗系统（新增「自由选择世界书并勾选条目导入参考框」弹窗！）
   // =========================================================================
   function openSubModal(titleText, bodyHtml, isFullZoom, onMount) {
     const sm = document.getElementById('he-submodal');
@@ -972,13 +982,17 @@ You are an objective literary archivist analyzing a private adult fictional role
     box.classList.toggle('he-zoom-full', !!isFullZoom);
     head.textContent = titleText;
     body.innerHTML = bodyHtml;
+    sm.style.display = 'flex';
     sm.classList.add('he-open');
     if (typeof onMount === 'function') onMount(body);
   }
 
   function closeSubModal() {
-    document.getElementById('he-submodal')?.classList.remove('he-open');
-    resetMobileBrowserScroll();
+    const sm = document.getElementById('he-submodal');
+    if (sm) {
+      sm.classList.remove('he-open');
+      sm.style.display = 'none';
+    }
   }
 
   function openConfirmDialog(title, descHtml, confirmLabel, onConfirm) {
@@ -1137,6 +1151,84 @@ You are an objective literary archivist analyzing a private adult fictional role
     });
   }
 
+  // ★ 新增：自由选择任意世界书并勾选条目导入「附加参考框」（支持追加或覆盖！）
+  async function openImportWorldBookEntriesModal() {
+    const books = await fetchAvailableWorldBooks();
+    if (!books.length) {
+      showToast('未检测到可用的世界书', 'err');
+      return;
+    }
+    const bound = getCharacterBoundWorldBook();
+    const defaultBook = (bound && books.includes(bound)) ? bound : books[0];
+    let currentEntries = [];
+
+    const optsHtml = books.map(b => `<option value="${escapeHtml(b)}" ${b === defaultBook ? 'selected' : ''}>${escapeHtml(b)}${b === bound ? ' (当前角色绑定)' : ''}</option>`).join('');
+
+    openSubModal(
+      `勾选世界书条目导入参考框`,
+      `
+        <div class="he-row">
+          <span class="he-label" style="margin:0;">选择世界书：</span>
+          <select class="he-select" id="he-imp-wb-sel" style="flex:1;">${optsHtml}</select>
+        </div>
+        <div id="he-imp-wb-list" style="display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto; margin-top:4px;"></div>
+        <div class="he-row" style="justify-content:flex-end; margin-top:8px;">
+          <button class="he-btn" id="he-imp-wb-append"><span>追加到现有参考词末尾</span></button>
+          <button class="he-btn he-btn-primary" id="he-imp-wb-replace"><span>覆盖写入参考框</span></button>
+        </div>
+      `,
+      false,
+      async body => {
+        const listWrap = body.querySelector('#he-imp-wb-list');
+        const selEl = body.querySelector('#he-imp-wb-sel');
+
+        const loadBookEntries = async bName => {
+          if (!listWrap) return;
+          listWrap.innerHTML = `<div class="he-hint">正在读取《${escapeHtml(bName)}》条目...</div>`;
+          currentEntries = await fetchEntriesOfWorldBook(bName);
+          if (!currentEntries.length) {
+            listWrap.innerHTML = `<div class="he-hint">该世界书中暂无有效文本条目。</div>`;
+            return;
+          }
+          listWrap.innerHTML = currentEntries.map((ent, idx) => `
+            <label class="he-card" style="cursor:pointer; padding:8px 10px;">
+              <div class="he-row">
+                <input type="checkbox" class="he-wb-ent-chk" data-idx="${idx}" />
+                <b>${escapeHtml(ent.name)}</b>
+                ${ent.disabled ? '<span class="he-badge">原书未启用</span>' : ''}
+              </div>
+              <div class="he-hint">${escapeHtml(ent.content.slice(0, 95))}${ent.content.length > 95 ? '...' : ''}</div>
+            </label>
+          `).join('');
+        };
+
+        await loadBookEntries(defaultBook);
+        selEl?.addEventListener('change', e => loadBookEntries(e.target.value));
+
+        const applyPicked = appendMode => {
+          const picked = [];
+          body.querySelectorAll('.he-wb-ent-chk:checked').forEach(chk => {
+            const ent = currentEntries[parseInt(chk.getAttribute('data-idx'), 10)];
+            if (ent) picked.push(`【${ent.name}】\n${ent.content}`);
+          });
+          if (!picked.length) { showToast('请先勾选至少 1 个世界书条目', 'err'); return; }
+          const joined = picked.join('\n\n');
+          const oldVal = (document.getElementById('he-set-extraRefPrompt')?.value || globalSettings.extraRefPrompt || '').trim();
+          globalSettings.extraRefPrompt = (appendMode && oldVal) ? (oldVal + '\n\n' + joined) : joined;
+          globalSettings.enableExtraRef = true;
+          saveGlobalSettings();
+          closeSubModal();
+          renderedTabsSet.delete('settings');
+          renderPanelFromData();
+          showToast(`已导入 ${picked.length} 条世界书设定至参考框`, 'ok');
+        };
+
+        body.querySelector('#he-imp-wb-append')?.addEventListener('click', () => applyPicked(true));
+        body.querySelector('#he-imp-wb-replace')?.addEventListener('click', () => applyPicked(false));
+      }
+    );
+  }
+
   function openFieldZoomEditor(targetEl, labelTitle) {
     if (!targetEl) return;
     openSubModal(`单框精修 · ${labelTitle || '编辑内容'}`, `<textarea class="he-textarea" id="he-zoom-textarea" style="flex:1; height:100%; min-height:60vh; font-size:14px !important; line-height:1.6 !important;"></textarea><div class="he-row" style="justify-content:space-between;"><span class="he-hint" id="he-zoom-counter">0 字</span><div class="he-row"><button class="he-btn" id="he-zoom-cancel"><span>取消</span></button><button class="he-btn he-btn-primary" id="he-zoom-save"><span>写回并保存</span></button></div></div>`, true, body => {
@@ -1234,7 +1326,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     });
   }
 
-  // 一键导出与导入备份管理中心（支持全量整机迁移 / 单窗口分享 / 剪贴板粘贴恢复）
   function openBackupModal(d) {
     const buildFullPayload = includeKey => {
       const clonedSet = JSON.parse(JSON.stringify(globalSettings));
@@ -1243,21 +1334,14 @@ You are an objective literary archivist analyzing a private adult fictional role
         if (Array.isArray(clonedSet.apiPresets)) clonedSet.apiPresets.forEach(p => { p.apiKey = ''; });
       }
       return {
-        backupType: 'heart_echo_full_v1',
-        version: PLUGIN_VERSION,
-        exportedAt: new Date().toLocaleString(),
-        globalSettings: clonedSet,
-        shelf: loadShelf(),
-        currentChatData: isValidActiveChat() ? getWorkingData() : null
+        backupType: 'heart_echo_full_v1', version: PLUGIN_VERSION, exportedAt: new Date().toLocaleString(),
+        globalSettings: clonedSet, shelf: loadShelf(), currentChatData: isValidActiveChat() ? getWorkingData() : null
       };
     };
 
     const buildChatPayload = () => ({
-      backupType: 'heart_echo_chat_v1',
-      version: PLUGIN_VERSION,
-      exportedAt: new Date().toLocaleString(),
-      charName: remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '角色'),
-      currentChatData: getWorkingData()
+      backupType: 'heart_echo_chat_v1', version: PLUGIN_VERSION, exportedAt: new Date().toLocaleString(),
+      charName: remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '角色'), currentChatData: getWorkingData()
     });
 
     const downloadJson = (obj, prefix) => {
@@ -1273,8 +1357,7 @@ You are an objective literary archivist analyzing a private adult fictional role
     const applyImportedJson = rawStr => {
       let parsed = null;
       try { parsed = JSON.parse(String(rawStr || '').trim()); } catch (_) {
-        showToast('备份文件格式错误，非合法 JSON', 'err');
-        return;
+        showToast('备份文件格式错误，非合法 JSON', 'err'); return;
       }
       if (!parsed || typeof parsed !== 'object') { showToast('无效的备份内容', 'err'); return; }
 
@@ -1296,13 +1379,10 @@ You are an objective literary archivist analyzing a private adult fictional role
             if ((!Array.isArray(globalSettings.apiPresets) || !globalSettings.apiPresets.some(p => p.apiKey)) && Array.isArray(keepOldPresets) && keepOldPresets.length) {
               globalSettings.apiPresets = keepOldPresets;
             }
-            saveGlobalSettings();
-            applyThemeClass();
-            applyFabPosition();
+            saveGlobalSettings(); applyThemeClass(); applyFabPosition();
           }
           if (parsed.shelf && typeof parsed.shelf === 'object') {
-            const mergedShelf = Object.assign(loadShelf(), parsed.shelf);
-            localStorage.setItem(STORAGE_SHELF_KEY, JSON.stringify(mergedShelf));
+            localStorage.setItem(STORAGE_SHELF_KEY, JSON.stringify(Object.assign(loadShelf(), parsed.shelf)));
           }
           if (parsed.currentChatData && isValidActiveChat()) {
             pushHistorySnapshot(d, '导入全量备份前自动留存');
@@ -1310,90 +1390,54 @@ You are an objective literary archivist analyzing a private adult fictional role
             await saveWorkingData();
           }
         } else {
-          if (!isValidActiveChat() && !remoteEditTarget) {
-            showToast('请先进入一个角色聊天窗口后再导入单窗记忆', 'err');
-            return;
-          }
-          const chatSrc = parsed.currentChatData || parsed;
+          if (!isValidActiveChat() && !remoteEditTarget) { showToast('请先进入角色聊天窗口后再导入单窗记忆', 'err'); return; }
           pushHistorySnapshot(d, '导入单窗备份前自动留存');
-          Object.assign(d, normalizeDataShape(chatSrc, parsed.charName || getCtx().name2 || '主控角色'));
+          Object.assign(d, normalizeDataShape(parsed.currentChatData || parsed, parsed.charName || getCtx().name2 || '主控角色'));
           await saveWorkingData();
         }
-        renderedTabsSet.clear();
-        renderPanelFromData();
-        showToast('备份已成功导入恢复！', 'ok');
+        renderedTabsSet.clear(); renderPanelFromData(); showToast('备份已成功导入恢复！', 'ok');
       });
     };
 
-    openSubModal(
-      `数据备份与迁移中心（一键导出 / 导入）`,
-      `
-        <div class="he-card">
-          <div class="he-card-head"><span>一、导出备份（换机防丢档 / 分享存档）</span></div>
-          <label class="he-row" style="font-size:12px; cursor:pointer;">
-            <input type="checkbox" id="he-bak-inc-key" />
-            <span>在全量备份中包含 API 密钥（自己换设备可勾；发给他人请勿勾选以防泄密！）</span>
-          </label>
-          <div class="he-row">
-            <button class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份 (.json)</span></button>
-            <button class="he-btn" id="he-bak-dl-chat">${ICONS.book} <span>仅导出当前窗口记忆 (.json)</span></button>
-            <button class="he-btn" id="he-bak-copy-full"><span>复制全量备份码</span></button>
-          </div>
+    openSubModal(`数据备份与迁移中心（一键导出 / 导入）`, `
+      <div class="he-card">
+        <div class="he-card-head"><span>一、导出备份（换机防丢档 / 分享存档）</span></div>
+        <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-bak-inc-key" /><span>在全量备份中包含 API 密钥（自己换设备可勾；发给他人勿勾以防泄密！）</span></label>
+        <div class="he-row">
+          <button class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份 (.json)</span></button>
+          <button class="he-btn" id="he-bak-dl-chat">${ICONS.book} <span>仅导出当前窗口记忆 (.json)</span></button>
+          <button class="he-btn" id="he-bak-copy-full"><span>复制全量备份码</span></button>
         </div>
-        <div class="he-card">
-          <div class="he-card-head"><span>二、导入恢复（自动识别全量包或单窗包）</span></div>
-          <div class="he-row">
-            <input type="file" id="he-bak-file" accept=".json,application/json" style="display:none !important;" />
-            <button class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 备份文件导入</span></button>
+      </div>
+      <div class="he-card">
+        <div class="he-card-head"><span>二、导入恢复（自动识别全量包或单窗包）</span></div>
+        <div class="he-row">
+          <input type="file" id="he-bak-file" accept=".json,application/json" style="display:none !important;" />
+          <button class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 备份文件导入</span></button>
+        </div>
+        <details class="he-fold" style="margin-top:4px;">
+          <summary>文件不好找？点此直接粘贴备份码文本恢复</summary>
+          <div class="he-fold-body" style="display:flex; flex-direction:column; gap:6px;">
+            <textarea class="he-textarea" id="he-bak-paste-ta" placeholder="将复制的 JSON 备份文本粘贴在此处..." style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea>
+            <div class="he-row" style="justify-content:flex-end;"><button class="he-btn he-btn-primary" id="he-bak-paste-go"><span>解析文本并恢复</span></button></div>
           </div>
-          <details class="he-fold" style="margin-top:4px;">
-            <summary>文件不好找？点此直接粘贴备份码文本恢复</summary>
-            <div class="he-fold-body" style="display:flex; flex-direction:column; gap:6px;">
-              <textarea class="he-textarea" id="he-bak-paste-ta" placeholder="将复制的 JSON 备份文本粘贴在此处..." style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea>
-              <div class="he-row" style="justify-content:flex-end;">
-                <button class="he-btn he-btn-primary" id="he-bak-paste-go"><span>解析文本并恢复</span></button>
-              </div>
-            </div>
-          </details>
-        </div>`,
-      false,
-      body => {
-        body.querySelector('#he-bak-dl-full')?.addEventListener('click', () => {
-          const inc = !!body.querySelector('#he-bak-inc-key')?.checked;
-          downloadJson(buildFullPayload(inc), '心语回响_全量备份');
-          showToast('已导出全量备份 .json 文件', 'ok');
-        });
-        body.querySelector('#he-bak-dl-chat')?.addEventListener('click', () => {
-          const cName = remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '当前窗口');
-          downloadJson(buildChatPayload(), `心语回响_单窗记忆_${cName}`);
-          showToast('已导出当前窗口记忆 .json', 'ok');
-        });
-        body.querySelector('#he-bak-copy-full')?.addEventListener('click', async () => {
-          const inc = !!body.querySelector('#he-bak-inc-key')?.checked;
-          await navigator.clipboard?.writeText(JSON.stringify(buildFullPayload(inc)));
-          showToast('已复制全量备份码到剪贴板', 'ok');
-        });
-        const fileInp = body.querySelector('#he-bak-file');
-        body.querySelector('#he-bak-pick-file')?.addEventListener('click', () => fileInp?.click());
-        fileInp?.addEventListener('change', async e => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          applyImportedJson(await f.text());
-        });
-        body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => {
-          const txt = body.querySelector('#he-bak-paste-ta')?.value || '';
-          if (!txt.trim()) { showToast('请先粘贴备份文本', 'err'); return; }
-          applyImportedJson(txt);
-        });
-      }
-    );
+        </details>
+      </div>`, false, body => {
+      body.querySelector('#he-bak-dl-full')?.addEventListener('click', () => { downloadJson(buildFullPayload(!!body.querySelector('#he-bak-inc-key')?.checked), '心语回响_全量备份'); showToast('已导出全量备份 .json', 'ok'); });
+      body.querySelector('#he-bak-dl-chat')?.addEventListener('click', () => { downloadJson(buildChatPayload(), `心语回响_单窗记忆_${remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '当前窗口')}`); showToast('已导出当前窗口记忆 .json', 'ok'); });
+      body.querySelector('#he-bak-copy-full')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(JSON.stringify(buildFullPayload(!!body.querySelector('#he-bak-inc-key')?.checked))); showToast('已复制全量备份码', 'ok'); });
+      const fileInp = body.querySelector('#he-bak-file');
+      body.querySelector('#he-bak-pick-file')?.addEventListener('click', () => fileInp?.click());
+      fileInp?.addEventListener('change', async e => { const f = e.target.files?.[0]; if (f) applyImportedJson(await f.text()); });
+      body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => { const txt = body.querySelector('#he-bak-paste-ta')?.value || ''; if (!txt.trim()) { showToast('请先粘贴备份文本', 'err'); return; } applyImportedJson(txt); });
+    });
   }
 
-  // === [上下半块无缝衔接处] ===
-   // === [下半块起点：紧接上半块粘贴] ===
+  // === [v1.5.6 上下半块衔接线] ===
+   // === [v1.5.6 下半块起点：紧接上半块粘贴] ===
 
   // =========================================================================
-  // 八、主界面挂载（含100%原创开场白工坊、第0楼定向润色、一键备份中心入口）
+  // 八、主界面挂载（直接挂在 <html> 根节点 + 内联零占位防旧CSS缓存顶歪页面 + 勾选世界书参考按钮）
   // =========================================================================
   function zoomBtnHtml(targetId, title) {
     return `<button type="button" class="he-zoom-icon-btn" data-act="zoom-field" data-target="${targetId}" data-title="${escapeHtml(title)}" title="放大编辑">${ICONS.max}</button>`;
@@ -1405,12 +1449,14 @@ You are an objective literary archivist analyzing a private adult fictional role
 
     const root = document.createElement('div');
     root.id = 'he-root';
+    // ★ 内联写入 display:contents，即使本地酒馆手机浏览器缓存了旧 CSS 也绝不占布局高度、绝不顶歪页面！
+    root.style.cssText = 'display:contents !important;';
     root.innerHTML = `
-      <div id="he-toast-wrap"></div>
-      <div id="he-finish-alert"><div class="he-finish-box" id="he-finish-alert-body"></div></div>
-      <div id="he-fab" title="打开心语回响">${ICONS.echo}<span id="he-fab-badge"></span></div>
+      <div id="he-toast-wrap" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483646;pointer-events:none;"></div>
+      <div id="he-finish-alert" style="display:none;position:fixed;inset:0;z-index:2147483645;"><div class="he-finish-box" id="he-finish-alert-body"></div></div>
+      <div id="he-fab" title="打开心语回响" style="position:fixed;right:18px;bottom:90px;width:44px;height:44px;z-index:2147483640;">${ICONS.echo}<span id="he-fab-badge"></span></div>
 
-      <div id="he-backdrop">
+      <div id="he-backdrop" style="display:none;position:fixed;inset:0;z-index:2147483642;">
         <div id="he-panel" role="dialog" aria-label="心语回响面板">
           <div class="he-header">
             <div class="he-header-top">
@@ -1627,7 +1673,7 @@ You are an objective literary archivist analyzing a private adult fictional role
               </div>
             </div>
 
-            <!-- 设置与预设（含底部一键备份与迁移卡片） -->
+            <!-- 设置与预设（新增勾选世界书条目按钮 + 一键备份中心） -->
             <div class="he-pane" data-pane="settings">
               <div class="he-card">
                 <div class="he-card-head">
@@ -1666,12 +1712,19 @@ You are an objective literary archivist analyzing a private adult fictional role
                 <input class="he-input" id="he-set-prefillText" />
               </div>
 
+              <!-- ★ 升级：支持分别勾选「酒馆预设条目」与「任意世界书条目」进参考框！ -->
               <div class="he-card">
                 <div class="he-card-head">
-                  <label class="he-row" style="cursor:pointer;"><input type="checkbox" id="he-set-enableExtraRef" /><span>启用附加预设参考条目（平时默认关闭）</span></label>
-                  <button class="he-btn" data-act="import-st-ref"><span>勾选酒馆预设条目</span></button>
+                  <label class="he-row" style="cursor:pointer;"><input type="checkbox" id="he-set-enableExtraRef" /><span>启用附加参考条目（预设文风 / 世界书设定，平时默认关闭）</span></label>
+                  <div class="he-row">
+                    <button class="he-btn" data-act="import-st-ref"><span>勾选预设条目</span></button>
+                    <button class="he-btn he-btn-primary" data-act="import-wb-ref">${ICONS.book} <span>勾选世界书条目</span></button>
+                  </div>
                 </div>
-                <div id="he-extra-ref-wrap" style="display:none;"><textarea class="he-textarea" id="he-set-extraRefPrompt" style="min-height:60px;"></textarea></div>
+                <div id="he-extra-ref-wrap" style="display:none;">
+                  <div class="he-label"><span>附加参考提示词内容</span>${zoomBtnHtml('he-set-extraRefPrompt', '附加参考提示词')}</div>
+                  <textarea class="he-textarea" id="he-set-extraRefPrompt" style="min-height:68px;" placeholder="可点右上角勾选预设或世界书条目导入，也可手动填写..."></textarea>
+                </div>
               </div>
 
               <div class="he-card">
@@ -1727,7 +1780,7 @@ You are an objective literary archivist analyzing a private adult fictional role
         </div>
       </div>
 
-      <div id="he-submodal">
+      <div id="he-submodal" style="display:none;position:fixed;inset:0;z-index:2147483644;">
         <div class="he-submodal-box" id="he-submodal-box">
           <div class="he-sub-header"><div class="he-sub-title" id="he-submodal-title"></div><button class="he-btn" id="he-submodal-close">${ICONS.close}</button></div>
           <div class="he-submodal-body" id="he-submodal-body"></div>
@@ -1735,7 +1788,8 @@ You are an objective literary archivist analyzing a private adult fictional role
       </div>
     `;
 
-    document.body.appendChild(root);
+    // ★ 直接挂到 <html> 根节点（绕开本地酒馆 <body> 上的 transform/flex 污染，悬浮球永不消失且绝不顶歪页面！）
+    (document.documentElement || document.body).appendChild(root);
     applyThemeClass();
     applyFabPosition();
     mountExtensionMenuEntries();
@@ -1801,20 +1855,28 @@ You are an objective literary archivist analyzing a private adult fictional role
   function applyFabPosition() {
     const fab = document.getElementById('he-fab');
     if (!fab) return;
-    if (!globalSettings.showFab) { fab.classList.add('he-hidden'); return; }
+    if (!globalSettings.showFab) {
+      fab.classList.add('he-hidden');
+      fab.style.display = 'none';
+      return;
+    }
     fab.classList.remove('he-hidden', 'he-dock-left', 'he-dock-right');
+    fab.style.display = 'flex';
     const pos = globalSettings.fabPos || { side: 'right', right: 18, bottom: 90, docked: false };
+    const maxH = window.innerHeight || 800;
+    const safeBottom = Math.max(16, Math.min(maxH - 60, Number(pos.bottom) || 90));
     fab.style.top = 'auto';
-    fab.style.bottom = (pos.bottom ?? 90) + 'px';
+    fab.style.bottom = safeBottom + 'px';
+
     if (pos.docked) {
       fab.style.left = pos.side === 'left' ? '0px' : 'auto';
       fab.style.right = pos.side === 'right' ? '0px' : 'auto';
       fab.classList.add(pos.side === 'left' ? 'he-dock-left' : 'he-dock-right');
     } else if (pos.side === 'left') {
-      fab.style.left = (pos.left ?? 18) + 'px';
+      fab.style.left = Math.max(8, Number(pos.left) || 18) + 'px';
       fab.style.right = 'auto';
     } else {
-      fab.style.right = (pos.right ?? 18) + 'px';
+      fab.style.right = Math.max(8, Number(pos.right) || 18) + 'px';
       fab.style.left = 'auto';
     }
   }
@@ -1851,7 +1913,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 九、首屏单页签懒加载与视口防上移保护
+  // 九、首屏单页签懒加载与表单同步
   // =========================================================================
   function renderSingleTabLazy(tabName, forceRefresh) {
     if (!forceRefresh && renderedTabsSet.has(tabName) && tabName !== 'shelf') {
@@ -2005,7 +2067,11 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   function openPanel() {
-    document.getElementById('he-backdrop')?.classList.add('he-open');
+    const bd = document.getElementById('he-backdrop');
+    if (bd) {
+      bd.style.display = 'flex';
+      bd.classList.add('he-open');
+    }
     requestAnimationFrame(() => {
       renderSingleTabLazy(currentTab, true);
       checkAndApplyPendingShelfSync();
@@ -2014,8 +2080,11 @@ You are an objective literary archivist analyzing a private adult fictional role
 
   function closePanel() {
     collectFormToData();
-    document.getElementById('he-backdrop')?.classList.remove('he-open');
-    resetMobileBrowserScroll();
+    const bd = document.getElementById('he-backdrop');
+    if (bd) {
+      bd.classList.remove('he-open');
+      bd.style.display = 'none';
+    }
   }
 
   function toggleFullscreen() {
@@ -2189,7 +2258,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 十、核心业务：100%原创场记单开场白生成、第0楼定向润色与全局事件绑定
+  // 十、核心业务：开场白生成、第0楼定向润色与全局事件绑定
   // =========================================================================
   async function pushSwipeToFloorZero(newText) {
     const ctx = getCtx();
@@ -2350,7 +2419,7 @@ ${curZeroText}`;
         if (!isDown) return;
         if (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6) {
           dragged = true;
-          const bottom = Math.max(10, Math.min(window.innerHeight - 54, window.innerHeight - e.clientY - 22));
+          const bottom = Math.max(12, Math.min(window.innerHeight - 56, window.innerHeight - e.clientY - 22));
           const left = Math.max(0, Math.min(window.innerWidth - 44, e.clientX - 22));
           fab.style.left = left + 'px'; fab.style.right = 'auto'; fab.style.bottom = bottom + 'px';
         }
@@ -2359,7 +2428,7 @@ ${curZeroText}`;
         if (!isDown) return;
         isDown = false;
         if (dragged) {
-          const bottom = Math.max(10, Math.min(window.innerHeight - 54, window.innerHeight - e.clientY - 22));
+          const bottom = Math.max(12, Math.min(window.innerHeight - 56, window.innerHeight - e.clientY - 22));
           const distLeft = e.clientX; const distRight = window.innerWidth - e.clientX;
           if (distLeft <= 42) globalSettings.fabPos = { side: 'left', left: 0, bottom, docked: true };
           else if (distRight <= 42) globalSettings.fabPos = { side: 'right', right: 0, bottom, docked: true };
@@ -2388,16 +2457,7 @@ ${curZeroText}`;
     });
     root.addEventListener('focusout', () => {
       if (bodyEl) bodyEl.style.paddingBottom = '';
-      setTimeout(resetMobileBrowserScroll, 80);
     });
-    // 监听手机浏览器软键盘收起时的 visualViewport 变化，自动拉回被顶歪的视口
-    try {
-      window.visualViewport?.addEventListener('resize', () => {
-        if (!document.activeElement || (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
-          resetMobileBrowserScroll();
-        }
-      });
-    } catch (_) {}
 
     document.getElementById('he-theme-select')?.addEventListener('change', e => {
       globalSettings.theme = e.target.value || 'auto'; saveGlobalSettings(); applyThemeClass();
@@ -2441,13 +2501,10 @@ ${curZeroText}`;
     document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (document.getElementById('he-finish-alert')?.classList.contains('he-open')) {
-          document.getElementById('he-finish-alert')?.classList.remove('he-open');
-        } else if (document.getElementById('he-submodal')?.classList.contains('he-open')) {
-          closeSubModal();
-        } else {
-          closePanel();
-        }
+        const fa = document.getElementById('he-finish-alert');
+        if (fa?.classList.contains('he-open')) { fa.classList.remove('he-open'); fa.style.display = 'none'; }
+        else if (document.getElementById('he-submodal')?.classList.contains('he-open')) closeSubModal();
+        else closePanel();
       }
     });
 
@@ -2462,6 +2519,7 @@ ${curZeroText}`;
       else if (act === 'open-diag') openDiagnosticModal();
       else if (act === 'import-st-jb') openImportStPresetModal('jailbreak');
       else if (act === 'import-st-ref') openImportStPresetModal('extraref');
+      else if (act === 'import-wb-ref') { collectFormToData(); await openImportWorldBookEntriesModal(); }
       else if (act === 'open-backup-mgr') { collectFormToData(); openBackupModal(d); }
       else if (act === 'zoom-field') {
         const targetId = btn.getAttribute('data-target');
