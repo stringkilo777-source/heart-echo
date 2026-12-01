@@ -2004,9 +2004,18 @@ function mountUI() {
     });
   }
 
+  function resetMobileBrowserScroll() {
+    try {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    } catch (_) {}
+  }
+
   function closePanel() {
     collectFormToData();
     document.getElementById('he-backdrop')?.classList.remove('he-open');
+    resetMobileBrowserScroll();
   }
 
   function toggleFullscreen() {
@@ -2384,8 +2393,10 @@ ${curZeroText}`;
       const rect = t.getBoundingClientRect(); const mid = window.innerHeight / 2;
       if (rect.bottom > mid && bodyEl) bodyEl.style.paddingBottom = Math.round(rect.bottom - mid + 40) + 'px';
     });
-    root.addEventListener('focusout', () => { if (bodyEl) bodyEl.style.paddingBottom = ''; });
-
+    root.addEventListener('focusout', () => {
+      if (bodyEl) bodyEl.style.paddingBottom = '';
+      setTimeout(resetMobileBrowserScroll, 80);
+    });
     document.getElementById('he-theme-select')?.addEventListener('change', e => {
       globalSettings.theme = e.target.value || 'auto'; saveGlobalSettings(); applyThemeClass();
     });
