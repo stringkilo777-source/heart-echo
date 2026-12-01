@@ -6,7 +6,7 @@
   // =========================================================================
   const PLUGIN_ID = 'heart-echo';
   const PLUGIN_NAME = '心语回响';
-  const PLUGIN_VERSION = '1.5.3';
+  const PLUGIN_VERSION = '1.5.5';
   const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
   const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
   const STORAGE_EMERGENCY_KEY = 'he_emergency_floor_backup_v1';
@@ -37,6 +37,19 @@
 
   function escapeHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // ★ 专治安卓本地酒馆（手机浏览器）软键盘收起后网页被顶上去下不来的视口复位器！
+  function resetMobileBrowserScroll() {
+    try {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+      if (document.documentElement && document.documentElement.scrollTop !== 0) {
+        document.documentElement.scrollTop = 0;
+      }
+      if (document.body && document.body.scrollTop !== 0) {
+        document.body.scrollTop = 0;
+      }
+    } catch (_) {}
   }
 
   const ICONS = {
@@ -124,7 +137,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     }
   ];
 
-  // 去污染纯净版 4 档 User 演绎尺度（零打卡举例词、严守社交分寸感）
   const OPENING_USER_MODES = {
     1: '仅描写环境氛围与核心角色及周围人物的动态，将玩家的入场反应完全留白。',
     2: '详细回顾玩家设定并顺着镜头流动自然融入开篇，克制演绎玩家，不替玩家开口搭话，在结尾将扮演权交还玩家。',
@@ -149,7 +161,7 @@ You are an objective literary archivist analyzing a private adult fictional role
       secretLedger: { truthAndMask: '', charClues: '', hardFacts: '' },
       acts: [], snapshot: { sceneBridge: '', attireAndBody: '', itemsAndTodos: '' }, npcs: '',
       openingDraft: {
-        userScale: 2, keepStatusTheater: false, addTitleHeader: false,
+        userScale: 2, keepStatusTheater: false,
         guidance: '', wordTarget: '800-1500字', polishNote: ''
       },
       history: []
@@ -169,7 +181,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 三、状态变量、小巧胶囊提示与安全存储
+  // 三、状态变量、小巧胶囊提示、带三重关闭出口的完成提醒窗与安全存储
   // =========================================================================
   let globalSettings = createDefaultSettings();
   let currentTab = 'acts';
@@ -190,7 +202,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     if (diagnosticLogs.length > 5) diagnosticLogs.length = 5;
   }
 
-  // 小巧紧凑胶囊提示（自动截断过长文本，绝不撑成大横幅！）
   function showToast(message, type, clickAction) {
     const wrap = document.getElementById('he-toast-wrap');
     if (!wrap) return;
@@ -208,12 +219,16 @@ You are an objective literary archivist analyzing a private adult fictional role
     setTimeout(() => { if (item.parentNode) item.remove(); }, isErr ? 4500 : 2200);
   }
 
-    function showFinishAlertModal(titleText, summaryPreviewText, onDirectSave, onGoInspect, onDiscard) {
+  // ★ 修复死锁：配备右上角 ×、点击黑底关闭、以及保底「我知道了」按钮三重安全退出机制！
+  function showFinishAlertModal(titleText, summaryPreviewText, onDirectSave, onGoInspect, onDiscard) {
     const alertEl = document.getElementById('he-finish-alert');
     const bodyEl = document.getElementById('he-finish-alert-body');
     if (!alertEl || !bodyEl) return;
 
-    const closeSelf = () => alertEl.classList.remove('he-open');
+    const closeSelf = () => {
+      alertEl.classList.remove('he-open');
+      resetMobileBrowserScroll();
+    };
 
     bodyEl.innerHTML = `
       <div class="he-card-head" style="flex-wrap:nowrap;">
@@ -237,7 +252,7 @@ You are an objective literary archivist analyzing a private adult fictional role
     bodyEl.querySelector('#he-fin-save')?.addEventListener('click', () => { closeSelf(); onDirectSave(); });
     bodyEl.querySelector('#he-fin-inspect')?.addEventListener('click', () => { closeSelf(); onGoInspect(); });
     bodyEl.querySelector('#he-fin-discard')?.addEventListener('click', () => { closeSelf(); onDiscard(); });
-    }
+  }
 
   function flashButtonSaved(btnEl, tempText) {
     if (!btnEl) return;
@@ -255,7 +270,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     else { fab.classList.remove('he-busy'); badge.textContent = ''; }
   }
 
-  // 底栏只显示简短正常状态，报错一律走顶部胶囊提示，不在底栏堆红字！
   function setStatus(msg) {
     const el = document.getElementById('he-status-text');
     if (el) el.textContent = msg || '就绪';
@@ -302,7 +316,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     if (typeof d.activeCharIdx !== 'number' || d.activeCharIdx < 0 || d.activeCharIdx >= d.profiles.length) d.activeCharIdx = 0;
     if (typeof d.lastSummarizedFloor !== 'number') d.lastSummarizedFloor = -1;
     d.sendModules = Object.assign(base.sendModules, d.sendModules || {});
-    // 迁移旧版三框开场白草稿到清爽合一框
     if (d.openingDraft && !d.openingDraft.guidance && (d.openingDraft.scene || d.openingDraft.cast || d.openingDraft.plotIdea)) {
       d.openingDraft.guidance = [d.openingDraft.scene, d.openingDraft.cast, d.openingDraft.plotIdea].filter(Boolean).join('\n');
     }
@@ -561,7 +574,6 @@ You are an objective literary archivist analyzing a private adult fictional role
           ? ctx.messageFormatting(htmlContent, ctx.chat?.[floorIdx]?.name || PLUGIN_NAME, false, false, floorIdx)
           : htmlContent;
       }
-      // 同步更新第 0 楼分支计数器显示
       if (floorIdx === 0 && Array.isArray(ctx.chat?.[0]?.swipes)) {
         const cntEl = document.querySelector('#chat .mes[mesid="0"] .swipes-counter');
         if (cntEl) cntEl.textContent = `${(ctx.chat[0].swipe_id || 0) + 1}/${ctx.chat[0].swipes.length}`;
@@ -603,7 +615,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 五、世界书接口 & 酒馆真实原生管线生成到第 0 楼（100% 走预设+世界书+正则杀八股！）
+  // 五、世界书接口 & 酒馆真实原生管线生成到第 0 楼
   // =========================================================================
   function getStHeaders() {
     const ctx = getCtx();
@@ -700,7 +712,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
   }
 
-  // ★ 核心黑科技：通过酒馆真实原生聊天管线发送元指令，等待酒馆完整走完预设+世界书+正则+杀八股生成回复后，自动抓取转存至第 0 楼 Swipe 并无痕移除临时楼层！
   async function runViaRealTavernPipelineToFloorZero(metaInstructionText) {
     const ctx = getCtx();
     const es = ctx.eventSource || window.eventSource;
@@ -708,8 +719,6 @@ You are an objective literary archivist analyzing a private adult fictional role
     if (!isValidActiveChat()) return null;
 
     const beforeLen = ctx.chat.length;
-
-    // 方式 1：优先尝试真实斜杠指令 /send + /trigger（与果实 QR 底层 100% 同一条管线！）
     const slashFn = ctx.executeSlashCommandsWithOptions || window.executeSlashCommandsWithOptions || window.executeSlashCommands;
     if (typeof slashFn === 'function' && es && et) {
       return new Promise(async resolve => {
@@ -718,7 +727,6 @@ You are an objective literary archivist analyzing a private adult fictional role
           if (settled) return;
           settled = true;
           cleanupListeners();
-          // 无痕清理刚刚临时追加在末尾的元指令楼与生成楼，将成品干净转入第 0 楼新分支！
           while (ctx.chat.length > beforeLen) {
             const popIdx = ctx.chat.length - 1;
             ctx.chat.pop();
@@ -731,9 +739,7 @@ You are an objective literary archivist analyzing a private adult fictional role
           setTimeout(() => {
             if (ctx.chat.length > beforeLen) {
               const lastMsg = ctx.chat[ctx.chat.length - 1];
-              if (lastMsg && !lastMsg.is_user) {
-                finish(String(lastMsg.mes || '').trim());
-              }
+              if (lastMsg && !lastMsg.is_user) finish(String(lastMsg.mes || '').trim());
             }
           }, 350);
         };
@@ -746,11 +752,10 @@ You are an objective literary archivist analyzing a private adult fictional role
         }
 
         if (et.MESSAGE_RECEIVED) es.on(et.MESSAGE_RECEIVED, onRecv);
-
         try {
           const escaped = metaInstructionText.replace(/\|/g, '\\|');
           await slashFn(`/send ${escaped} || /trigger`, { handleParserErrors: false });
-        } catch (e) {
+        } catch (_) {
           finish(null);
         }
       });
@@ -759,7 +764,7 @@ You are an objective literary archivist analyzing a private adult fictional role
   }
 
   // =========================================================================
-  // 六、独立干净流式 LLM 请求（供总结提炼 & 快速润色兜底使用）
+  // 六、独立干净流式 LLM 请求
   // =========================================================================
   async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPrefill) {
     const base = String(globalSettings.baseUrl || '').trim().replace(/\/+$/, '');
@@ -955,283 +960,281 @@ You are an objective literary archivist analyzing a private adult fictional role
     return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
   }
 
-  // === [拼接线起点：下半段开始] ===
+  // =========================================================================
+  // 七、二级弹窗系统（诊断器、时光机、楼层挂载、世界书、一键备份与迁移中心）
+  // =========================================================================
+  function openSubModal(titleText, bodyHtml, isFullZoom, onMount) {
+    const sm = document.getElementById('he-submodal');
+    const box = document.getElementById('he-submodal-box');
+    const head = document.getElementById('he-submodal-title');
+    const body = document.getElementById('he-submodal-body');
+    if (!sm || !box || !head || !body) return;
+    box.classList.toggle('he-zoom-full', !!isFullZoom);
+    head.textContent = titleText;
+    body.innerHTML = bodyHtml;
+    sm.classList.add('he-open');
+    if (typeof onMount === 'function') onMount(body);
+  }
 
-// =========================================================================
-// 七、清爽折叠二级弹窗（诊断器、8档时光机、预设导入、楼层精细管理）
-// =========================================================================
-function openSubModal(titleText, bodyHtml, isFullZoom, onMount) {
-  const sm = document.getElementById('he-submodal');
-  const box = document.getElementById('he-submodal-box');
-  const head = document.getElementById('he-submodal-title');
-  const body = document.getElementById('he-submodal-body');
-  if (!sm || !box || !head || !body) return;
-  box.classList.toggle('he-zoom-full', !!isFullZoom);
-  head.textContent = titleText;
-  body.innerHTML = bodyHtml;
-  sm.classList.add('he-open');
-  if (typeof onMount === 'function') onMount(body);
-}
+  function closeSubModal() {
+    document.getElementById('he-submodal')?.classList.remove('he-open');
+    resetMobileBrowserScroll();
+  }
 
-function closeSubModal() { document.getElementById('he-submodal')?.classList.remove('he-open'); }
+  function openConfirmDialog(title, descHtml, confirmLabel, onConfirm) {
+    openSubModal(
+      `请确认 · ${title}`,
+      `<div style="font-size:13px; line-height:1.55; color:var(--he-text);">${descHtml}</div>
+       <div class="he-row" style="justify-content:flex-end; margin-top:10px;">
+         <button class="he-btn" id="he-cfm-cancel"><span>取消</span></button>
+         <button class="he-btn he-btn-primary" id="he-cfm-ok"><span>${escapeHtml(confirmLabel || '确认执行')}</span></button>
+       </div>`,
+      false,
+      body => {
+        body.querySelector('#he-cfm-cancel')?.addEventListener('click', closeSubModal);
+        body.querySelector('#he-cfm-ok')?.addEventListener('click', () => { closeSubModal(); onConfirm(); });
+      }
+    );
+  }
 
-function openConfirmDialog(title, descHtml, confirmLabel, onConfirm) {
-  openSubModal(
-    `请确认 · ${title}`,
-    `<div style="font-size:13px; line-height:1.55; color:var(--he-text);">${descHtml}</div>
-     <div class="he-row" style="justify-content:flex-end; margin-top:10px;">
-       <button class="he-btn" id="he-cfm-cancel"><span>取消</span></button>
-       <button class="he-btn he-btn-primary" id="he-cfm-ok"><span>${escapeHtml(confirmLabel || '确认执行')}</span></button>
-     </div>`,
-    false,
-    body => {
-      body.querySelector('#he-cfm-cancel')?.addEventListener('click', closeSubModal);
-      body.querySelector('#he-cfm-ok')?.addEventListener('click', () => { closeSubModal(); onConfirm(); });
-    }
-  );
-}
-
-function openDiagnosticModal() {
-  let activeIdx = 0;
-  function renderLogItem(body) {
-    const wrap = body.querySelector('#he-diag-detail-wrap');
-    if (!wrap) return;
-    if (!diagnosticLogs.length) {
-      wrap.innerHTML = `<div class="he-hint">本次打开酒馆后尚未发起过独立 API 请求。</div>`;
-      return;
-    }
-    const item = diagnosticLogs[activeIdx] || diagnosticLogs[0];
-    const p = item.parsedObj;
-    let foldsHtml = '';
-    if (p) {
-      const actText = p.newAct ? `标题：${p.newAct.title || ''}\n\n${p.newAct.summary || '（空）'}` : '未生成分幕字段';
-      const snapText = p.snapshot ? `【切口】${p.snapshot.sceneBridge || ''}\n\n【衣着身体】${p.snapshot.attireAndBody || ''}` : '无';
-      const mindText = Array.isArray(p.characterMinds)
-        ? p.characterMinds.map(m => `【${m.name || '角色'}】\n• 心声：${m.innerVoice || ''}\n• 最新心境：${m.selfBase || ''}`).join('\n\n')
-        : '无';
-      foldsHtml = `
-        <details class="he-fold" open><summary>① 本次生成的分幕故事卷宗</summary><div class="he-fold-body">${escapeHtml(actText)}</div></details>
-        <details class="he-fold"><summary>② 切口快照与状态</summary><div class="he-fold-body">${escapeHtml(snapText)}</div></details>
-        <details class="he-fold"><summary>③ 角色心智微变</summary><div class="he-fold-body">${escapeHtml(mindText)}</div></details>`;
-    }
-    wrap.innerHTML = `
-      <div class="he-card" style="padding:8px 11px;">
-        <div class="he-row" style="justify-content:space-between;">
-          <span style="font-size:12px;"><b>${escapeHtml(item.time)}</b> · <code>${escapeHtml(item.model || '')}</code></span>
-          <button class="he-btn" id="he-diag-copy-raw"><span>复制原始返回</span></button>
+  function openDiagnosticModal() {
+    let activeIdx = 0;
+    function renderLogItem(body) {
+      const wrap = body.querySelector('#he-diag-detail-wrap');
+      if (!wrap) return;
+      if (!diagnosticLogs.length) { wrap.innerHTML = `<div class="he-hint">本次打开酒馆后尚未发起过独立 API 请求。</div>`; return; }
+      const item = diagnosticLogs[activeIdx] || diagnosticLogs[0];
+      const p = item.parsedObj;
+      let foldsHtml = '';
+      if (p) {
+        const actText = p.newAct ? `标题：${p.newAct.title || ''}\n\n${p.newAct.summary || '（空）'}` : '未生成分幕字段';
+        const snapText = p.snapshot ? `【切口】${p.snapshot.sceneBridge || ''}\n\n【衣着身体】${p.snapshot.attireAndBody || ''}` : '无';
+        const mindText = Array.isArray(p.characterMinds)
+          ? p.characterMinds.map(m => `【${m.name || '角色'}】\n• 心声：${m.innerVoice || ''}\n• 最新心境：${m.selfBase || ''}`).join('\n\n')
+          : '无';
+        foldsHtml = `
+          <details class="he-fold" open><summary>① 本次生成的分幕故事卷宗</summary><div class="he-fold-body">${escapeHtml(actText)}</div></details>
+          <details class="he-fold"><summary>② 切口快照与状态</summary><div class="he-fold-body">${escapeHtml(snapText)}</div></details>
+          <details class="he-fold"><summary>③ 角色心智微变</summary><div class="he-fold-body">${escapeHtml(mindText)}</div></details>`;
+      }
+      wrap.innerHTML = `
+        <div class="he-card" style="padding:8px 11px;">
+          <div class="he-row" style="justify-content:space-between;">
+            <span style="font-size:12px;"><b>${escapeHtml(item.time)}</b> · <code>${escapeHtml(item.model || '')}</code></span>
+            <button class="he-btn" id="he-diag-copy-raw"><span>复制原始返回</span></button>
+          </div>
+          <div class="he-hint">状态：<b>${escapeHtml(item.status)}</b></div>
+          ${item.errorDetail ? `<div class="he-hint" style="color:var(--he-danger) !important;">详情：${escapeHtml(item.errorDetail)}</div>` : ''}
         </div>
-        <div class="he-hint">状态：<b>${escapeHtml(item.status)}</b></div>
-        ${item.errorDetail ? `<div class="he-hint" style="color:var(--he-danger) !important;">详情：${escapeHtml(item.errorDetail)}</div>` : ''}
-      </div>
-      ${foldsHtml}
-      <details class="he-fold"><summary>查看 AI 原始返回源码</summary><div class="he-fold-body" style="font-family:monospace; font-size:11.5px;">${escapeHtml(item.rawText || '（空）')}</div></details>`;
-    wrap.querySelector('#he-diag-copy-raw')?.addEventListener('click', async () => {
-      await navigator.clipboard?.writeText(item.rawText || '');
-      showToast('已复制原始返回文本', 'ok');
-    });
-  }
-  const tabsHtml = diagnosticLogs.length
-    ? `<div class="he-row">` + diagnosticLogs.map((l, idx) => `<button class="he-btn ${idx === 0 ? 'he-btn-primary' : ''}" data-diag-idx="${idx}"><span>#${idx + 1} (${escapeHtml(l.time)})</span></button>`).join('') + `</div>`
-    : '';
-  openSubModal(`API 诊断记录（最近 5 次）`, `${tabsHtml}<div id="he-diag-detail-wrap" style="display:flex; flex-direction:column; gap:7px;"></div>`, false, body => {
-    renderLogItem(body);
-    body.querySelectorAll('[data-diag-idx]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeIdx = parseInt(btn.getAttribute('data-diag-idx'), 10) || 0;
-        body.querySelectorAll('[data-diag-idx]').forEach((b, i) => b.classList.toggle('he-btn-primary', i === activeIdx));
-        renderLogItem(body);
+        ${foldsHtml}
+        <details class="he-fold"><summary>查看 AI 原始返回源码</summary><div class="he-fold-body" style="font-family:monospace; font-size:11.5px;">${escapeHtml(item.rawText || '（空）')}</div></details>`;
+      wrap.querySelector('#he-diag-copy-raw')?.addEventListener('click', async () => {
+        await navigator.clipboard?.writeText(item.rawText || '');
+        showToast('已复制原始返回文本', 'ok');
       });
-    });
-  });
-}
-
-function openHistoryModal(d) {
-  function renderContent(body) {
-    const listHtml = !d.history.length
-      ? `<div class="he-hint">当前暂无历史快照（上限保留最近 8 个版本）。</div>`
-      : d.history.map((h, idx) => {
-          const actsArr = Array.isArray(h.acts) ? h.acts : [];
-          const lastAct = actsArr.length ? actsArr[actsArr.length - 1] : null;
-          const actBrief = lastAct ? `最新第${actsArr.length}幕《${lastAct.title || '未命名'}》：${(lastAct.summary || '').slice(0, 80)}...` : '（该版本尚无分幕卷宗）';
-          const fullActsDetail = actsArr.map((a, i) => `【第${i + 1}幕 · ${a.title || ''}】\n${a.summary || ''}`).join('\n\n') || '无分幕卷宗';
-          return `
-            <div class="he-card">
-              <div class="he-card-head"><span>版本 #${idx + 1} · ${escapeHtml(h.reason)}</span><span class="he-badge">${escapeHtml(h.time)} · 共${actsArr.length}幕</span></div>
-              <div class="he-hint" style="color:var(--he-text) !important;"><b>总结摘要：</b>${escapeHtml(actBrief)}</div>
-              <details class="he-fold"><summary>展开查看完整分幕总结详情</summary><div class="he-fold-body">${escapeHtml(fullActsDetail)}</div></details>
-              <div class="he-row" style="justify-content:space-between; margin-top:2px;">
-                <button class="he-btn he-btn-danger" data-del-hist="${idx}">${ICONS.trash} <span>删除此条</span></button>
-                <button class="he-btn he-btn-primary" data-restore-idx="${idx}"><span>恢复到此版本</span></button>
-              </div>
-            </div>`;
-        }).join('');
-
-    body.innerHTML = `
-      <div class="he-row" style="justify-content:space-between;">
-        <span class="he-hint">已存 ${d.history.length} / 8 个历史版本</span>
-        ${d.history.length ? `<button class="he-btn he-btn-danger" id="he-clear-all-hist">${ICONS.trash} <span>清空全部</span></button>` : ''}
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">${listHtml}</div>`;
-
-    body.querySelector('#he-clear-all-hist')?.addEventListener('click', () => {
-      openConfirmDialog('清空历史时光机', '确定清空全部历史备份版本吗？', '确认清空', async () => {
-        d.history = []; await saveWorkingData(); showToast('已清空历史备份', 'ok');
-      });
-    });
-    body.querySelectorAll('[data-del-hist]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = parseInt(btn.getAttribute('data-del-hist'), 10);
-        openConfirmDialog('删除历史备份', `确定删除版本 #${idx + 1} 吗？`, '确认删除', async () => {
-          d.history.splice(idx, 1); await saveWorkingData(); openHistoryModal(d); showToast('已删除该条历史', 'ok');
+    }
+    const tabsHtml = diagnosticLogs.length
+      ? `<div class="he-row">` + diagnosticLogs.map((l, idx) => `<button class="he-btn ${idx === 0 ? 'he-btn-primary' : ''}" data-diag-idx="${idx}"><span>#${idx + 1} (${escapeHtml(l.time)})</span></button>`).join('') + `</div>`
+      : '';
+    openSubModal(`API 诊断记录（最近 5 次）`, `${tabsHtml}<div id="he-diag-detail-wrap" style="display:flex; flex-direction:column; gap:7px;"></div>`, false, body => {
+      renderLogItem(body);
+      body.querySelectorAll('[data-diag-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeIdx = parseInt(btn.getAttribute('data-diag-idx'), 10) || 0;
+          body.querySelectorAll('[data-diag-idx]').forEach((b, i) => b.classList.toggle('he-btn-primary', i === activeIdx));
+          renderLogItem(body);
         });
       });
     });
-    body.querySelectorAll('[data-restore-idx]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const idx = parseInt(btn.getAttribute('data-restore-idx'), 10);
-        const targetSnap = d.history[idx];
-        if (!targetSnap) return;
-        collectFormToData();
-        const currentBackup = makeDataSnapshotObject(d, '切换历史前自动留存的手头版');
-        d.history.splice(idx, 1);
-        d.history.unshift(currentBackup);
-        if (d.history.length > 8) d.history.length = 8;
-        d.profiles = JSON.parse(JSON.stringify(targetSnap.profiles || d.profiles));
-        d.userNote = JSON.parse(JSON.stringify(targetSnap.userNote || d.userNote));
-        d.secretLedger = JSON.parse(JSON.stringify(targetSnap.secretLedger || d.secretLedger));
-        d.acts = JSON.parse(JSON.stringify(targetSnap.acts || []));
-        d.snapshot = JSON.parse(JSON.stringify(targetSnap.snapshot || d.snapshot));
-        d.npcs = targetSnap.npcs || '';
-        if (targetSnap.sendModules) d.sendModules = JSON.parse(JSON.stringify(targetSnap.sendModules));
-        if (targetSnap.initiativeGear) d.initiativeGear = targetSnap.initiativeGear;
-        if (targetSnap.secretGear) d.secretGear = targetSnap.secretGear;
-        if (targetSnap.actionLock) d.actionLock = targetSnap.actionLock;
-        await saveWorkingData(); closeSubModal(); renderedTabsSet.clear(); renderPanelFromData();
-        showToast('已恢复至所选历史版本', 'ok');
+  }
+
+  function openHistoryModal(d) {
+    function renderContent(body) {
+      const listHtml = !d.history.length
+        ? `<div class="he-hint">当前暂无历史快照（上限保留最近 8 个版本）。</div>`
+        : d.history.map((h, idx) => {
+            const actsArr = Array.isArray(h.acts) ? h.acts : [];
+            const lastAct = actsArr.length ? actsArr[actsArr.length - 1] : null;
+            const actBrief = lastAct ? `最新第${actsArr.length}幕《${lastAct.title || '未命名'}》：${(lastAct.summary || '').slice(0, 80)}...` : '（该版本尚无分幕卷宗）';
+            const fullActsDetail = actsArr.map((a, i) => `【第${i + 1}幕 · ${a.title || ''}】\n${a.summary || ''}`).join('\n\n') || '无分幕卷宗';
+            return `
+              <div class="he-card">
+                <div class="he-card-head"><span>版本 #${idx + 1} · ${escapeHtml(h.reason)}</span><span class="he-badge">${escapeHtml(h.time)} · 共${actsArr.length}幕</span></div>
+                <div class="he-hint" style="color:var(--he-text) !important;"><b>总结摘要：</b>${escapeHtml(actBrief)}</div>
+                <details class="he-fold"><summary>展开查看完整分幕总结详情</summary><div class="he-fold-body">${escapeHtml(fullActsDetail)}</div></details>
+                <div class="he-row" style="justify-content:space-between; margin-top:2px;">
+                  <button class="he-btn he-btn-danger" data-del-hist="${idx}">${ICONS.trash} <span>删除此条</span></button>
+                  <button class="he-btn he-btn-primary" data-restore-idx="${idx}"><span>恢复到此版本</span></button>
+                </div>
+              </div>`;
+          }).join('');
+
+      body.innerHTML = `
+        <div class="he-row" style="justify-content:space-between;">
+          <span class="he-hint">已存 ${d.history.length} / 8 个历史版本</span>
+          ${d.history.length ? `<button class="he-btn he-btn-danger" id="he-clear-all-hist">${ICONS.trash} <span>清空全部</span></button>` : ''}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">${listHtml}</div>`;
+
+      body.querySelector('#he-clear-all-hist')?.addEventListener('click', () => {
+        openConfirmDialog('清空历史时光机', '确定清空全部历史备份版本吗？', '确认清空', async () => {
+          d.history = []; await saveWorkingData(); showToast('已清空历史备份', 'ok');
+        });
+      });
+      body.querySelectorAll('[data-del-hist]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-del-hist'), 10);
+          openConfirmDialog('删除历史备份', `确定删除版本 #${idx + 1} 吗？`, '确认删除', async () => {
+            d.history.splice(idx, 1); await saveWorkingData(); openHistoryModal(d); showToast('已删除该条历史', 'ok');
+          });
+        });
+      });
+      body.querySelectorAll('[data-restore-idx]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = parseInt(btn.getAttribute('data-restore-idx'), 10);
+          const targetSnap = d.history[idx];
+          if (!targetSnap) return;
+          collectFormToData();
+          const currentBackup = makeDataSnapshotObject(d, '切换历史前自动留存的手头版');
+          d.history.splice(idx, 1);
+          d.history.unshift(currentBackup);
+          if (d.history.length > 8) d.history.length = 8;
+          d.profiles = JSON.parse(JSON.stringify(targetSnap.profiles || d.profiles));
+          d.userNote = JSON.parse(JSON.stringify(targetSnap.userNote || d.userNote));
+          d.secretLedger = JSON.parse(JSON.stringify(targetSnap.secretLedger || d.secretLedger));
+          d.acts = JSON.parse(JSON.stringify(targetSnap.acts || []));
+          d.snapshot = JSON.parse(JSON.stringify(targetSnap.snapshot || d.snapshot));
+          d.npcs = targetSnap.npcs || '';
+          if (targetSnap.sendModules) d.sendModules = JSON.parse(JSON.stringify(targetSnap.sendModules));
+          if (targetSnap.initiativeGear) d.initiativeGear = targetSnap.initiativeGear;
+          if (targetSnap.secretGear) d.secretGear = targetSnap.secretGear;
+          if (targetSnap.actionLock) d.actionLock = targetSnap.actionLock;
+          await saveWorkingData(); closeSubModal(); renderedTabsSet.clear(); renderPanelFromData();
+          showToast('已恢复至所选历史版本', 'ok');
+        });
+      });
+    }
+    openSubModal(`历史版本时光机（最多保留 8 个）`, `<div></div>`, false, body => renderContent(body));
+  }
+
+  function openImportStPresetModal(targetType) {
+    const isRef = targetType === 'extraref';
+    const items = extractStPresetPromptsList();
+    const listHtml = !items.length
+      ? `<div class="he-hint">未读取到酒馆当前对话补全预设条目，你可直接手动粘贴到设置框中。</div>`
+      : items.map((it, idx) => `<label class="he-card" style="cursor:pointer; padding:8px 10px;"><div class="he-row"><input type="checkbox" class="he-st-prm-chk" data-idx="${idx}" /><b>${escapeHtml(it.name)}</b></div><div class="he-hint">${escapeHtml(it.content.slice(0, 90))}...</div></label>`).join('');
+    openSubModal(isRef ? '勾选酒馆预设参考条目' : '从酒馆预设吸取破限条目', `<div style="display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow-y:auto;">${listHtml}</div><div class="he-row" style="justify-content:flex-end; margin-top:8px;"><button class="he-btn he-btn-primary" id="he-imp-st-ok"><span>确认导入</span></button></div>`, false, body => {
+      body.querySelector('#he-imp-st-ok')?.addEventListener('click', () => {
+        const picked = [];
+        body.querySelectorAll('.he-st-prm-chk:checked').forEach(chk => { const it = items[parseInt(chk.getAttribute('data-idx'), 10)]; if (it) picked.push(it.content); });
+        if (!picked.length) { closeSubModal(); return; }
+        const merged = picked.join('\n\n');
+        if (isRef) { globalSettings.extraRefPrompt = merged; globalSettings.enableExtraRef = true; }
+        else { globalSettings.jailbreakPrompt = merged; globalSettings.enableJailbreak = true; }
+        saveGlobalSettings(); closeSubModal(); renderedTabsSet.delete('settings'); renderPanelFromData();
+        showToast(`已导入 ${picked.length} 条预设条目`, 'ok');
       });
     });
   }
-  openSubModal(`历史版本时光机（最多保留 8 个）`, `<div></div>`, false, body => renderContent(body));
-}
 
-function openImportStPresetModal(targetType) {
-  const isRef = targetType === 'extraref';
-  const items = extractStPresetPromptsList();
-  const listHtml = !items.length
-    ? `<div class="he-hint">未读取到酒馆当前对话补全预设条目，你可直接手动粘贴到设置框中。</div>`
-    : items.map((it, idx) => `<label class="he-card" style="cursor:pointer; padding:8px 10px;"><div class="he-row"><input type="checkbox" class="he-st-prm-chk" data-idx="${idx}" /><b>${escapeHtml(it.name)}</b></div><div class="he-hint">${escapeHtml(it.content.slice(0, 90))}...</div></label>`).join('');
-  openSubModal(isRef ? '勾选酒馆预设参考条目' : '从酒馆预设吸取破限条目', `<div style="display:flex; flex-direction:column; gap:6px; max-height:55vh; overflow-y:auto;">${listHtml}</div><div class="he-row" style="justify-content:flex-end; margin-top:8px;"><button class="he-btn he-btn-primary" id="he-imp-st-ok"><span>确认导入</span></button></div>`, false, body => {
-    body.querySelector('#he-imp-st-ok')?.addEventListener('click', () => {
-      const picked = [];
-      body.querySelectorAll('.he-st-prm-chk:checked').forEach(chk => { const it = items[parseInt(chk.getAttribute('data-idx'), 10)]; if (it) picked.push(it.content); });
-      if (!picked.length) { closeSubModal(); return; }
-      const merged = picked.join('\n\n');
-      if (isRef) { globalSettings.extraRefPrompt = merged; globalSettings.enableExtraRef = true; }
-      else { globalSettings.jailbreakPrompt = merged; globalSettings.enableJailbreak = true; }
-      saveGlobalSettings(); closeSubModal(); renderedTabsSet.delete('settings'); renderPanelFromData();
-      showToast(`已导入 ${picked.length} 条预设条目`, 'ok');
-    });
-  });
-}
-
-function openFieldZoomEditor(targetEl, labelTitle) {
-  if (!targetEl) return;
-  openSubModal(`单框精修 · ${labelTitle || '编辑内容'}`, `<textarea class="he-textarea" id="he-zoom-textarea" style="flex:1; height:100%; min-height:62vh; font-size:14px !important; line-height:1.6 !important;"></textarea><div class="he-row" style="justify-content:space-between;"><span class="he-hint" id="he-zoom-counter">0 字</span><div class="he-row"><button class="he-btn" id="he-zoom-cancel"><span>取消</span></button><button class="he-btn he-btn-primary" id="he-zoom-save"><span>写回并保存</span></button></div></div>`, true, body => {
-    const ta = body.querySelector('#he-zoom-textarea');
-    const cnt = body.querySelector('#he-zoom-counter');
-    ta.value = targetEl.value || '';
-    cnt.textContent = `当前共 ${ta.value.length} 字`;
-    ta.addEventListener('input', () => { cnt.textContent = `当前共 ${ta.value.length} 字`; });
-    body.querySelector('#he-zoom-cancel')?.addEventListener('click', closeSubModal);
-    body.querySelector('#he-zoom-save')?.addEventListener('click', async () => {
-      targetEl.value = ta.value; closeSubModal(); collectFormToData(); await saveWorkingData(); showToast(`已保存【${labelTitle}】`, 'ok');
-    });
-    setTimeout(() => ta.focus(), 40);
-  });
-}
-
-async function openWorldBookModal(contentText, charName) {
-  const books = await fetchAvailableWorldBooks();
-  const boundBook = getCharacterBoundWorldBook();
-  const optionsHtml = books.length
-    ? books.map(b => `<option value="${escapeHtml(b)}" ${b === boundBook ? 'selected' : ''}>${escapeHtml(b)}${b === boundBook ? ' (当前绑定)' : ''}</option>`).join('')
-    : `<option value="">未检测到已有世界书（请使用下方导出 .json）</option>`;
-  openSubModal(`世界书同步与导出 · ${charName || '当前记忆'}`, `
-    <div class="he-card">
-      <div class="he-card-head"><span>补充 / 更新塞入已有世界书</span></div>
-      <select class="he-select" id="he-wb-target">${optionsHtml}</select>
-      <div class="he-grid-2">
-        <input class="he-input" id="he-wb-title" value="[心语回响] ${escapeHtml(charName || '角色')} 动态记忆" />
-        <select class="he-select" id="he-wb-constant"><option value="true">蓝灯常驻</option><option value="false">绿灯关键词触发</option></select>
-      </div>
-      <input class="he-input" id="he-wb-keys" value="${escapeHtml(charName || '记忆')}, 回忆, 过往" placeholder="触发关键词" />
-      <div class="he-row" style="justify-content:flex-end;"><button class="he-btn" id="he-wb-append"><span>追加新条目</span></button><button class="he-btn he-btn-primary" id="he-wb-overwrite"><span>覆盖更新[心语回响]条目</span></button></div>
-    </div>
-    <div class="he-card"><div class="he-row"><button class="he-btn he-btn-primary" id="he-wb-dl-json"><span>下载独立世界书 (.json)</span></button><button class="he-btn" id="he-wb-copy-raw"><span>复制记忆全文</span></button></div></div>`, false, body => {
-    const runInject = async overwrite => {
-      const target = body.querySelector('#he-wb-target')?.value;
-      if (!target) { showToast('请先选择有效的目标世界书', 'err'); return; }
-      const ok = await injectIntoExistingWorldBook(target, contentText, body.querySelector('#he-wb-title')?.value || '[心语回响]', body.querySelector('#he-wb-constant')?.value === 'true', body.querySelector('#he-wb-keys')?.value || '', overwrite);
-      if (ok) { closeSubModal(); showToast(`已写入世界书【${target}】`, 'ok'); }
-    };
-    body.querySelector('#he-wb-overwrite')?.addEventListener('click', () => runInject(true));
-    body.querySelector('#he-wb-append')?.addEventListener('click', () => runInject(false));
-    body.querySelector('#he-wb-dl-json')?.addEventListener('click', () => { downloadWorldBookJsonFile(charName, contentText); closeSubModal(); showToast('已下载 .json 世界书', 'ok'); });
-    body.querySelector('#he-wb-copy-raw')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(contentText); closeSubModal(); showToast('已复制记忆全文', 'ok'); });
-  });
-}
-
-function openFloorManageModal(d) {
-  if (remoteEditTarget) { showToast('请先退出跨窗编辑模式', 'err'); return; }
-  if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
-  const ctx = getCtx();
-  const total = ctx.chat.length;
-  const mounted = findMountedSummaryFloors();
-  const mountedRowsHtml = !mounted.length
-    ? `<div class="he-hint">当前聊天尚无已插入的「心语回响」总结楼层。</div>`
-    : mounted.map(fIdx => `<div class="he-card" style="padding:8px 10px;"><div class="he-row" style="justify-content:space-between;"><span><b>第 ${fIdx} 楼</b> ${ctx.chat[fIdx]?.is_system ? '(已隐藏)' : '(显示中)'}</span><div class="he-row"><button class="he-btn he-btn-primary" data-floor-replace="${fIdx}"><span>原地更新第 ${fIdx} 楼</span></button><button class="he-btn he-btn-danger" data-floor-del="${fIdx}">${ICONS.trash} <span>仅单删第 ${fIdx} 楼</span></button></div></div></div>`).join('');
-
-  openSubModal(`聊天楼层挂载与单删管理（共 ${total} 楼）`, `
-    <div class="he-card"><div class="he-card-head"><span>已挂载总结楼层（可更新或单删，不伤后续剧情）</span></div><div style="display:flex; flex-direction:column; gap:6px;">${mountedRowsHtml}</div></div>
-    <div class="he-card"><div class="he-card-head"><span>插入为新聊天楼层</span></div><div class="he-row" style="justify-content:space-between;"><button class="he-btn he-btn-primary" id="he-fl-insert-end">${ICONS.send} <span>插在最末尾（第 ${total} 楼）</span></button><div class="he-row"><span class="he-label">或插在第</span><input class="he-input he-inline-inp" id="he-fl-custom-idx" type="number" min="0" max="${total}" placeholder="楼层号" /><span class="he-label">楼：</span><button class="he-btn" id="he-fl-insert-custom">${ICONS.layers} <span>插入指定楼层</span></button></div></div></div>`, false, body => {
-    body.querySelectorAll('[data-floor-replace]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const fIdx = parseInt(btn.getAttribute('data-floor-replace'), 10);
-        if (!ctx.chat[fIdx]) return;
-        saveEmergencyFloorBackup('更新第' + fIdx + '楼');
-        const newHtml = buildFormattedPromptBlock(d, true);
-        ctx.chat[fIdx].mes = newHtml; invalidateMountedCache(); syncSingleFloorDomText(fIdx, newHtml);
-        await saveWorkingData(); closeSubModal(); refreshHeaderBadgesOnly(); showToast(`已更新第 ${fIdx} 楼`, 'ok');
+  function openFieldZoomEditor(targetEl, labelTitle) {
+    if (!targetEl) return;
+    openSubModal(`单框精修 · ${labelTitle || '编辑内容'}`, `<textarea class="he-textarea" id="he-zoom-textarea" style="flex:1; height:100%; min-height:60vh; font-size:14px !important; line-height:1.6 !important;"></textarea><div class="he-row" style="justify-content:space-between;"><span class="he-hint" id="he-zoom-counter">0 字</span><div class="he-row"><button class="he-btn" id="he-zoom-cancel"><span>取消</span></button><button class="he-btn he-btn-primary" id="he-zoom-save"><span>写回并保存</span></button></div></div>`, true, body => {
+      const ta = body.querySelector('#he-zoom-textarea');
+      const cnt = body.querySelector('#he-zoom-counter');
+      ta.value = targetEl.value || '';
+      cnt.textContent = `当前共 ${ta.value.length} 字`;
+      ta.addEventListener('input', () => { cnt.textContent = `当前共 ${ta.value.length} 字`; });
+      body.querySelector('#he-zoom-cancel')?.addEventListener('click', closeSubModal);
+      body.querySelector('#he-zoom-save')?.addEventListener('click', async () => {
+        targetEl.value = ta.value; closeSubModal(); collectFormToData(); await saveWorkingData(); showToast(`已保存【${labelTitle}】`, 'ok');
       });
+      setTimeout(() => ta.focus(), 40);
     });
-    body.querySelectorAll('[data-floor-del]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const fIdx = parseInt(btn.getAttribute('data-floor-del'), 10);
-        openConfirmDialog(`仅单删第 ${fIdx} 楼`, `确定单独抽走第 <b>${fIdx}</b> 楼总结块吗？（后续聊天剧情完好保留）`, '确认单删', async () => {
+  }
+
+  async function openWorldBookModal(contentText, charName) {
+    const books = await fetchAvailableWorldBooks();
+    const boundBook = getCharacterBoundWorldBook();
+    const optionsHtml = books.length
+      ? books.map(b => `<option value="${escapeHtml(b)}" ${b === boundBook ? 'selected' : ''}>${escapeHtml(b)}${b === boundBook ? ' (当前绑定)' : ''}</option>`).join('')
+      : `<option value="">未检测到已有世界书（请使用下方导出 .json）</option>`;
+    openSubModal(`世界书同步与导出 · ${charName || '当前记忆'}`, `
+      <div class="he-card">
+        <div class="he-card-head"><span>补充 / 更新塞入已有世界书</span></div>
+        <select class="he-select" id="he-wb-target">${optionsHtml}</select>
+        <div class="he-grid-2">
+          <input class="he-input" id="he-wb-title" value="[心语回响] ${escapeHtml(charName || '角色')} 动态记忆" />
+          <select class="he-select" id="he-wb-constant"><option value="true">蓝灯常驻</option><option value="false">绿灯关键词触发</option></select>
+        </div>
+        <input class="he-input" id="he-wb-keys" value="${escapeHtml(charName || '记忆')}, 回忆, 过往" placeholder="触发关键词" />
+        <div class="he-row" style="justify-content:flex-end;"><button class="he-btn" id="he-wb-append"><span>追加新条目</span></button><button class="he-btn he-btn-primary" id="he-wb-overwrite"><span>覆盖更新[心语回响]条目</span></button></div>
+      </div>
+      <div class="he-card"><div class="he-row"><button class="he-btn he-btn-primary" id="he-wb-dl-json"><span>下载独立世界书 (.json)</span></button><button class="he-btn" id="he-wb-copy-raw"><span>复制记忆全文</span></button></div></div>`, false, body => {
+      const runInject = async overwrite => {
+        const target = body.querySelector('#he-wb-target')?.value;
+        if (!target) { showToast('请先选择有效的目标世界书', 'err'); return; }
+        const ok = await injectIntoExistingWorldBook(target, contentText, body.querySelector('#he-wb-title')?.value || '[心语回响]', body.querySelector('#he-wb-constant')?.value === 'true', body.querySelector('#he-wb-keys')?.value || '', overwrite);
+        if (ok) { closeSubModal(); showToast(`已写入世界书【${target}】`, 'ok'); }
+      };
+      body.querySelector('#he-wb-overwrite')?.addEventListener('click', () => runInject(true));
+      body.querySelector('#he-wb-append')?.addEventListener('click', () => runInject(false));
+      body.querySelector('#he-wb-dl-json')?.addEventListener('click', () => { downloadWorldBookJsonFile(charName, contentText); closeSubModal(); showToast('已下载 .json 世界书', 'ok'); });
+      body.querySelector('#he-wb-copy-raw')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(contentText); closeSubModal(); showToast('已复制记忆全文', 'ok'); });
+    });
+  }
+
+  function openFloorManageModal(d) {
+    if (remoteEditTarget) { showToast('请先退出跨窗编辑模式', 'err'); return; }
+    if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
+    const ctx = getCtx();
+    const total = ctx.chat.length;
+    const mounted = findMountedSummaryFloors();
+    const mountedRowsHtml = !mounted.length
+      ? `<div class="he-hint">当前聊天尚无已插入的「心语回响」总结楼层。</div>`
+      : mounted.map(fIdx => `<div class="he-card" style="padding:8px 10px;"><div class="he-row" style="justify-content:space-between;"><span><b>第 ${fIdx} 楼</b> ${ctx.chat[fIdx]?.is_system ? '(已隐藏)' : '(显示中)'}</span><div class="he-row"><button class="he-btn he-btn-primary" data-floor-replace="${fIdx}"><span>原地更新第 ${fIdx} 楼</span></button><button class="he-btn he-btn-danger" data-floor-del="${fIdx}">${ICONS.trash} <span>仅单删第 ${fIdx} 楼</span></button></div></div></div>`).join('');
+
+    openSubModal(`聊天楼层挂载与单删管理（共 ${total} 楼）`, `
+      <div class="he-card"><div class="he-card-head"><span>已挂载总结楼层（可更新或单删，不伤后续剧情）</span></div><div style="display:flex; flex-direction:column; gap:6px;">${mountedRowsHtml}</div></div>
+      <div class="he-card"><div class="he-card-head"><span>插入为新聊天楼层</span></div><div class="he-row" style="justify-content:space-between;"><button class="he-btn he-btn-primary" id="he-fl-insert-end">${ICONS.send} <span>插在最末尾（第 ${total} 楼）</span></button><div class="he-row"><span class="he-label">或插在第</span><input class="he-input he-inline-inp" id="he-fl-custom-idx" type="number" min="0" max="${total}" placeholder="楼层号" /><span class="he-label">楼：</span><button class="he-btn" id="he-fl-insert-custom">${ICONS.layers} <span>插入指定楼层</span></button></div></div></div>`, false, body => {
+      body.querySelectorAll('[data-floor-replace]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const fIdx = parseInt(btn.getAttribute('data-floor-replace'), 10);
           if (!ctx.chat[fIdx]) return;
-          saveEmergencyFloorBackup('单删第' + fIdx + '楼');
-          ctx.chat.splice(fIdx, 1); invalidateMountedCache(); removeSingleFloorDom(fIdx);
-          await saveWorkingData(); refreshHeaderBadgesOnly(); showToast(`已单删第 ${fIdx} 楼`, 'ok');
+          saveEmergencyFloorBackup('更新第' + fIdx + '楼');
+          const newHtml = buildFormattedPromptBlock(d, true);
+          ctx.chat[fIdx].mes = newHtml; invalidateMountedCache(); syncSingleFloorDomText(fIdx, newHtml);
+          await saveWorkingData(); closeSubModal(); refreshHeaderBadgesOnly(); showToast(`已更新第 ${fIdx} 楼`, 'ok');
         });
       });
+      body.querySelectorAll('[data-floor-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fIdx = parseInt(btn.getAttribute('data-floor-del'), 10);
+          openConfirmDialog(`仅单删第 ${fIdx} 楼`, `确定单独抽走第 <b>${fIdx}</b> 楼总结块吗？（后续聊天剧情完好保留）`, '确认单删', async () => {
+            if (!ctx.chat[fIdx]) return;
+            saveEmergencyFloorBackup('单删第' + fIdx + '楼');
+            ctx.chat.splice(fIdx, 1); invalidateMountedCache(); removeSingleFloorDom(fIdx);
+            await saveWorkingData(); refreshHeaderBadgesOnly(); showToast(`已单删第 ${fIdx} 楼`, 'ok');
+          });
+        });
+      });
+      const doInsertAt = async targetPos => {
+        saveEmergencyFloorBackup('插入总结楼于' + targetPos);
+        const msgObj = { name: PLUGIN_NAME, is_user: false, is_system: false, send_date: new Date().toISOString(), mes: buildFormattedPromptBlock(d, true), extra: { api: 'manual', model: PLUGIN_ID } };
+        const safePos = Math.max(0, Math.min(ctx.chat.length, targetPos));
+        insertMessageAtPositionSafe(safePos, msgObj); d.injectMode = 'floor';
+        await saveWorkingData(); closeSubModal(); refreshHeaderBadgesOnly(); showToast(`已插入至第 ${safePos} 楼`, 'ok');
+      };
+      body.querySelector('#he-fl-insert-end')?.addEventListener('click', () => doInsertAt(ctx.chat.length));
+      body.querySelector('#he-fl-insert-custom')?.addEventListener('click', () => {
+        const raw = body.querySelector('#he-fl-custom-idx')?.value;
+        if (raw === '' || isNaN(parseInt(raw, 10))) { showToast('请先输入目标楼层号', 'err'); return; }
+        doInsertAt(parseInt(raw, 10));
+      });
     });
-    const doInsertAt = async targetPos => {
-      saveEmergencyFloorBackup('插入总结楼于' + targetPos);
-      const msgObj = { name: PLUGIN_NAME, is_user: false, is_system: false, send_date: new Date().toISOString(), mes: buildFormattedPromptBlock(d, true), extra: { api: 'manual', model: PLUGIN_ID } };
-      const safePos = Math.max(0, Math.min(ctx.chat.length, targetPos));
-      insertMessageAtPositionSafe(safePos, msgObj); d.injectMode = 'floor';
-      await saveWorkingData(); closeSubModal(); refreshHeaderBadgesOnly(); showToast(`已插入至第 ${safePos} 楼`, 'ok');
-    };
-    body.querySelector('#he-fl-insert-end')?.addEventListener('click', () => doInsertAt(ctx.chat.length));
-    body.querySelector('#he-fl-insert-custom')?.addEventListener('click', () => {
-      const raw = body.querySelector('#he-fl-custom-idx')?.value;
-      if (raw === '' || isNaN(parseInt(raw, 10))) { showToast('请先输入目标楼层号', 'err'); return; }
-      doInsertAt(parseInt(raw, 10));
-    });
-  });
-}
+  }
 
-  // 一键导出与导入备份管理弹窗（支持全量整机迁移 / 单窗口分享 / 剪贴板兜底）
+  // 一键导出与导入备份管理中心（支持全量整机迁移 / 单窗口分享 / 剪贴板粘贴恢复）
   function openBackupModal(d) {
     const buildFullPayload = includeKey => {
       const clonedSet = JSON.parse(JSON.stringify(globalSettings));
@@ -1269,7 +1272,7 @@ function openFloorManageModal(d) {
 
     const applyImportedJson = rawStr => {
       let parsed = null;
-      try { parsed = JSON.parse(String(rawStr || '').trim()); } catch (e) {
+      try { parsed = JSON.parse(String(rawStr || '').trim()); } catch (_) {
         showToast('备份文件格式错误，非合法 JSON', 'err');
         return;
       }
@@ -1280,8 +1283,8 @@ function openFloorManageModal(d) {
       if (!isFull && !isChat) { showToast('未识别为心语回响备份文件', 'err'); return; }
 
       const desc = isFull
-        ? `检测到<b>全量整机备份</b>（导出于 ${escapeHtml(parsed.exportedAt || '未知时间')}），将合并恢复【角色书架全部存档 + 提示词预设 + 全局设置${isValidActiveChat() && parsed.currentChatData ? ' + 当前聊天记忆' : ''}】。确定恢复吗？`
-        : `检测到<b>单窗口记忆备份</b>，将覆盖导入到当前窗口（原记忆会自动留存至历史时光机）。确定导入吗？`;
+        ? `检测到<b>全量整机备份</b>（导出于 ${escapeHtml(parsed.exportedAt || '未知时间')}），将合并恢复【角色书架存档 + 提示词预设 + 全局设置${isValidActiveChat() && parsed.currentChatData ? ' + 当前窗口记忆' : ''}】。确定恢复吗？`
+        : `检测到<b>单窗口记忆备份</b>，将导入到当前窗口（原记忆自动留存至历史时光机）。确定导入吗？`;
 
       openConfirmDialog('恢复备份数据', desc, '确认导入恢复', async () => {
         if (isFull) {
@@ -1329,7 +1332,7 @@ function openFloorManageModal(d) {
           <div class="he-card-head"><span>一、导出备份（换机防丢档 / 分享存档）</span></div>
           <label class="he-row" style="font-size:12px; cursor:pointer;">
             <input type="checkbox" id="he-bak-inc-key" />
-            <span>在全量备份中包含 API 密钥（自己换设备迁移时可勾；发给他人请勿勾选以防泄密！）</span>
+            <span>在全量备份中包含 API 密钥（自己换设备可勾；发给他人请勿勾选以防泄密！）</span>
           </label>
           <div class="he-row">
             <button class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份 (.json)</span></button>
@@ -1337,7 +1340,6 @@ function openFloorManageModal(d) {
             <button class="he-btn" id="he-bak-copy-full"><span>复制全量备份码</span></button>
           </div>
         </div>
-
         <div class="he-card">
           <div class="he-card-head"><span>二、导入恢复（自动识别全量包或单窗包）</span></div>
           <div class="he-row">
@@ -1345,7 +1347,7 @@ function openFloorManageModal(d) {
             <button class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 备份文件导入</span></button>
           </div>
           <details class="he-fold" style="margin-top:4px;">
-            <summary>安卓文件不好找？点此直接粘贴备份码文本恢复</summary>
+            <summary>文件不好找？点此直接粘贴备份码文本恢复</summary>
             <div class="he-fold-body" style="display:flex; flex-direction:column; gap:6px;">
               <textarea class="he-textarea" id="he-bak-paste-ta" placeholder="将复制的 JSON 备份文本粘贴在此处..." style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea>
               <div class="he-row" style="justify-content:flex-end;">
@@ -1353,8 +1355,7 @@ function openFloorManageModal(d) {
               </div>
             </div>
           </details>
-        </div>
-      `,
+        </div>`,
       false,
       body => {
         body.querySelector('#he-bak-dl-full')?.addEventListener('click', () => {
@@ -1377,8 +1378,7 @@ function openFloorManageModal(d) {
         fileInp?.addEventListener('change', async e => {
           const f = e.target.files?.[0];
           if (!f) return;
-          const txt = await f.text();
-          applyImportedJson(txt);
+          applyImportedJson(await f.text());
         });
         body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => {
           const txt = body.querySelector('#he-bak-paste-ta')?.value || '';
@@ -1388,311 +1388,314 @@ function openFloorManageModal(d) {
       }
     );
   }
-  
-// =========================================================================
-// 八、主界面挂载（去除了全部外部插件字样 + 重构原生直入第0楼 & 一键定向润色开场白工坊！）
-// =========================================================================
-function zoomBtnHtml(targetId, title) {
-  return `<button type="button" class="he-zoom-icon-btn" data-act="zoom-field" data-target="${targetId}" data-title="${escapeHtml(title)}" title="放大编辑">${ICONS.max}</button>`;
-}
 
-function mountUI() {
-  if (document.getElementById('he-root')) return;
-  const themeOptsHtml = THEME_LIST.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  // === [上下半块无缝衔接处] ===
+   // === [下半块起点：紧接上半块粘贴] ===
 
-  const root = document.createElement('div');
-  root.id = 'he-root';
-  root.innerHTML = `
-    <div id="he-toast-wrap"></div>
-    <div id="he-finish-alert"><div class="he-finish-box" id="he-finish-alert-body"></div></div>
-    <div id="he-fab" title="打开心语回响">${ICONS.echo}<span id="he-fab-badge"></span></div>
+  // =========================================================================
+  // 八、主界面挂载（含100%原创开场白工坊、第0楼定向润色、一键备份中心入口）
+  // =========================================================================
+  function zoomBtnHtml(targetId, title) {
+    return `<button type="button" class="he-zoom-icon-btn" data-act="zoom-field" data-target="${targetId}" data-title="${escapeHtml(title)}" title="放大编辑">${ICONS.max}</button>`;
+  }
 
-    <div id="he-backdrop">
-      <div id="he-panel" role="dialog" aria-label="心语回响面板">
-        <div class="he-header">
-          <div class="he-header-top">
-            <div class="he-title-wrap">
-              ${ICONS.echo}
-              <span>心语回响 v${PLUGIN_VERSION}</span>
-              <span class="he-badge" id="he-char-badge">未选聊天</span>
-              <span class="he-badge" id="he-mounted-badge" style="color:var(--he-accent) !important;">未插楼层</span>
+  function mountUI() {
+    if (document.getElementById('he-root')) return;
+    const themeOptsHtml = THEME_LIST.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+    const root = document.createElement('div');
+    root.id = 'he-root';
+    root.innerHTML = `
+      <div id="he-toast-wrap"></div>
+      <div id="he-finish-alert"><div class="he-finish-box" id="he-finish-alert-body"></div></div>
+      <div id="he-fab" title="打开心语回响">${ICONS.echo}<span id="he-fab-badge"></span></div>
+
+      <div id="he-backdrop">
+        <div id="he-panel" role="dialog" aria-label="心语回响面板">
+          <div class="he-header">
+            <div class="he-header-top">
+              <div class="he-title-wrap">
+                ${ICONS.echo}
+                <span>心语回响 v${PLUGIN_VERSION}</span>
+                <span class="he-badge" id="he-char-badge">未选聊天</span>
+                <span class="he-badge" id="he-mounted-badge" style="color:var(--he-accent) !important;">未插楼层</span>
+              </div>
+              <div class="he-win-btns">
+                <button class="he-btn" data-act="toggle-fullscreen" id="he-fs-btn" title="全屏展开 / 还原">${ICONS.max}</button>
+                <button class="he-btn" data-act="close-panel" title="关闭面板">${ICONS.close}</button>
+              </div>
             </div>
-            <div class="he-win-btns">
-              <button class="he-btn" data-act="toggle-fullscreen" id="he-fs-btn" title="全屏展开 / 还原">${ICONS.max}</button>
-              <button class="he-btn" data-act="close-panel" title="关闭面板">${ICONS.close}</button>
+            <div class="he-header-bar">
+              <select class="he-select he-inline-sel" id="he-theme-select" style="padding:4px 9px !important; font-size:12px !important;">${themeOptsHtml}</select>
+              <button class="he-btn" data-act="open-shelf">${ICONS.shelf} <span>角色书架</span></button>
+              <button class="he-btn" data-act="open-history">${ICONS.undo} <span>历史时光机</span></button>
+              <button class="he-btn" data-act="open-diag">${ICONS.alert} <span>诊断记录</span></button>
             </div>
           </div>
-          <div class="he-header-bar">
-            <select class="he-select he-inline-sel" id="he-theme-select" style="padding:4px 9px !important; font-size:12px !important;">${themeOptsHtml}</select>
-            <button class="he-btn" data-act="open-shelf">${ICONS.shelf} <span>角色书架</span></button>
-            <button class="he-btn" data-act="open-history">${ICONS.undo} <span>历史时光机</span></button>
-            <button class="he-btn" data-act="open-diag">${ICONS.alert} <span>诊断记录</span></button>
+
+          <div id="he-remote-banner">
+            <span id="he-remote-banner-text">正在跨窗编辑书架存档</span>
+            <button class="he-btn he-btn-primary" data-act="exit-remote-edit"><span>退出跨窗编辑</span></button>
           </div>
-        </div>
 
-        <div id="he-remote-banner">
-          <span id="he-remote-banner-text">正在跨窗编辑书架存档</span>
-          <button class="he-btn he-btn-primary" data-act="exit-remote-edit"><span>退出跨窗编辑</span></button>
-        </div>
+          <div class="he-tabs">
+            <button class="he-tab" data-act="switch-tab" data-tab="mind">① 双生心智</button>
+            <button class="he-tab" data-act="switch-tab" data-tab="secret">② 暗线与铁律</button>
+            <button class="he-tab he-active" data-act="switch-tab" data-tab="acts">③ 分幕卷宗</button>
+            <button class="he-tab" data-act="switch-tab" data-tab="snapshot">④ 切口与行囊</button>
+            <button class="he-tab" data-act="switch-tab" data-tab="npcs">⑤ 总结与楼层</button>
+            <button class="he-tab" data-act="switch-tab" data-tab="opening">${ICONS.feather} 开场白工坊</button>
+            <button class="he-tab" data-act="switch-tab" data-tab="settings">设置与预设</button>
+          </div>
 
-        <div class="he-tabs">
-          <button class="he-tab" data-act="switch-tab" data-tab="mind">① 双生心智</button>
-          <button class="he-tab" data-act="switch-tab" data-tab="secret">② 暗线与铁律</button>
-          <button class="he-tab he-active" data-act="switch-tab" data-tab="acts">③ 分幕卷宗</button>
-          <button class="he-tab" data-act="switch-tab" data-tab="snapshot">④ 切口与行囊</button>
-          <button class="he-tab" data-act="switch-tab" data-tab="npcs">⑤ 总结与楼层</button>
-          <button class="he-tab" data-act="switch-tab" data-tab="opening">${ICONS.feather} 开场白工坊</button>
-          <button class="he-tab" data-act="switch-tab" data-tab="settings">设置与预设</button>
-        </div>
-
-        <div class="he-body" id="he-body">
-          <!-- ① 双生心智 -->
-          <div class="he-pane" data-pane="mind">
-            <div class="he-subtabs" id="he-char-subtabs"></div>
-            <div class="he-card">
-              <div class="he-card-head">
-                <div class="he-row">
-                  <span>角色名：</span>
-                  <input class="he-input he-inline-inp" id="he-f-profName" style="width:130px !important;" />
-                  <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-f-profPresent" /><span>当前在场</span></label>
+          <div class="he-body" id="he-body">
+            <!-- ① 双生心智 -->
+            <div class="he-pane" data-pane="mind">
+              <div class="he-subtabs" id="he-char-subtabs"></div>
+              <div class="he-card">
+                <div class="he-card-head">
+                  <div class="he-row">
+                    <span>角色名：</span>
+                    <input class="he-input he-inline-inp" id="he-f-profName" style="width:130px !important;" />
+                    <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-f-profPresent" /><span>当前在场</span></label>
+                  </div>
+                  <div class="he-row">
+                    <button class="he-btn" data-act="toggle-prof-lock" id="he-lock-profBtn"></button>
+                    <button class="he-btn he-btn-danger" data-act="delete-prof">${ICONS.trash}</button>
+                  </div>
                 </div>
-                <div class="he-row">
-                  <button class="he-btn" data-act="toggle-prof-lock" id="he-lock-profBtn"></button>
-                  <button class="he-btn he-btn-danger" data-act="delete-prof">${ICONS.trash}</button>
+                <div><div class="he-label"><span>此刻潜台词心声（第一人称直白心声）</span>${zoomBtnHtml('he-f-innerVoice', '潜台词心声')}</div><input class="he-input" id="he-f-innerVoice" /></div>
+                <div class="he-grid-2">
+                  <div><div class="he-label"><span>当下最新心境与防线微变</span>${zoomBtnHtml('he-f-selfBase', '当下最新心境')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
+                  <div><div class="he-label"><span>对 User 表层认知（仅角色已知）</span>${zoomBtnHtml('he-f-surfaceView', '表层认知')}</div><textarea class="he-textarea" id="he-f-surfaceView"></textarea></div>
                 </div>
+                <div><div class="he-label"><span>潜意识态度与灵魂重影（嘴上态度 vs 身体下意识双标）</span>${zoomBtnHtml('he-f-subconscious', '潜意识态度')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
+                <div><div class="he-label"><span>过去沉淀的核心触动锚点与关键原话（最多留6条）</span>${zoomBtnHtml('he-f-anchors', '核心触动锚点')}</div><textarea class="he-textarea" id="he-f-anchors"></textarea></div>
               </div>
-              <div><div class="he-label"><span>此刻潜台词心声（第一人称直白心声）</span>${zoomBtnHtml('he-f-innerVoice', '潜台词心声')}</div><input class="he-input" id="he-f-innerVoice" /></div>
-              <div class="he-grid-2">
-                <div><div class="he-label"><span>当下最新心境与防线微变</span>${zoomBtnHtml('he-f-selfBase', '当下最新心境')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
-                <div><div class="he-label"><span>对 User 表层认知（仅角色已知）</span>${zoomBtnHtml('he-f-surfaceView', '表层认知')}</div><textarea class="he-textarea" id="he-f-surfaceView"></textarea></div>
-              </div>
-              <div><div class="he-label"><span>潜意识态度与灵魂重影（嘴上态度 vs 身体下意识双标）</span>${zoomBtnHtml('he-f-subconscious', '潜意识态度')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
-              <div><div class="he-label"><span>过去沉淀的核心触动锚点与关键原话（最多留6条）</span>${zoomBtnHtml('he-f-anchors', '核心触动锚点')}</div><textarea class="he-textarea" id="he-f-anchors"></textarea></div>
-            </div>
 
-            <div class="he-card">
-              <div class="he-card-head"><span>关系主动推进引擎</span></div>
-              <div class="he-gear-group" id="he-init-gear-group">
-                <button class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 顺其自然<small>正常拉扯不强推</small></button>
-                <button class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 暗宠主动事件<small>主动送礼/关怀/提旧事</small></button>
-                <button class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 醋意与名分焦灼<small>禁松弛感/渴求唯一名分</small></button>
-                <button class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动破局正名<small>捅破窗户纸/破好感瓶颈</small></button>
-              </div>
-            </div>
-
-            <div class="he-card">
-              <div class="he-card-head"><span>User 态度备注与防口头复读机锁</span><button class="he-btn" data-act="toggle-lock" data-lock="userNote" id="he-lock-userNote"></button></div>
-              <div class="he-grid-2">
-                <div><div class="he-label"><span>User 对角色真实情感张力</span>${zoomBtnHtml('he-f-userAttitude', 'User真实情感张力')}</div><textarea class="he-textarea" id="he-f-userAttitude"></textarea></div>
-                <div><div class="he-label"><span>User 人设底线与特殊伪装备注</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设底线')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
-              </div>
-              <div class="he-gear-group-2" id="he-action-lock-group">
-                <button class="he-gear-btn" data-act="set-action-lock" data-val="normal">常规自然演进<small>按剧情自然反应</small></button>
-                <button class="he-gear-btn" data-act="set-action-lock" data-val="substantive">强力破局：禁口头挡刀复读<small>强制实质行动，禁喊“冲我来/一起死”</small></button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ② 暗线与铁律 -->
-          <div class="he-pane" data-pane="secret">
-            <div class="he-card">
-              <div class="he-card-head"><span>通用伏笔 / 掉马 / 筹备事件四档推进器</span></div>
-              <div class="he-gear-group" id="he-gear-group">
-                <button class="he-gear-btn" data-act="set-gear" data-gear="1">① 埋种潜伏期<small>完全保密不提</small></button>
-                <button class="he-gear-btn" data-act="set-gear" data-gear="2">② 重影/暗中铺垫<small>制造恍惚与氛围暗示</small></button>
-                <button class="he-gear-btn" data-act="set-gear" data-gear="3">③ 违和/蓄势待发<small>察觉破绽频繁试探</small></button>
-                <button class="he-gear-btn" data-act="set-gear" data-gear="4">④ 本回合立即引爆<small>彻底揭穿/正面爆发</small></button>
-              </div>
-              <div class="he-grid-2">
-                <div><div class="he-label"><span>客观真相 / 马甲 / 想让他铺垫引爆的事</span>${zoomBtnHtml('he-f-truthAndMask', '客观真相与暗线')}</div><textarea class="he-textarea" id="he-f-truthAndMask"></textarea></div>
-                <div><div class="he-label"><span>角色当前已掌握线索 / 铺垫进度</span>${zoomBtnHtml('he-f-charClues', '已掌握线索')}</div><textarea class="he-textarea" id="he-f-charClues"></textarea></div>
-              </div>
-            </div>
-            <div class="he-card">
-              <div class="he-card-head"><span>不可逆物理 / 战力 / 伤病铁律黑名单</span><div class="he-row">${zoomBtnHtml('he-f-hardFacts', '防吃书黑名单')}<button class="he-btn" data-act="toggle-lock" data-lock="hardFacts" id="he-lock-hardFacts"></button></div></div>
-              <textarea class="he-textarea" id="he-f-hardFacts"></textarea>
-            </div>
-          </div>
-
-          <!-- ③ 分幕卷宗 -->
-          <div class="he-pane he-active" data-pane="acts">
-            <div class="he-card">
-              <div class="he-card-head">
-                <div class="he-row"><span>分幕故事脉络卷宗库（核心记忆）</span><span class="he-badge" id="he-acts-mount-tip" style="color:var(--he-accent) !important;">未插楼层</span></div>
-                <div class="he-row">
-                  <button class="he-btn" data-act="open-floor-mgr">${ICONS.send} <span>插入/同步楼层</span></button>
-                  <button class="he-btn" data-act="add-act">${ICONS.plus} <span>手动添一幕</span></button>
-                  <button class="he-btn he-btn-primary" data-act="merge-selected-acts">${ICONS.spark} <span>合并勾选幕</span></button>
+              <div class="he-card">
+                <div class="he-card-head"><span>关系主动推进引擎</span></div>
+                <div class="he-gear-group" id="he-init-gear-group">
+                  <button class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 顺其自然<small>正常拉扯不强推</small></button>
+                  <button class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 暗宠主动事件<small>主动送礼/关怀/提旧事</small></button>
+                  <button class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 醋意与名分焦灼<small>禁松弛感/渴求唯一名分</small></button>
+                  <button class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动破局正名<small>捅破窗户纸/破好感瓶颈</small></button>
                 </div>
               </div>
-              <div id="he-acts-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-            </div>
-          </div>
 
-          <!-- ④ 切口与行囊 -->
-          <div class="he-pane" data-pane="snapshot">
-            <div class="he-card">
-              <div class="he-card-head"><span>当时情况 · 切口现场快照（隐藏百楼不断气核心）</span></div>
-              <div><div class="he-label"><span>切口场景、空气氛围与未说完的话头</span>${zoomBtnHtml('he-f-sceneBridge', '切口场景')}</div><textarea class="he-textarea" id="he-f-sceneBridge"></textarea></div>
-              <div><div class="he-label"><span>当下衣着完好度、身体微状态与随身姿态</span>${zoomBtnHtml('he-f-attireAndBody', '衣着与身体微状态')}</div><textarea class="he-textarea" id="he-f-attireAndBody"></textarea></div>
-              <div><div class="he-label"><span>关键随身道具与未完约定 / 待办</span>${zoomBtnHtml('he-f-itemsAndTodos', '道具与约定')}</div><textarea class="he-textarea" id="he-f-itemsAndTodos"></textarea></div>
-            </div>
-          </div>
-
-          <!-- ⑤ 总结与楼层 -->
-          <div class="he-pane" data-pane="npcs">
-            <div class="he-card">
-              <div class="he-card-head"><span>AI 提炼总结范围</span><button class="he-btn he-btn-primary" data-act="fill-new-floors"><span>一键填入上次之后的新增楼层</span></button></div>
-              <div class="he-hint" id="he-last-sum-hint">上次总结截止记录：暂无</div>
-              <div class="he-grid-2">
-                <div><div class="he-label"><span>起始楼层 ~ 结束楼层</span></div><div class="he-row"><input class="he-input" id="he-sum-start" placeholder="起始楼(0)" style="width:47% !important; display:inline-block !important;" /><input class="he-input" id="he-sum-end" placeholder="结束楼(最新)" style="width:47% !important; display:inline-block !important;" /></div></div>
-                <div><div class="he-label"><span>要跳过的废楼 / 小剧场楼层号</span></div><input class="he-input" id="he-sum-skip" placeholder="例: 15, 22-26" /></div>
-              </div>
-              <div><div class="he-label"><span>本次总结额外润色叮嘱</span></div><input class="he-input" id="he-sum-note" /></div>
-            </div>
-            <div class="he-card">
-              <div class="he-card-head"><span>按需勾选要发送/插入的记忆模块（去掉勾选可省 Token）</span></div>
-              <div class="he-mod-checks">
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-acts" /> ① 分幕故事卷宗</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-mind" /> ② 在场角色心智</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-userNote" /> ③ User立场备注</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-secret" /> ④ 暗线与防吃书铁律</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-snapshot" /> ⑤ 切口快照与NPC</label>
-              </div>
-            </div>
-            <div class="he-card">
-              <div class="he-card-head"><span>自由隐藏 / 恢复显示聊天楼层</span></div>
-              <div class="he-row">
-                <span class="he-label">从第</span><input class="he-input he-inline-inp" id="he-hide-start" value="1" />
-                <span class="he-label">楼 到 第</span><input class="he-input he-inline-inp" id="he-hide-end" /><span class="he-label">楼：</span>
-                <button class="he-btn he-btn-primary" data-act="hide-floors">${ICONS.eyeOff} <span>隐藏楼层</span></button>
-                <button class="he-btn" data-act="unhide-floors">${ICONS.eye} <span>恢复显示</span></button>
-              </div>
-              <div class="he-hint" id="he-floor-count-hint"></div>
-            </div>
-            <div class="he-card"><div class="he-card-head"><span>重要配角与 NPC 名册</span>${zoomBtnHtml('he-f-npcs', '重要配角与NPC')}</div><textarea class="he-textarea" id="he-f-npcs"></textarea></div>
-          </div>
-
-          <!-- ★ 全新极简原味「开场白工坊」：原生管线直入第 0 楼 + 第 0 楼一键定向润色键！ -->
-          <div class="he-pane" data-pane="opening">
-            <div class="he-card">
-              <div class="he-card-head"><span>${ICONS.feather} 模块一：原生管线直入第 0 楼开场白生成（100% 经由酒馆预设、世界书与正则脚本）</span></div>
-              <div class="he-hint">说明：点击生成后将自动通过酒馆原生聊天管线创作，生成完毕自动存入<b>第 0 楼的新滑动页(Swipe)</b>并无痕清理临时指令楼层，零乱码且原汁原味保留预设文风！</div>
-              <div>
-                <div class="he-label"><span>开场白构想指导（写下季节场景、角色在做什么、User当下处境与心境即可）</span>${zoomBtnHtml('he-op-guidance', '开场白构想指导')}</div>
-                <textarea class="he-textarea" id="he-op-guidance" style="min-height:95px;" placeholder="例：氛围轻松唯美，夏天傍晚，电竞赛事中心外侧街道。角色刚赢比赛在和队友接受记者粉丝围堵采访；User刚下课想去甜品店，不关心电竞只想从边缘钻过去..."></textarea>
-              </div>
-              <div>
-                <div class="he-label"><span>User 演绎分寸选择：</span></div>
-                <div class="he-gear-group" id="he-op-scale-group">
-                  <button class="he-gear-btn" data-act="set-op-scale" data-scale="1">① 纯角色视角<small>完全留白不写User</small></button>
-                  <button class="he-gear-btn" data-act="set-op-scale" data-scale="2">② 自然融入+留白<small>写处境状态，不替开口</small></button>
-                  <button class="he-gear-btn" data-act="set-op-scale" data-scale="3">③ 贴合性格微应<small>按人设微词或默然</small></button>
-                  <button class="he-gear-btn" data-act="set-op-scale" data-scale="4">④ 熟稔双人交锋<small>简短互动推至切口</small></button>
+              <div class="he-card">
+                <div class="he-card-head"><span>User 态度备注与防口头复读机锁</span><button class="he-btn" data-act="toggle-lock" data-lock="userNote" id="he-lock-userNote"></button></div>
+                <div class="he-grid-2">
+                  <div><div class="he-label"><span>User 对角色真实情感张力</span>${zoomBtnHtml('he-f-userAttitude', 'User真实情感张力')}</div><textarea class="he-textarea" id="he-f-userAttitude"></textarea></div>
+                  <div><div class="he-label"><span>User 人设底线与特殊伪装备注</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设底线')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
+                </div>
+                <div class="he-gear-group-2" id="he-action-lock-group">
+                  <button class="he-gear-btn" data-act="set-action-lock" data-val="normal">常规自然演进<small>按剧情自然反应</small></button>
+                  <button class="he-gear-btn" data-act="set-action-lock" data-val="substantive">强力破局：禁口头挡刀复读<small>强制实质行动，禁喊“冲我来/一起死”</small></button>
                 </div>
               </div>
-              <div class="he-row" style="justify-content:space-between;">
+            </div>
+
+            <!-- ② 暗线与铁律 -->
+            <div class="he-pane" data-pane="secret">
+              <div class="he-card">
+                <div class="he-card-head"><span>通用伏笔 / 掉马 / 筹备事件四档推进器</span></div>
+                <div class="he-gear-group" id="he-gear-group">
+                  <button class="he-gear-btn" data-act="set-gear" data-gear="1">① 埋种潜伏期<small>完全保密不提</small></button>
+                  <button class="he-gear-btn" data-act="set-gear" data-gear="2">② 重影/暗中铺垫<small>制造恍惚与氛围暗示</small></button>
+                  <button class="he-gear-btn" data-act="set-gear" data-gear="3">③ 违和/蓄势待发<small>察觉破绽频繁试探</small></button>
+                  <button class="he-gear-btn" data-act="set-gear" data-gear="4">④ 本回合立即引爆<small>彻底揭穿/正面爆发</small></button>
+                </div>
+                <div class="he-grid-2">
+                  <div><div class="he-label"><span>客观真相 / 马甲 / 想让他铺垫引爆的事</span>${zoomBtnHtml('he-f-truthAndMask', '客观真相与暗线')}</div><textarea class="he-textarea" id="he-f-truthAndMask"></textarea></div>
+                  <div><div class="he-label"><span>角色当前已掌握线索 / 铺垫进度</span>${zoomBtnHtml('he-f-charClues', '已掌握线索')}</div><textarea class="he-textarea" id="he-f-charClues"></textarea></div>
+                </div>
+              </div>
+              <div class="he-card">
+                <div class="he-card-head"><span>不可逆物理 / 战力 / 伤病铁律黑名单</span><div class="he-row">${zoomBtnHtml('he-f-hardFacts', '防吃书黑名单')}<button class="he-btn" data-act="toggle-lock" data-lock="hardFacts" id="he-lock-hardFacts"></button></div></div>
+                <textarea class="he-textarea" id="he-f-hardFacts"></textarea>
+              </div>
+            </div>
+
+            <!-- ③ 分幕卷宗 -->
+            <div class="he-pane he-active" data-pane="acts">
+              <div class="he-card">
+                <div class="he-card-head">
+                  <div class="he-row"><span>分幕故事脉络卷宗库（核心记忆）</span><span class="he-badge" id="he-acts-mount-tip" style="color:var(--he-accent) !important;">未插楼层</span></div>
+                  <div class="he-row">
+                    <button class="he-btn" data-act="open-floor-mgr">${ICONS.send} <span>插入/同步楼层</span></button>
+                    <button class="he-btn" data-act="add-act">${ICONS.plus} <span>手动添一幕</span></button>
+                    <button class="he-btn he-btn-primary" data-act="merge-selected-acts">${ICONS.spark} <span>合并勾选幕</span></button>
+                  </div>
+                </div>
+                <div id="he-acts-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+            </div>
+
+            <!-- ④ 切口与行囊 -->
+            <div class="he-pane" data-pane="snapshot">
+              <div class="he-card">
+                <div class="he-card-head"><span>当时情况 · 切口现场快照（隐藏百楼不断气核心）</span></div>
+                <div><div class="he-label"><span>切口场景、空气氛围与未说完的话头</span>${zoomBtnHtml('he-f-sceneBridge', '切口场景')}</div><textarea class="he-textarea" id="he-f-sceneBridge"></textarea></div>
+                <div><div class="he-label"><span>当下衣着完好度、身体微状态与随身姿态</span>${zoomBtnHtml('he-f-attireAndBody', '衣着与身体微状态')}</div><textarea class="he-textarea" id="he-f-attireAndBody"></textarea></div>
+                <div><div class="he-label"><span>关键随身道具与未完约定 / 待办</span>${zoomBtnHtml('he-f-itemsAndTodos', '道具与约定')}</div><textarea class="he-textarea" id="he-f-itemsAndTodos"></textarea></div>
+              </div>
+            </div>
+
+            <!-- ⑤ 总结与楼层 -->
+            <div class="he-pane" data-pane="npcs">
+              <div class="he-card">
+                <div class="he-card-head"><span>AI 提炼总结范围</span><button class="he-btn he-btn-primary" data-act="fill-new-floors"><span>一键填入上次之后的新增楼层</span></button></div>
+                <div class="he-hint" id="he-last-sum-hint">上次总结截止记录：暂无</div>
+                <div class="he-grid-2">
+                  <div><div class="he-label"><span>起始楼层 ~ 结束楼层</span></div><div class="he-row"><input class="he-input" id="he-sum-start" placeholder="起始楼(0)" style="width:47% !important; display:inline-block !important;" /><input class="he-input" id="he-sum-end" placeholder="结束楼(最新)" style="width:47% !important; display:inline-block !important;" /></div></div>
+                  <div><div class="he-label"><span>要跳过的废楼 / 小剧场楼层号</span></div><input class="he-input" id="he-sum-skip" placeholder="例: 15, 22-26" /></div>
+                </div>
+                <div><div class="he-label"><span>本次总结额外润色叮嘱</span></div><input class="he-input" id="he-sum-note" /></div>
+              </div>
+              <div class="he-card">
+                <div class="he-card-head"><span>按需勾选要发送/插入的记忆模块（去掉勾选可省 Token）</span></div>
                 <div class="he-mod-checks">
-                  <label class="he-mod-chk-label"><input type="checkbox" id="he-op-keepStatus" /> 保留预设/世界书的状态栏与小剧场（不勾则仅输出干净正文）</label>
-                  <label class="he-mod-chk-label"><input type="checkbox" id="he-op-addTitle" /> 开头附一行极简纯文本小标题</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-acts" /> ① 分幕故事卷宗</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-mind" /> ② 在场角色心智</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-userNote" /> ③ User立场备注</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-secret" /> ④ 暗线与防吃书铁律</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-mod-snapshot" /> ⑤ 切口快照与NPC</label>
+                </div>
+              </div>
+              <div class="he-card">
+                <div class="he-card-head"><span>自由隐藏 / 恢复显示聊天楼层</span></div>
+                <div class="he-row">
+                  <span class="he-label">从第</span><input class="he-input he-inline-inp" id="he-hide-start" value="1" />
+                  <span class="he-label">楼 到 第</span><input class="he-input he-inline-inp" id="he-hide-end" /><span class="he-label">楼：</span>
+                  <button class="he-btn he-btn-primary" data-act="hide-floors">${ICONS.eyeOff} <span>隐藏楼层</span></button>
+                  <button class="he-btn" data-act="unhide-floors">${ICONS.eye} <span>恢复显示</span></button>
+                </div>
+                <div class="he-hint" id="he-floor-count-hint"></div>
+              </div>
+              <div class="he-card"><div class="he-card-head"><span>重要配角与 NPC 名册</span>${zoomBtnHtml('he-f-npcs', '重要配角与NPC')}</div><textarea class="he-textarea" id="he-f-npcs"></textarea></div>
+            </div>
+
+            <!-- 开场白工坊 -->
+            <div class="he-pane" data-pane="opening">
+              <div class="he-card">
+                <div class="he-card-head"><span>${ICONS.feather} 模块一：原生管线直入第 0 楼开场白生成（100% 经由酒馆预设、世界书与正则脚本）</span></div>
+                <div class="he-hint">说明：点击生成后将自动通过酒馆原生聊天管线创作，生成完毕自动存入<b>第 0 楼的新滑动页(Swipe)</b>并无痕清理临时指令楼层，零乱码且原汁原味保留预设文风！</div>
+                <div>
+                  <div class="he-label"><span>开场白构想指导（写下季节场景、角色在做什么、User当下处境与心境即可）</span>${zoomBtnHtml('he-op-guidance', '开场白构想指导')}</div>
+                  <textarea class="he-textarea" id="he-op-guidance" style="min-height:95px;" placeholder="例：夏天傍晚，电竞赛事中心外侧街道。角色刚赢比赛在和队友接受记者粉丝围堵采访；User刚下课想去甜品店，不关心电竞只想从边缘钻过去..."></textarea>
+                </div>
+                <div>
+                  <div class="he-label"><span>User 演绎分寸选择：</span></div>
+                  <div class="he-gear-group" id="he-op-scale-group">
+                    <button class="he-gear-btn" data-act="set-op-scale" data-scale="1">① 纯角色视角<small>完全留白不写User</small></button>
+                    <button class="he-gear-btn" data-act="set-op-scale" data-scale="2">② 自然融入+留白<small>写处境状态，不替开口</small></button>
+                    <button class="he-gear-btn" data-act="set-op-scale" data-scale="3">③ 贴合性格微应<small>按人设微词或默然</small></button>
+                    <button class="he-gear-btn" data-act="set-op-scale" data-scale="4">④ 熟稔双人交锋<small>简短互动推至切口</small></button>
+                  </div>
+                </div>
+                <div class="he-row" style="justify-content:space-between;">
+                  <div class="he-mod-checks">
+                    <label class="he-mod-chk-label"><input type="checkbox" id="he-op-keepStatus" /> 保留预设/世界书的状态栏与尾声小剧场（不勾则仅输出正文与行间彩蛋）</label>
+                  </div>
+                  <div class="he-row">
+                    <input class="he-input he-inline-inp" id="he-op-words" style="width:120px !important;" placeholder="800-1500字" />
+                    <button class="he-btn he-btn-primary" data-act="run-opening">${ICONS.spark} <span>原生生成至第 0 楼新分支</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="he-card">
+                <div class="he-card-head"><span>${ICONS.edit} 模块二：当前第 0 楼开场白「一键定向润色 / 返工」</span></div>
+                <div class="he-hint">直接读取当前聊天第 0 楼正在显示的开场白，输入一句修改要求，改好后自动追加为第 0 楼的新滑动分支，左右滑动即可对比前后效果！</div>
+                <div>
+                  <div class="he-label"><span>你的润色 / 局部修改要求：</span></div>
+                  <textarea class="he-textarea" id="he-op-polishNote" style="min-height:66px;" placeholder="例：结尾定格在他扶着立柱让出通道看我，不要替我写走进店里关上门；保留行间吐槽弹幕..."></textarea>
+                </div>
+                <div class="he-row" style="justify-content:flex-end;">
+                  <button class="he-btn he-btn-primary" data-act="polish-floor-zero">${ICONS.spark} <span>定向润色当前第 0 楼（存为新滑动页）</span></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 角色记忆书架 -->
+            <div class="he-pane" data-pane="shelf">
+              <div class="he-card">
+                <div class="he-card-head"><span id="he-shelf-breadcrumb">角色记忆书架（最新置顶）</span><button class="he-btn" data-act="shelf-back" id="he-shelf-back-btn" style="display:none;">${ICONS.back} <span>返回角色列表</span></button></div>
+                <input class="he-input" id="he-shelf-search" placeholder="搜索角色名或分支关键词..." />
+                <div id="he-shelf-list" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+              </div>
+            </div>
+
+            <!-- 设置与预设（含底部一键备份与迁移卡片） -->
+            <div class="he-pane" data-pane="settings">
+              <div class="he-card">
+                <div class="he-card-head">
+                  <span>独立 API 配置预设</span>
+                  <div class="he-row">
+                    <select class="he-select he-inline-sel" id="he-api-preset-select" style="min-width:135px !important;"></select>
+                    <button class="he-btn he-btn-primary" data-act="update-api-preset"><span>保存当前预设</span></button>
+                    <button class="he-btn" data-act="new-api-preset"><span>新建预设</span></button>
+                    <button class="he-btn he-btn-danger" data-act="del-api-preset">${ICONS.trash}</button>
+                  </div>
+                </div>
+                <div class="he-grid-2">
+                  <div><div class="he-label"><span>API Base URL</span></div><input class="he-input" id="he-set-baseUrl" placeholder="https://api.example.com/v1" /></div>
+                  <div><div class="he-label"><span>API Key</span></div><input class="he-input" type="password" id="he-set-apiKey" placeholder="sk-..." /></div>
                 </div>
                 <div class="he-row">
-                  <input class="he-input he-inline-inp" id="he-op-words" style="width:120px !important;" placeholder="800-1500字" />
-                  <button class="he-btn he-btn-primary" data-act="run-opening">${ICONS.spark} <span>原生生成至第 0 楼新分支</span></button>
+                  <input class="he-input" id="he-set-model" placeholder="当前生效的模型名称（可手填）" style="flex:1; min-width:160px !important;" />
+                  <button class="he-btn" data-act="fetch-models"><span>拉取模型列表</span></button>
+                </div>
+                <div id="he-model-select-wrap" style="display:none;">
+                  <select class="he-select" id="he-model-select"></select>
+                </div>
+                <div class="he-grid-2" style="margin-top:4px;">
+                  <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-stream" /><span>流式接收保活（防慢响应断连）</span></label>
+                  <div class="he-row"><span class="he-label">超时(s)：</span><input class="he-input he-inline-inp" type="number" id="he-set-timeout" /><span class="he-label">最大Tokens：</span><input class="he-input he-inline-inp" type="number" id="he-set-maxTokens" /></div>
                 </div>
               </div>
-            </div>
 
-            <div class="he-card">
-              <div class="he-card-head"><span>${ICONS.edit} 模块二：当前第 0 楼开场白「一键定向润色 / 返工」</span></div>
-              <div class="he-hint">无需手动改长文！直接读取当前聊天第 0 楼正在显示的开场白，输入一句修改要求，改好后自动追加为第 0 楼的新滑动分支，左右滑动即可对比前后效果！</div>
-              <div>
-                <div class="he-label"><span>你的润色 / 局部修改要求：</span></div>
-                <textarea class="he-textarea" id="he-op-polishNote" style="min-height:66px;" placeholder="例：第一段改成先写夏风和采访群像再自然扫到我出场；让角色退开半步更有礼貌分寸感；保留世界书要求的状态栏..."></textarea>
-              </div>
-              <div class="he-row" style="justify-content:flex-end;">
-                <button class="he-btn he-btn-primary" data-act="polish-floor-zero">${ICONS.spark} <span>定向润色当前第 0 楼（存为新滑动页）</span></button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 角色记忆书架 -->
-          <div class="he-pane" data-pane="shelf">
-            <div class="he-card">
-              <div class="he-card-head"><span id="he-shelf-breadcrumb">角色记忆书架（最新置顶）</span><button class="he-btn" data-act="shelf-back" id="he-shelf-back-btn" style="display:none;">${ICONS.back} <span>返回角色列表</span></button></div>
-              <input class="he-input" id="he-shelf-search" placeholder="搜索角色名或分支关键词..." />
-              <div id="he-shelf-list" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
-            </div>
-          </div>
-
-          <!-- 设置与预设（修复拉取模型列表不覆盖当前已选模型，下拉框加清晰提示文字！） -->
-          <div class="he-pane" data-pane="settings">
-            <div class="he-card">
-              <div class="he-card-head">
-                <span>独立 API 配置预设</span>
+              <div class="he-card">
+                <div class="he-card-head"><span>${ICONS.shield} 破限与官逆防拒答护甲</span><button class="he-btn he-btn-primary" data-act="import-st-jb"><span>从酒馆预设吸取破限条目</span></button></div>
                 <div class="he-row">
-                  <select class="he-select he-inline-sel" id="he-api-preset-select" style="min-width:135px !important;"></select>
-                  <button class="he-btn he-btn-primary" data-act="update-api-preset"><span>保存当前预设</span></button>
-                  <button class="he-btn" data-act="new-api-preset"><span>新建预设</span></button>
-                  <button class="he-btn he-btn-danger" data-act="del-api-preset">${ICONS.trash}</button>
+                  <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enableJb" /><span>启用前置破限词</span></label>
+                  <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enablePrefill" /><span>启用开头预填充（防官逆拒答）</span></label>
                 </div>
+                <textarea class="he-textarea" id="he-set-jbPrompt" style="min-height:58px;"></textarea>
+                <input class="he-input" id="he-set-prefillText" />
               </div>
-              <div class="he-grid-2">
-                <div><div class="he-label"><span>API Base URL</span></div><input class="he-input" id="he-set-baseUrl" placeholder="https://api.example.com/v1" /></div>
-                <div><div class="he-label"><span>API Key</span></div><input class="he-input" type="password" id="he-set-apiKey" placeholder="sk-..." /></div>
-              </div>
-              <div class="he-row">
-                <input class="he-input" id="he-set-model" placeholder="当前生效的模型名称（可手填）" style="flex:1; min-width:160px !important;" />
-                <button class="he-btn" data-act="fetch-models"><span>拉取模型列表</span></button>
-              </div>
-              <div id="he-model-select-wrap" style="display:none;">
-                <select class="he-select" id="he-model-select"></select>
-              </div>
-              <div class="he-grid-2" style="margin-top:4px;">
-                <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-stream" /><span>流式接收保活（防慢响应断连）</span></label>
-                <div class="he-row"><span class="he-label">超时(s)：</span><input class="he-input he-inline-inp" type="number" id="he-set-timeout" /><span class="he-label">最大Tokens：</span><input class="he-input he-inline-inp" type="number" id="he-set-maxTokens" /></div>
-              </div>
-            </div>
 
-            <div class="he-card">
-              <div class="he-card-head"><span>${ICONS.shield} 破限与官逆防拒答护甲</span><button class="he-btn he-btn-primary" data-act="import-st-jb"><span>从酒馆预设吸取破限条目</span></button></div>
-              <div class="he-row">
-                <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enableJb" /><span>启用前置破限词</span></label>
-                <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enablePrefill" /><span>启用开头预填充（防官逆拒答）</span></label>
+              <div class="he-card">
+                <div class="he-card-head">
+                  <label class="he-row" style="cursor:pointer;"><input type="checkbox" id="he-set-enableExtraRef" /><span>启用附加预设参考条目（平时默认关闭）</span></label>
+                  <button class="he-btn" data-act="import-st-ref"><span>勾选酒馆预设条目</span></button>
+                </div>
+                <div id="he-extra-ref-wrap" style="display:none;"><textarea class="he-textarea" id="he-set-extraRefPrompt" style="min-height:60px;"></textarea></div>
               </div>
-              <textarea class="he-textarea" id="he-set-jbPrompt" style="min-height:58px;"></textarea>
-              <input class="he-input" id="he-set-prefillText" />
-            </div>
 
-            <div class="he-card">
-              <div class="he-card-head">
-                <label class="he-row" style="cursor:pointer;"><input type="checkbox" id="he-set-enableExtraRef" /><span>启用附加预设参考条目（平时默认关闭）</span></label>
-                <button class="he-btn" data-act="import-st-ref"><span>勾选酒馆预设条目</span></button>
-              </div>
-              <div id="he-extra-ref-wrap" style="display:none;"><textarea class="he-textarea" id="he-set-extraRefPrompt" style="min-height:60px;"></textarea></div>
-            </div>
-
-            <div class="he-card">
-              <div class="he-card-head"><span>定时自动总结触发设置</span></div>
-              <div class="he-row">
-                <select class="he-select he-inline-sel" id="he-set-autoMode"><option value="off">纯手动（关闭定时）</option><option value="remind">每满 N 楼：仅弹胶囊提醒</option><option value="auto">每满 N 楼：全自动后台提炼存档</option></select>
-                <span class="he-label">间隔 N：</span><input class="he-input he-inline-inp" type="number" id="he-set-autoInterval" />
-              </div>
-            </div>
-
-            <div class="he-card">
-              <div class="he-card-head">
-                <span>总结提示词预设库</span>
+              <div class="he-card">
+                <div class="he-card-head"><span>定时自动总结触发设置</span></div>
                 <div class="he-row">
-                  <select class="he-select he-inline-sel" id="he-prompt-preset-select" style="min-width:170px !important;"></select>
-                  <button class="he-btn he-btn-primary" data-act="update-prompt-preset"><span>保存当前预设</span></button>
-                  <button class="he-btn" data-act="copy-prompt-preset"><span>复制新建副本</span></button>
-                  <button class="he-btn he-btn-danger" data-act="del-prompt-preset">${ICONS.trash}</button>
+                  <select class="he-select he-inline-sel" id="he-set-autoMode"><option value="off">纯手动（关闭定时）</option><option value="remind">每满 N 楼：仅弹胶囊提醒</option><option value="auto">每满 N 楼：全自动后台提炼存档</option></select>
+                  <span class="he-label">间隔 N：</span><input class="he-input he-inline-inp" type="number" id="he-set-autoInterval" />
                 </div>
               </div>
-              <div class="he-label"><span id="he-prompt-readonly-tip">系统总结提示词</span>${zoomBtnHtml('he-set-prompt', '系统总结提示词')}</div>
-              <textarea class="he-textarea" id="he-set-prompt" style="min-height:120px;"></textarea>
-            </div>
+
+              <div class="he-card">
+                <div class="he-card-head">
+                  <span>总结提示词预设库</span>
+                  <div class="he-row">
+                    <select class="he-select he-inline-sel" id="he-prompt-preset-select" style="min-width:170px !important;"></select>
+                    <button class="he-btn he-btn-primary" data-act="update-prompt-preset"><span>保存当前预设</span></button>
+                    <button class="he-btn" data-act="copy-prompt-preset"><span>复制新建副本</span></button>
+                    <button class="he-btn he-btn-danger" data-act="del-prompt-preset">${ICONS.trash}</button>
+                  </div>
+                </div>
+                <div class="he-label"><span id="he-prompt-readonly-tip">系统总结提示词</span>${zoomBtnHtml('he-set-prompt', '系统总结提示词')}</div>
+                <textarea class="he-textarea" id="he-set-prompt" style="min-height:120px;"></textarea>
+              </div>
+
               <div class="he-card">
                 <div class="he-card-head">
                   <span>数据备份与迁移（换机防丢档 / 导入恢复）</span>
@@ -1700,45 +1703,43 @@ function mountUI() {
                 </div>
                 <div class="he-hint">支持一键导出/恢复全部角色书架存档、提示词预设与当前窗口记忆（默认自动隐藏 API 密钥防误发泄密）。</div>
               </div>
+            </div>
           </div>
-        </div>
 
-        <div class="he-footer">
-          <select class="he-select he-inline-sel" id="he-f-injectMode">
-            <option value="silent">模式: 后台静默喂给AI</option>
-            <option value="floor">模式: 插入聊天楼层</option>
-            <option value="none">模式: 纯仓库不注入</option>
-          </select>
-          <div class="he-status-bar" id="he-status-text">就绪</div>
-          <div class="he-row" id="he-footer-preview-btns" style="display:none;">
-            <button class="he-btn he-btn-primary" data-act="confirm-preview">${ICONS.check} <span>确认应用预览</span></button>
-            <button class="he-btn he-btn-danger" data-act="cancel-preview"><span>放弃预览</span></button>
-          </div>
-          <div class="he-row">
-            <button class="he-btn he-btn-primary" data-act="run-summary">${ICONS.spark} <span>提炼总结</span></button>
-            <button class="he-btn" data-act="open-floor-mgr">${ICONS.send} <span>楼层挂载/单删</span></button>
-            <button class="he-btn" data-act="open-wb-modal">${ICONS.book} <span>世界书</span></button>
-            <button class="he-btn he-btn-primary" data-act="save-all"><span>保存改动</span></button>
+          <div class="he-footer">
+            <select class="he-select he-inline-sel" id="he-f-injectMode">
+              <option value="silent">模式: 后台静默喂给AI</option>
+              <option value="floor">模式: 插入聊天楼层</option>
+              <option value="none">模式: 纯仓库不注入</option>
+            </select>
+            <div class="he-status-bar" id="he-status-text">就绪</div>
+            <div class="he-row" id="he-footer-preview-btns" style="display:none;">
+              <button class="he-btn he-btn-primary" data-act="confirm-preview">${ICONS.check} <span>确认应用预览</span></button>
+              <button class="he-btn he-btn-danger" data-act="cancel-preview"><span>放弃预览</span></button>
+            </div>
+            <div class="he-row">
+              <button class="he-btn he-btn-primary" data-act="run-summary">${ICONS.spark} <span>提炼总结</span></button>
+              <button class="he-btn" data-act="open-floor-mgr">${ICONS.send} <span>楼层挂载/单删</span></button>
+              <button class="he-btn" data-act="open-wb-modal">${ICONS.book} <span>世界书</span></button>
+              <button class="he-btn he-btn-primary" data-act="save-all"><span>保存改动</span></button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div id="he-submodal">
-      <div class="he-submodal-box" id="he-submodal-box">
-        <div class="he-sub-header"><div class="he-sub-title" id="he-submodal-title"></div><button class="he-btn" id="he-submodal-close">${ICONS.close}</button></div>
-        <div class="he-submodal-body" id="he-submodal-body"></div>
+      <div id="he-submodal">
+        <div class="he-submodal-box" id="he-submodal-box">
+          <div class="he-sub-header"><div class="he-sub-title" id="he-submodal-title"></div><button class="he-btn" id="he-submodal-close">${ICONS.close}</button></div>
+          <div class="he-submodal-body" id="he-submodal-body"></div>
+        </div>
       </div>
-    </div>
-  `;
+    `;
 
-  document.body.appendChild(root);
-  applyThemeClass();
-  applyFabPosition();
-  mountExtensionMenuEntries();
-}
-
-  // === [衔接路标2起点：最终收尾块开始] ===
+    document.body.appendChild(root);
+    applyThemeClass();
+    applyFabPosition();
+    mountExtensionMenuEntries();
+  }
 
   function mountExtensionMenuEntries() {
     try {
@@ -1805,9 +1806,17 @@ function mountUI() {
     const pos = globalSettings.fabPos || { side: 'right', right: 18, bottom: 90, docked: false };
     fab.style.top = 'auto';
     fab.style.bottom = (pos.bottom ?? 90) + 'px';
-    if (pos.docked) fab.classList.add(pos.side === 'left' ? 'he-dock-left' : 'he-dock-right');
-    else if (pos.side === 'left') { fab.style.left = (pos.left ?? 18) + 'px'; fab.style.right = 'auto'; }
-    else { fab.style.right = (pos.right ?? 18) + 'px'; fab.style.left = 'auto'; }
+    if (pos.docked) {
+      fab.style.left = pos.side === 'left' ? '0px' : 'auto';
+      fab.style.right = pos.side === 'right' ? '0px' : 'auto';
+      fab.classList.add(pos.side === 'left' ? 'he-dock-left' : 'he-dock-right');
+    } else if (pos.side === 'left') {
+      fab.style.left = (pos.left ?? 18) + 'px';
+      fab.style.right = 'auto';
+    } else {
+      fab.style.right = (pos.right ?? 18) + 'px';
+      fab.style.left = 'auto';
+    }
   }
 
   function refreshHeaderBadgesOnly() {
@@ -1842,7 +1851,7 @@ function mountUI() {
   }
 
   // =========================================================================
-  // 九、首屏单页签懒加载与表单同步
+  // 九、首屏单页签懒加载与视口防上移保护
   // =========================================================================
   function renderSingleTabLazy(tabName, forceRefresh) {
     if (!forceRefresh && renderedTabsSet.has(tabName) && tabName !== 'shelf') {
@@ -1935,7 +1944,6 @@ function mountUI() {
       setVal('he-op-words', op.wordTarget ?? '800-1500字');
       setVal('he-op-polishNote', op.polishNote || '');
       setChk('he-op-keepStatus', !!op.keepStatusTheater);
-      setChk('he-op-addTitle', !!op.addTitleHeader);
       document.querySelectorAll('#he-op-scale-group .he-gear-btn').forEach(btn => {
         btn.classList.toggle('he-active', parseInt(btn.getAttribute('data-scale'), 10) === (op.userScale || 2));
       });
@@ -2002,14 +2010,6 @@ function mountUI() {
       renderSingleTabLazy(currentTab, true);
       checkAndApplyPendingShelfSync();
     });
-  }
-
-  function resetMobileBrowserScroll() {
-    try {
-      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
-      if (document.documentElement) document.documentElement.scrollTop = 0;
-      if (document.body) document.body.scrollTop = 0;
-    } catch (_) {}
   }
 
   function closePanel() {
@@ -2165,8 +2165,7 @@ function mountUI() {
         guidance: val('he-op-guidance'),
         wordTarget: val('he-op-words'),
         polishNote: val('he-op-polishNote'),
-        keepStatusTheater: chk('he-op-keepStatus'),
-        addTitleHeader: chk('he-op-addTitle')
+        keepStatusTheater: chk('he-op-keepStatus')
       });
     }
     if (renderedTabsSet.has('settings')) {
@@ -2190,7 +2189,7 @@ function mountUI() {
   }
 
   // =========================================================================
-  // 十、核心业务：原生直入第 0 楼开场白 + 第 0 楼一键定向润色 + 事件委托
+  // 十、核心业务：100%原创场记单开场白生成、第0楼定向润色与全局事件绑定
   // =========================================================================
   async function pushSwipeToFloorZero(newText) {
     const ctx = getCtx();
@@ -2213,7 +2212,6 @@ function mountUI() {
     return true;
   }
 
-  // ★ 模块一：极简留白元指令 -> 经由酒馆真实原生管线生成 -> 自动转存至第 0 楼新滑动分支！
   async function handleGenerateOpeningToZero(d) {
     if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
     const ctx = getCtx();
@@ -2223,7 +2221,7 @@ function mountUI() {
     const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES[2];
 
     const statusLine = op.keepStatusTheater
-      ? '- 组件规范：请按当前预设或世界书的原有格式，正常保留思维链、角色心声弹幕、状态栏或小剧场等附加模块。'
+      ? '- 组件规范：请按当前预设或世界书的原有格式，正常保留思维链、角色心声弹幕、状态栏或尾声小剧场等附加模块。'
       : '- 纯净画面：本次仅需呈现开篇正文（可保留预设内嵌的行间小彩蛋，但省略底部的状态面板或尾声小剧场）。';
 
     const metaPrompt = `【心语回响 · 新局序幕场记单】
@@ -2245,7 +2243,6 @@ ${statusLine}`;
     showToast('正在通过酒馆原生管线创作开场白...', 'ok');
 
     let resultText = await runViaRealTavernPipelineToFloorZero(metaPrompt);
-
     if (!resultText) {
       const llmRes = await callCleanLLM('你是细腻克制的互动叙事主笔，直接输出开篇正文，不写多余寒暄解释。', metaPrompt, len => updateFabBusyBadge(true, `${len}字`), true);
       if (llmRes?.text) resultText = stripModelReasoningBlocks(llmRes.text);
@@ -2260,13 +2257,10 @@ ${statusLine}`;
     showFinishAlertModal(
       `开场白已存入第 0 楼（分支 ${totalSwipes}/${totalSwipes}）！`,
       resultText.replace(/<[^>]+>/g, '').trim().slice(0, 160) + '...',
-      null,
-      null,
-      null
+      null, null, null
     );
   }
 
-  // ★ 模块二：对当前第 0 楼开场白执行「一键定向润色 / 返工」并存为新滑动分支！
   async function handlePolishFloorZero(d) {
     if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
     const ctx = getCtx();
@@ -2275,22 +2269,23 @@ ${statusLine}`;
     const note = String(d.openingDraft?.polishNote || '').trim();
     if (!note) { showToast('请先填写你的润色或修改要求', 'err'); return; }
 
-    const polishPrompt = `当前回合进入元指令。请读取下方【当前第0楼开场白原稿】，严格按照用户的修改意见进行定向润色与调整，保留原稿优秀细节与预设格式规范，直接输出修改后的完整开场白（不要输出任何解释说明）：
+    const polishPrompt = `【心语回响 · 第 0 楼开场白定向精修单】
+请读取下方【当前第 0 楼原稿】，严格依据修改要求进行定向润色与调整，保留原稿优秀细节及原有的弹幕/预设标签格式，直接输出精修后的完整成品正文（勿输出任何前言或解释）：
 
-【用户修改与润色要求】：
+▶ 修改要求：
 ${note}
 
-【当前第0楼开场白原稿】：
+▶ 当前第 0 楼原稿：
 ${curZeroText}`;
 
     isSummarizing = true;
     updateFabBusyBadge(true, '润色中');
     closePanel();
-    showToast('正在按你的要求润色第 0 楼，完成后自动存为新滑动页...', 'ok');
+    showToast('正在按要求润色第 0 楼，完成后自动存为新滑动页...', 'ok');
 
     let polished = await runViaRealTavernPipelineToFloorZero(polishPrompt);
     if (!polished) {
-      const llmRes = await callCleanLLM('你是精准克制的小说编辑，严格按用户修改意见润色原稿，只输出润色后的完整成品正文。', polishPrompt, len => updateFabBusyBadge(true, `${len}字`), true);
+      const llmRes = await callCleanLLM('你是精准克制的小说编辑，严格按修改要求润色原稿，只输出润色后的完整成品。', polishPrompt, len => updateFabBusyBadge(true, `${len}字`), true);
       if (llmRes?.text) polished = stripModelReasoningBlocks(llmRes.text);
     }
 
@@ -2303,9 +2298,7 @@ ${curZeroText}`;
     showFinishAlertModal(
       `第 0 楼润色完成（已存为分支 ${totalSwipes}/${totalSwipes}，可左右滑动对比）！`,
       polished.replace(/<[^>]+>/g, '').trim().slice(0, 160) + '...',
-      null,
-      null,
-      null
+      null, null, null
     );
   }
 
@@ -2397,6 +2390,15 @@ ${curZeroText}`;
       if (bodyEl) bodyEl.style.paddingBottom = '';
       setTimeout(resetMobileBrowserScroll, 80);
     });
+    // 监听手机浏览器软键盘收起时的 visualViewport 变化，自动拉回被顶歪的视口
+    try {
+      window.visualViewport?.addEventListener('resize', () => {
+        if (!document.activeElement || (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
+          resetMobileBrowserScroll();
+        }
+      });
+    } catch (_) {}
+
     document.getElementById('he-theme-select')?.addEventListener('change', e => {
       globalSettings.theme = e.target.value || 'auto'; saveGlobalSettings(); applyThemeClass();
     });
@@ -2408,14 +2410,11 @@ ${curZeroText}`;
     });
     document.getElementById('he-shelf-search')?.addEventListener('input', () => renderShelfView());
 
-    // ★ 修复问题 4：仅在玩家主动从下拉框点选具体某项模型时才填入，拉取瞬间绝不擅自覆盖原本填好的模型！
     document.getElementById('he-model-select')?.addEventListener('change', e => {
       const val = e.target.value;
       const inp = document.getElementById('he-set-model');
       if (inp && val) {
-        inp.value = val;
-        globalSettings.model = val;
-        saveGlobalSettings();
+        inp.value = val; globalSettings.model = val; saveGlobalSettings();
         showToast(`已选用模型：${val}`, 'ok');
       }
     });
@@ -2442,7 +2441,13 @@ ${curZeroText}`;
     document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (document.getElementById('he-submodal')?.classList.contains('he-open')) closeSubModal(); else closePanel();
+        if (document.getElementById('he-finish-alert')?.classList.contains('he-open')) {
+          document.getElementById('he-finish-alert')?.classList.remove('he-open');
+        } else if (document.getElementById('he-submodal')?.classList.contains('he-open')) {
+          closeSubModal();
+        } else {
+          closePanel();
+        }
       }
     });
 
@@ -2457,6 +2462,7 @@ ${curZeroText}`;
       else if (act === 'open-diag') openDiagnosticModal();
       else if (act === 'import-st-jb') openImportStPresetModal('jailbreak');
       else if (act === 'import-st-ref') openImportStPresetModal('extraref');
+      else if (act === 'open-backup-mgr') { collectFormToData(); openBackupModal(d); }
       else if (act === 'zoom-field') {
         const targetId = btn.getAttribute('data-target');
         if (targetId === 'he-set-prompt' && getBuiltinById(globalSettings.activePromptId)) {
@@ -2631,8 +2637,6 @@ ${curZeroText}`;
         saveGlobalSettings(); renderSingleTabLazy('settings', true); showToast('已删除自定义提示词', 'ok');
       } else if (act === 'fetch-models') {
         collectFormToData(); await handleFetchModels();
-      } else if (act === 'open-backup-mgr') {
-        collectFormToData(); openBackupModal(d);
       }
     });
   }
@@ -2645,13 +2649,11 @@ ${curZeroText}`;
     const e = Math.min(chat.length - 1, isNaN(eRaw) ? chat.length - 1 : eRaw);
     if (s > e) { showToast('起始楼层不能大于结束楼层', 'err'); return; }
     saveEmergencyFloorBackup((toHide ? '隐藏' : '恢复') + s + '-' + e + '楼');
-    let count = 0;
     for (let i = s; i <= e; i++) {
       if (chat[i]) {
         chat[i].is_system = !!toHide;
         const domMes = document.querySelector(`#chat .mes[mesid="${i}"]`);
         if (domMes) domMes.setAttribute('is_system', String(!!toHide));
-        count++;
       }
     }
     await safeSaveChatAsync(); refreshHeaderBadgesOnly();
@@ -2748,7 +2750,6 @@ ${curZeroText}`;
     await saveWorkingData(); renderActsList(d); showToast('勾选分幕已合并', 'ok');
   }
 
-  // ★ 修复问题 4：拉取模型列表绝不改动当前填好的模型输入框，下拉框加清晰引导选项！
   async function handleFetchModels() {
     const base = String(globalSettings.baseUrl || '').trim().replace(/\/+$/, '');
     const key = String(globalSettings.apiKey || '').trim();
@@ -2765,10 +2766,10 @@ ${curZeroText}`;
           const sel = document.getElementById('he-model-select');
           if (wrap && sel) {
             wrap.style.display = 'block';
-            sel.innerHTML = `<option value="">-- 已拉取 ${list.length} 个模型（点选此处切换，不点则保持上方原模型不变） --</option>` +
+            sel.innerHTML = `<option value="">-- 已拉取 ${list.length} 个模型（点选此处切换，不点则保持原模型） --</option>` +
               list.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('');
           }
-          showToast(`已拉取 ${list.length} 个模型（点下拉框可切换）`, 'ok');
+          showToast(`已拉取 ${list.length} 个模型`, 'ok');
           return;
         }
       } catch (_) {}
