@@ -1,10 +1,8 @@
 /* ==========================================================================
-   心语回响 (HeartEcho) v1.5.3 - 防歪框防撕裂双端样式表 & 10款日夜色卡
-   Author: stringkilo777 | 清除 border-image/clip-path 污染 + 独立硬件渲染层
+   心语回响 (HeartEcho) v1.5.5 - 全端防上移、防歪框双端样式表 & 10款日夜色卡
+   Author: stringkilo777 | 零宽高脱离文档流保护本地酒馆视口 + 独立硬件渲染层
    ========================================================================== */
 
-#he-root {
-/* 【style.css 位置 1：约第 6 行，替换原来的 #he-root 块】 */
 #he-root {
   position: fixed !important;
   top: 0 !important;
@@ -109,7 +107,7 @@
   -webkit-mask-image: none !important;
 }
 
-/* ===== 小巧自适应胶囊气泡通知（不再像大横幅！） ===== */
+/* ===== 小巧自适应胶囊气泡通知 ===== */
 #he-toast-wrap {
   position: fixed;
   top: 16px;
@@ -150,13 +148,14 @@
 /* ===== 居中生成完成提醒弹窗 ===== */
 #he-finish-alert {
   position: fixed;
-  inset: 0;
+  top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.62);
   z-index: 2000011;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 14px;
+  overscroll-behavior: contain;
 }
 
 #he-finish-alert.he-open { display: flex; }
@@ -175,7 +174,7 @@
   gap: 10px;
 }
 
-/* ===== 悬浮球 ===== */
+/* ===== 悬浮球（采用 translateX 平移半隐藏，防止手机浏览器视口横向溢出偏移！） ===== */
 #he-fab {
   position: fixed;
   width: 44px !important;
@@ -197,7 +196,7 @@
 #he-fab.he-hidden { display: none !important; }
 #he-fab.he-dock-right { right: 0 !important; left: auto !important; transform: translateX(50%) !important; opacity: 0.74; border-radius: 50% 8px 8px 50% !important; }
 #he-fab.he-dock-left { left: 0 !important; right: auto !important; transform: translateX(-50%) !important; opacity: 0.74; border-radius: 8px 50% 50% 8px !important; }
-#he-fab.he-busy { opacity: 1 !important; animation: he-pulse 1.5s infinite ease-in-out; }
+#he-fab.he-busy { opacity: 1 !important; transform: none !important; animation: he-pulse 1.5s infinite ease-in-out; }
 
 #he-fab-badge {
   position: absolute;
@@ -222,16 +221,17 @@
   50% { transform: scale(1.07); }
 }
 
-/* ===== 主面板（独立硬件合成层，根治切换短页签时顶栏边框撕裂缺角！） ===== */
+/* ===== 主面板（dvh 动态高度适配手机浏览器地址栏与输入法） ===== */
 #he-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.65);
   z-index: 2000002;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 10px;
+  overscroll-behavior: contain;
 }
 
 #he-backdrop.he-open { display: flex; }
@@ -258,11 +258,13 @@
 
 #he-backdrop.he-fullscreen { padding: 0; }
 #he-panel.he-fullscreen {
-  max-width: 100vw; width: 100vw; height: 100vh; max-height: 100vh;
+  max-width: 100vw; width: 100vw;
+  height: 100vh; height: 100dvh;
+  max-height: 100vh; max-height: 100dvh;
   border-radius: 0 !important; border: none !important;
 }
 
-/* ===== 顶栏与页签（加 translateZ(0) 独立图层锁死边框） ===== */
+/* ===== 顶栏与页签 ===== */
 .he-header {
   flex-shrink: 0;
   display: flex;
@@ -341,12 +343,13 @@
   font-weight: 600 !important;
 }
 
-/* ===== 主体滚动区（固定 overflow-y: scroll 防止切短页签时视口宽度跳变导致上面框崩坏！） ===== */
+/* ===== 主体滚动区 ===== */
 .he-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: scroll !important;
   overflow-x: hidden !important;
+  overscroll-behavior: contain;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -377,7 +380,7 @@
 .he-dot.on { background: var(--he-accent); }
 .he-dot.off { border: 1px solid var(--he-muted); background: transparent; }
 
-/* ===== 卡片、防歪边框按钮与表单（清除 background-image 彻底消灭残缺边框！） ===== */
+/* ===== 卡片、防歪框按钮与表单 ===== */
 .he-card {
   background: var(--he-card) !important;
   background-image: none !important;
@@ -441,7 +444,6 @@
 #he-root textarea.he-textarea { min-height: 74px; resize: vertical; }
 #he-root input.he-input:focus, #he-root textarea.he-textarea:focus, #he-root select.he-select:focus { border-color: var(--he-accent) !important; }
 
-/* ★ 用双层稳固描边彻底杜绝任何美化主题下的按钮半截断框问题！ */
 #he-root button.he-btn {
   appearance: none !important;
   -webkit-appearance: none !important;
@@ -550,10 +552,20 @@
 
 .he-status-bar { font-size: 12px; color: var(--he-muted) !important; flex: 1; min-width: 100px; }
 
-#he-submodal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); z-index: 2000005; display: none; align-items: center; justify-content: center; padding: 12px; }
+#he-submodal {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.68); z-index: 2000005; display: none;
+  align-items: center; justify-content: center; padding: 12px;
+  overscroll-behavior: contain;
+}
 #he-submodal.he-open { display: flex; }
-.he-submodal-box { width: 100%; max-width: 600px; max-height: 88vh; background: var(--he-bg) !important; color: var(--he-text) !important; border: 1px solid var(--he-accent) !important; border-radius: 10px !important; box-shadow: var(--he-shadow); display: flex; flex-direction: column; overflow: hidden; }
-.he-submodal-box.he-zoom-full { max-width: 96vw; width: 96vw; height: 90vh; max-height: 92vh; }
-.he-submodal-body { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.he-submodal-box {
+  width: 100%; max-width: 600px; max-height: 86vh; max-height: 84dvh;
+  background: var(--he-bg) !important; color: var(--he-text) !important;
+  border: 1px solid var(--he-accent) !important; border-radius: 10px !important;
+  box-shadow: var(--he-shadow); display: flex; flex-direction: column; overflow: hidden;
+}
+.he-submodal-box.he-zoom-full { max-width: 96vw; width: 96vw; height: 90vh; height: 88dvh; max-height: 92vh; }
+.he-submodal-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
 .he-shelf-card-click { cursor: pointer; }
 .he-shelf-card-click:hover { background: var(--he-card-hover) !important; }
