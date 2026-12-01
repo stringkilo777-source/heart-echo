@@ -1,11 +1,11 @@
 {
   "display_name": "心语回响",
-  "name": "HeartEcho",
-  "id": "heart-echo",
-  "version": "1.5.6",
-  "type": "extension",
+  "loading_order": 50,
+  "requires": [],
+  "optional": [],
   "js": "index.js",
   "css": "style.css",
   "author": "stringkilo777",
-  "description": "完美兼容本地酒馆与TauriTavern双端视口、支持勾选预设与世界书参考条目、分幕核心记忆、第0楼开场白工坊与全量备份的记忆扩展。"
+  "version": "1.5.7",
+  "homePage": "https://github.com/stringkilo777/heart-echo"
 }
