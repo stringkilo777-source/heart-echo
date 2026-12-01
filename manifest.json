@@ -2,10 +2,10 @@
   "display_name": "心语回响",
   "name": "HeartEcho",
   "id": "heart-echo",
-  "version": "1.5.3",
+  "version": "1.5.6",
   "type": "extension",
   "js": "index.js",
   "css": "style.css",
   "author": "stringkilo777",
-  "description": "集成分幕核心记忆、酒馆原生管线直入第0楼开场白与一键定向润色、硬件防撕裂高清10色卡皮肤、多人卡心智演化的双端记忆扩展。"
+  "description": "完美兼容本地酒馆与TauriTavern双端视口、支持勾选预设与世界书参考条目、分幕核心记忆、第0楼开场白工坊与全量备份的记忆扩展。"
 }
