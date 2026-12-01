@@ -2112,6 +2112,156 @@ function applyFabPosition() {
       fab.style.setProperty('border-radius', '8px 50% 50% 8px', 'important');
       fab.style.setProperty('left', '-20px', 'important');
       fab.style.setProperty('right', 'auto', 'important');
+let lastFabHiddenState = null;
+
+function openThemePickerModal() {
+  const cur = globalSettings.theme || 'auto';
+  const itemsHtml = THEME_LIST.map(t => {
+    const pal = FAB_THEME_PALETTE[t.id];
+    const isCur = t.id === cur;
+    const dotStyle = pal
+      ? `background:${pal.bg}; border:2px solid ${pal.fg};`
+      : 'background:#20242d; border:2px solid #c8a45f;';
+    return `
+      <button type="button" class="he-btn ${isCur ? 'he-btn-primary' : ''}" data-pick-theme="${escapeHtml(t.id)}" style="width:100% !important; justify-content:space-between !important; padding:9px 12px !important;">
+        <span style="display:inline-flex; align-items:center; gap:8px;">
+          <span style="width:14px; height:14px; border-radius:50%; display:inline-block; flex-shrink:0; ${dotStyle}"></span>
+          <span>${escapeHtml(t.name)}</span>
+        </span>
+        <span>${isCur ? '当前使用' : '切换'}</span>
+      </button>`;
+  }).join('');
+
+  openSubModal(
+    '选择心语回响界面主题',
+    `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px;">${itemsHtml}</div>`,
+    false,
+    body => {
+      body.querySelectorAll('[data-pick-theme]').forEach(b => {
+        b.addEventListener('click', () => {
+          globalSettings.theme = b.getAttribute('data-pick-theme') || 'auto';
+          saveGlobalSettings();
+          applyThemeClass();
+          closeSubModal();
+          const found = THEME_LIST.find(x => x.id === globalSettings.theme);
+          if (found) showToast(`已切换为「${found.name}」`, 'ok');
+        });
+      });
+    }
+  );
+}
+
+function ensureCustomThemeButton() {
+  const sel = document.getElementById('he-theme-select');
+  let btn = document.getElementById('he-theme-btn');
+  if (!btn && sel && sel.parentNode) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'he-theme-btn';
+    btn.className = 'he-btn';
+    btn.style.cssText = 'padding:5px 10px !important; font-size:12px !important;';
+    sel.style.setProperty('display', 'none', 'important');
+    sel.parentNode.insertBefore(btn, sel);
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openThemePickerModal();
+    });
+  }
+  const cur = globalSettings.theme || 'auto';
+  const found = THEME_LIST.find(t => t.id === cur) || THEME_LIST[0];
+  if (btn) {
+    btn.innerHTML = `<span>${escapeHtml(found.name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+  }
+  if (sel && sel.value !== cur) sel.value = cur;
+}
+
+function applyThemeClass() {
+  const root = document.getElementById('he-root');
+  const fab = document.getElementById('he-fab');
+  const cur = globalSettings.theme || 'auto';
+  if (root) {
+    THEME_LIST.forEach(t => { if (t.id !== 'auto') root.classList.remove('he-theme-' + t.id); });
+    if (cur !== 'auto') root.classList.add('he-theme-' + cur);
+  }
+  if (fab) {
+    const pal = FAB_THEME_PALETTE[cur];
+    if (pal) {
+      fab.style.setProperty('background', pal.bg, 'important');
+      fab.style.setProperty('color', pal.fg, 'important');
+      fab.style.setProperty('border-color', pal.fg, 'important');
+    } else {
+      fab.style.setProperty('background', 'var(--SmartThemeChatTintColor, #221c1c)', 'important');
+      fab.style.setProperty('color', 'var(--SmartThemeQuoteColor, #cfa39b)', 'important');
+      fab.style.setProperty('border-color', 'var(--SmartThemeQuoteColor, #cfa39b)', 'important');
+    }
+  }
+  ensureCustomThemeButton();
+}
+
+function isAnyOverlayBlockingFab() {
+  if (document.getElementById('he-backdrop')?.classList.contains('he-open')) return true;
+  if (document.getElementById('he-submodal')?.classList.contains('he-open')) return true;
+  if (document.getElementById('he-finish-alert')?.classList.contains('he-open')) return true;
+  const extDrawer = document.getElementById('rm_extensions_block');
+  if (extDrawer && extDrawer.classList.contains('openDrawer') && !extDrawer.classList.contains('closedDrawer')) return true;
+  const openDrawers = document.querySelectorAll('.drawer-content.openDrawer:not(.closedDrawer):not(.pinnedOpen)');
+  return openDrawers.length > 0;
+}
+
+function applyFabPosition(forceLayout) {
+  const fab = document.getElementById('he-fab');
+  if (!fab) return;
+  if (document.documentElement && fab.parentNode !== document.documentElement) {
+    document.documentElement.appendChild(fab);
+  }
+
+  const shouldHide = globalSettings.showFab === false || isAnyOverlayBlockingFab();
+  if (shouldHide) {
+    if (lastFabHiddenState !== true) {
+      lastFabHiddenState = true;
+      fab.classList.add('he-hidden');
+      fab.style.setProperty('display', 'none', 'important');
+    }
+    return;
+  }
+
+  if (lastFabHiddenState === false && forceLayout === false) return;
+  lastFabHiddenState = false;
+
+  fab.classList.remove('he-hidden', 'he-dock-left', 'he-dock-right');
+  fab.style.setProperty('display', 'flex', 'important');
+  fab.style.setProperty('visibility', 'visible', 'important');
+  fab.style.setProperty('position', 'fixed', 'important');
+  fab.style.setProperty('width', '44px', 'important');
+  fab.style.setProperty('height', '44px', 'important');
+  fab.style.setProperty('z-index', '99988', 'important');
+  fab.style.setProperty('transition', 'opacity 0.2s ease', 'important');
+  fab.style.setProperty('transform', 'none', 'important');
+
+  const pos = globalSettings.fabPos || { side: 'right', right: 16, bottom: 210, docked: false };
+  const winW = window.innerWidth || document.documentElement.clientWidth || 380;
+  const winH = window.innerHeight || document.documentElement.clientHeight || 760;
+
+  let safeTop;
+  if (typeof pos.top === 'number' && !isNaN(pos.top)) {
+    safeTop = Math.max(8, Math.min(winH - 52, pos.top));
+  } else {
+    const rawBottom = Number(pos.bottom);
+    const fallbackBottom = isNaN(rawBottom) ? 210 : rawBottom;
+    safeTop = Math.max(8, Math.min(winH - 52, winH - fallbackBottom - 44));
+  }
+
+  fab.style.setProperty('bottom', 'auto', 'important');
+  fab.style.setProperty('top', Math.round(safeTop) + 'px', 'important');
+
+  if (pos.docked) {
+    fab.style.setProperty('opacity', '0.78', 'important');
+    if (pos.side === 'left') {
+      fab.classList.add('he-dock-left');
+      fab.style.setProperty('border-radius', '8px 50% 50% 8px', 'important');
+      fab.style.setProperty('left', '-20px', 'important');
+      fab.style.setProperty('right', 'auto', 'important');
     } else {
       fab.classList.add('he-dock-right');
       fab.style.setProperty('border-radius', '50% 8px 8px 50%', 'important');
@@ -2753,13 +2903,218 @@ function bindEvents() {
         saveGlobalSettings();
         applyFabPosition();
       }
+function bindEvents() {
+  const root = document.getElementById('he-root');
+  if (!root) return;
+
+  const fab = document.getElementById('he-fab');
+  let startX = 0, startY = 0, baseLeft = 0, baseTop = 0, curLeft = 0, curTop = 0;
+  let winW = 380, winH = 760, rafId = 0, lastDragTs = 0;
+  let dragged = false, isDown = false;
+
+  if (fab) {
+    fab.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      isDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = fab.getBoundingClientRect();
+      baseLeft = rect.left;
+      baseTop = rect.top;
+      curLeft = baseLeft;
+      curTop = baseTop;
+      winW = window.innerWidth || document.documentElement.clientWidth || 380;
+      winH = window.innerHeight || document.documentElement.clientHeight || 760;
+      fab.style.setProperty('transition', 'none', 'important');
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    fab.addEventListener('pointermove', e => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragged && Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
+
+      if (!dragged) {
+        dragged = true;
+        fab.classList.remove('he-dock-left', 'he-dock-right');
+        fab.style.setProperty('opacity', '1', 'important');
+        fab.style.setProperty('border-radius', '50%', 'important');
+        fab.style.setProperty('left', Math.round(baseLeft) + 'px', 'important');
+        fab.style.setProperty('top', Math.round(baseTop) + 'px', 'important');
+        fab.style.setProperty('right', 'auto', 'important');
+        fab.style.setProperty('bottom', 'auto', 'important');
+        fab.style.setProperty('will-change', 'transform', 'important');
+      }
+
+      curLeft = Math.max(0, Math.min(winW - 44, baseLeft + dx));
+      curTop = Math.max(8, Math.min(winH - 52, baseTop + dy));
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          if (!isDown) return;
+          fab.style.setProperty(
+            'transform',
+            `translate3d(${Math.round(curLeft - baseLeft)}px, ${Math.round(curTop - baseTop)}px, 0)`,
+            'important'
+          );
+        });
+      }
+    });
+
+    const finishFabDrag = e => {
+      if (!isDown) return;
+      isDown = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      try { fab.releasePointerCapture(e.pointerId); } catch (_) {}
+      fab.style.setProperty('will-change', 'auto', 'important');
+      fab.style.setProperty('transform', 'none', 'important');
+      fab.style.setProperty('transition', 'opacity 0.2s ease', 'important');
+
+      if (dragged) {
+        lastDragTs = Date.now();
+        const finalTop = Math.round(curTop);
+        const finalBottom = Math.max(8, Math.round(winH - finalTop - 44));
+        if (curLeft <= 8) {
+          globalSettings.fabPos = { side: 'left', left: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft >= winW - 52) {
+          globalSettings.fabPos = { side: 'right', right: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft + 22 < winW / 2) {
+          globalSettings.fabPos = { side: 'left', left: Math.round(curLeft), top: finalTop, bottom: finalBottom, docked: false };
+        } else {
+          globalSettings.fabPos = { side: 'right', right: Math.max(0, Math.round(winW - curLeft - 44)), top: finalTop, bottom: finalBottom, docked: false };
+        }
+        saveGlobalSettings();
+        applyFabPosition();
+      }
+    };
+
+    fab.addEventListener('pointerup', finishFabDrag);
+    fab.addEventListener('pointercancel', finishFabDrag);
+
+    fab.addEventListener('click', e => {
+      if (dragged || Date.now() - lastDragTs < 250) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (globalSettings.fabPos?.docked) {
+        globalSettings.fabPos.docked = false;
+        if (globalSettings.fabPos.side === 'left') globalSettings.fabPos.left = 14;
+function bindEvents() {
+  const root = document.getElementById('he-root');
+  if (!root) return;
+
+  ensureCustomThemeButton();
+
+  const fab = document.getElementById('he-fab');
+  let startX = 0, startY = 0, baseLeft = 0, baseTop = 0, curLeft = 0, curTop = 0;
+  let winW = 380, winH = 760, rafId = 0, lastDragTs = 0;
+  let dragged = false, isDown = false;
+
+  if (fab) {
+    fab.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      isDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = fab.getBoundingClientRect();
+      baseLeft = rect.left;
+      baseTop = rect.top;
+      curLeft = baseLeft;
+      curTop = baseTop;
+      winW = window.innerWidth || document.documentElement.clientWidth || 380;
+      winH = window.innerHeight || document.documentElement.clientHeight || 760;
+      fab.style.setProperty('transition', 'none', 'important');
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    fab.addEventListener('pointermove', e => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragged && Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
+
+      if (!dragged) {
+        dragged = true;
+        fab.classList.remove('he-dock-left', 'he-dock-right');
+        fab.style.setProperty('opacity', '1', 'important');
+        fab.style.setProperty('border-radius', '50%', 'important');
+        fab.style.setProperty('left', Math.round(baseLeft) + 'px', 'important');
+        fab.style.setProperty('top', Math.round(baseTop) + 'px', 'important');
+        fab.style.setProperty('right', 'auto', 'important');
+        fab.style.setProperty('bottom', 'auto', 'important');
+        fab.style.setProperty('will-change', 'transform', 'important');
+      }
+
+      curLeft = Math.max(0, Math.min(winW - 44, baseLeft + dx));
+      curTop = Math.max(8, Math.min(winH - 52, baseTop + dy));
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          if (!isDown) return;
+          fab.style.setProperty(
+            'transform',
+            `translate3d(${Math.round(curLeft - baseLeft)}px, ${Math.round(curTop - baseTop)}px, 0)`,
+            'important'
+          );
+        });
+      }
+    });
+
+    const finishFabDrag = e => {
+      if (!isDown) return;
+      isDown = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      try { fab.releasePointerCapture(e.pointerId); } catch (_) {}
+      fab.style.setProperty('will-change', 'auto', 'important');
+      fab.style.setProperty('transform', 'none', 'important');
+      fab.style.setProperty('transition', 'opacity 0.2s ease', 'important');
+
+      if (dragged) {
+        lastDragTs = Date.now();
+        const finalTop = Math.round(curTop);
+        const finalBottom = Math.max(8, Math.round(winH - finalTop - 44));
+        if (curLeft <= 8) {
+          globalSettings.fabPos = { side: 'left', left: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft >= winW - 52) {
+          globalSettings.fabPos = { side: 'right', right: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft + 22 < winW / 2) {
+          globalSettings.fabPos = { side: 'left', left: Math.round(curLeft), top: finalTop, bottom: finalBottom, docked: false };
+        } else {
+          globalSettings.fabPos = { side: 'right', right: Math.max(0, Math.round(winW - curLeft - 44)), top: finalTop, bottom: finalBottom, docked: false };
+        }
+        saveGlobalSettings();
+        applyFabPosition();
+      }
+    };
+
+    fab.addEventListener('pointerup', finishFabDrag);
+    fab.addEventListener('pointercancel', finishFabDrag);
+
+    fab.addEventListener('click', e => {
+      if (dragged || Date.now() - lastDragTs < 250) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (globalSettings.fabPos?.docked) {
+        globalSettings.fabPos.docked = false;
+        if (globalSettings.fabPos.side === 'left') globalSettings.fabPos.left = 14;
+        else globalSettings.fabPos.right = 14;
+        saveGlobalSettings();
+        applyFabPosition();
+      }
       openPanel();
     });
   }
 
   const fabObs = new MutationObserver(() => {
-    applyFabPosition();
-    setTimeout(applyFabPosition, 60);
+    applyFabPosition(false);
   });
   ['he-backdrop', 'he-submodal', 'he-finish-alert'].forEach(id => {
     const el = document.getElementById(id);
@@ -2768,32 +3123,28 @@ function bindEvents() {
   document.querySelectorAll('.drawer-content').forEach(el => {
     fabObs.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
-  document.addEventListener('click', e => {
-    if (e.target?.closest?.('#top-bar, #top-settings-holder, .drawer-icon, .drawer-content, .popup, dialog')) {
-      setTimeout(applyFabPosition, 60);
-      setTimeout(applyFabPosition, 260);
-    }
-  }, true);
   window.addEventListener('resize', () => {
     if (!isDown) applyFabPosition();
   });
 
   const bodyEl = document.getElementById('he-body');
-    root.addEventListener('focusin', e => {
-      const t = e.target;
-      if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') || t.id === 'he-zoom-textarea') return;
-      const rect = t.getBoundingClientRect(); const mid = window.innerHeight / 2;
-      if (rect.bottom > mid && bodyEl) bodyEl.style.paddingBottom = Math.round(rect.bottom - mid + 40) + 'px';
-    });
-    root.addEventListener('focusout', () => {
-      if (bodyEl) bodyEl.style.paddingBottom = '';
-    });
+  root.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') || t.id === 'he-zoom-textarea') return;
+    const rect = t.getBoundingClientRect();
+    const mid = window.innerHeight / 2;
+    if (rect.bottom > mid && bodyEl) bodyEl.style.paddingBottom = Math.round(rect.bottom - mid + 40) + 'px';
+  });
+  root.addEventListener('focusout', () => {
+    if (bodyEl) bodyEl.style.paddingBottom = '';
+  });
 
-    document.getElementById('he-theme-select')?.addEventListener('change', e => {
-      globalSettings.theme = e.target.value || 'auto'; saveGlobalSettings(); applyThemeClass();
-    });
-    document.getElementById('he-set-enableExtraRef')?.addEventListener('change', e => {
-      globalSettings.enableExtraRef = !!e.target.checked;
+  document.getElementById('he-theme-select')?.addEventListener('change', e => {
+    globalSettings.theme = e.target.value || 'auto';
+    saveGlobalSettings();
+    applyThemeClass();
+  });
+  document.getElementById('he-set-enableExtraRef')?.addEventListener('change', e => {
       const wrap = document.getElementById('he-extra-ref-wrap');
       if (wrap) wrap.style.display = globalSettings.enableExtraRef ? 'block' : 'none';
       saveGlobalSettings();
