@@ -1607,14 +1607,18 @@ function mountUI() {
   if (document.getElementById('he-root')) return;
   const themeOptsHtml = THEME_LIST.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
 
-  // ★ 1. 悬浮球独立作为一级元素挂在 document.body 下（与穿搭球、信封球同级，不再被 0x0 根容器裁剪隐身！）
-  if (!document.getElementById('he-fab') && document.body) {
-    const fabEl = document.createElement('div');
-    fabEl.id = 'he-fab';
-    fabEl.title = '心语回响';
-    fabEl.innerHTML = `${ICONS.echo}<span id="he-fab-badge"></span>`;
-    document.body.appendChild(fabEl);
-  }
+    // ★ 悬浮球直接独立挂在 documentElement (<html>) 顶层 + 全套内联 !important 锁死尺寸与可见性，免疫任何 ST 全局美化隐藏规则！
+    if (!document.getElementById('he-fab')) {
+      const fabEl = document.createElement('div');
+      fabEl.id = 'he-fab';
+      fabEl.title = '心语回响';
+      fabEl.innerHTML = `${ICONS.echo}<span id="he-fab-badge"></span>`;
+      fabEl.setAttribute(
+        'style',
+        'position:fixed !important; top:42vh !important; right:14px !important; width:44px !important; height:44px !important; min-width:44px !important; min-height:44px !important; border-radius:50% !important; display:flex !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; align-items:center !important; justify-content:center !important; z-index:2147483000 !important; background:#221c1c !important; color:#cfa39b !important; border:1.5px solid #cfa39b !important; box-shadow:0 4px 16px rgba(0,0,0,0.6) !important; cursor:pointer !important; touch-action:none !important; transform:none !important;'
+      );
+      (document.documentElement || document.body).appendChild(fabEl);
+    }
 
   // 2. 模态面板根容器挂在 documentElement
   const root = document.createElement('div');
@@ -2049,27 +2053,54 @@ function mountExtensionMenuEntries() {
   }
 
   function applyFabPosition() {
-    const fab = document.getElementById('he-fab');
+    let fab = document.getElementById('he-fab');
     if (!fab) return;
-    if (!globalSettings.showFab) {
+    // 确保挂载在最顶层 html 节点不被 body 裁剪
+    if (document.documentElement && fab.parentNode !== document.documentElement) {
+      document.documentElement.appendChild(fab);
+    }
+
+    if (globalSettings.showFab === false) {
       fab.classList.add('he-hidden');
+      fab.style.setProperty('display', 'none', 'important');
       return;
     }
+
     fab.classList.remove('he-hidden', 'he-dock-left', 'he-dock-right');
-    const pos = globalSettings.fabPos || { side: 'right', right: 16, bottom: 210, docked: false };
-    const maxH = window.innerHeight || 800;
-    const safeBottom = Math.max(20, Math.min(maxH - 64, Number(pos.bottom) || 210));
-    fab.style.top = 'auto';
-    fab.style.bottom = safeBottom + 'px';
+    fab.style.setProperty('display', 'flex', 'important');
+    fab.style.setProperty('visibility', 'visible', 'important');
+    fab.style.setProperty('position', 'fixed', 'important');
+    fab.style.setProperty('width', '44px', 'important');
+    fab.style.setProperty('height', '44px', 'important');
+    fab.style.setProperty('z-index', '2147483000', 'important');
+
+    const pos = globalSettings.fabPos || { side: 'right', right: 14, bottom: 240, docked: false };
+    const winH = window.innerHeight || document.documentElement.clientHeight || 760;
+    const rawBottom = Number(pos.bottom);
+    const safeBottom = isNaN(rawBottom) ? 240 : Math.max(70, Math.min(winH - 70, rawBottom));
+    const safeTop = Math.max(56, Math.min(winH - 64, winH - safeBottom - 44));
+
+    fab.style.setProperty('bottom', 'auto', 'important');
+    fab.style.setProperty('top', safeTop + 'px', 'important');
 
     if (pos.docked) {
-      fab.classList.add(pos.side === 'left' ? 'he-dock-left' : 'he-dock-right');
-    } else if (pos.side === 'left') {
-      fab.style.left = Math.max(8, Number(pos.left) || 16) + 'px';
-      fab.style.right = 'auto';
+      fab.style.setProperty('opacity', '0.78', 'important');
+      if (pos.side === 'left') {
+        fab.style.setProperty('left', '-20px', 'important');
+        fab.style.setProperty('right', 'auto', 'important');
+      } else {
+        fab.style.setProperty('right', '-20px', 'important');
+        fab.style.setProperty('left', 'auto', 'important');
+      }
     } else {
-      fab.style.right = Math.max(8, Number(pos.right) || 16) + 'px';
-      fab.style.left = 'auto';
+      fab.style.setProperty('opacity', '1', 'important');
+      if (pos.side === 'left') {
+        fab.style.setProperty('left', Math.max(8, Number(pos.left) || 14) + 'px', 'important');
+        fab.style.setProperty('right', 'auto', 'important');
+      } else {
+        fab.style.setProperty('right', Math.max(8, Number(pos.right) || 14) + 'px', 'important');
+        fab.style.setProperty('left', 'auto', 'important');
+      }
     }
   }
 
