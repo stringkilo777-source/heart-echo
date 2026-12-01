@@ -2052,59 +2052,90 @@ function mountExtensionMenuEntries() {
     if (sel && sel.value !== cur) sel.value = cur;
   }
 
-  function applyFabPosition() {
-    let fab = document.getElementById('he-fab');
-    if (!fab) return;
-    // 确保挂载在最顶层 html 节点不被 body 裁剪
-    if (document.documentElement && fab.parentNode !== document.documentElement) {
-      document.documentElement.appendChild(fab);
-    }
+function isAnyOverlayBlockingFab() {
+  if (document.getElementById('he-backdrop')?.classList.contains('he-open')) return true;
+  if (document.getElementById('he-submodal')?.classList.contains('he-open')) return true;
+  if (document.getElementById('he-finish-alert')?.classList.contains('he-open')) return true;
+  const extDrawer = document.getElementById('rm_extensions_block');
+  if (extDrawer && extDrawer.classList.contains('openDrawer')) return true;
+  const openDrawers = document.querySelectorAll('.drawer-content.openDrawer:not(.pinnedOpen)');
+  for (let i = 0; i < openDrawers.length; i++) {
+    if (openDrawers[i].offsetParent !== null) return true;
+  }
+  if (document.querySelector('dialog.popup[open]')) return true;
+  return false;
+}
 
-    if (globalSettings.showFab === false) {
-      fab.classList.add('he-hidden');
-      fab.style.setProperty('display', 'none', 'important');
-      return;
-    }
-
-    fab.classList.remove('he-hidden', 'he-dock-left', 'he-dock-right');
-    fab.style.setProperty('display', 'flex', 'important');
-    fab.style.setProperty('visibility', 'visible', 'important');
-    fab.style.setProperty('position', 'fixed', 'important');
-    fab.style.setProperty('width', '44px', 'important');
-    fab.style.setProperty('height', '44px', 'important');
-    fab.style.setProperty('z-index', '2147483000', 'important');
-
-    const pos = globalSettings.fabPos || { side: 'right', right: 14, bottom: 240, docked: false };
-    const winH = window.innerHeight || document.documentElement.clientHeight || 760;
-    const rawBottom = Number(pos.bottom);
-    const safeBottom = isNaN(rawBottom) ? 240 : Math.max(70, Math.min(winH - 70, rawBottom));
-    const safeTop = Math.max(56, Math.min(winH - 64, winH - safeBottom - 44));
-
-    fab.style.setProperty('bottom', 'auto', 'important');
-    fab.style.setProperty('top', safeTop + 'px', 'important');
-
-    if (pos.docked) {
-      fab.style.setProperty('opacity', '0.78', 'important');
-      if (pos.side === 'left') {
-        fab.style.setProperty('left', '-20px', 'important');
-        fab.style.setProperty('right', 'auto', 'important');
-      } else {
-        fab.style.setProperty('right', '-20px', 'important');
-        fab.style.setProperty('left', 'auto', 'important');
-      }
-    } else {
-      fab.style.setProperty('opacity', '1', 'important');
-      if (pos.side === 'left') {
-        fab.style.setProperty('left', Math.max(8, Number(pos.left) || 14) + 'px', 'important');
-        fab.style.setProperty('right', 'auto', 'important');
-      } else {
-        fab.style.setProperty('right', Math.max(8, Number(pos.right) || 14) + 'px', 'important');
-        fab.style.setProperty('left', 'auto', 'important');
-      }
-    }
+function applyFabPosition() {
+  const fab = document.getElementById('he-fab');
+  if (!fab) return;
+  if (document.documentElement && fab.parentNode !== document.documentElement) {
+    document.documentElement.appendChild(fab);
   }
 
-  function refreshHeaderBadgesOnly() {
+  if (globalSettings.showFab === false || isAnyOverlayBlockingFab()) {
+    fab.classList.add('he-hidden');
+    fab.style.setProperty('display', 'none', 'important');
+    return;
+  }
+
+  fab.classList.remove('he-hidden', 'he-dock-left', 'he-dock-right');
+  fab.style.setProperty('display', 'flex', 'important');
+  fab.style.setProperty('visibility', 'visible', 'important');
+  fab.style.setProperty('position', 'fixed', 'important');
+  fab.style.setProperty('width', '44px', 'important');
+  fab.style.setProperty('height', '44px', 'important');
+  fab.style.setProperty('z-index', '99988', 'important');
+  fab.style.setProperty('transition', 'opacity 0.2s ease', 'important');
+  fab.style.setProperty('transform', 'none', 'important');
+
+  const pos = globalSettings.fabPos || { side: 'right', right: 16, bottom: 210, docked: false };
+  const winW = window.innerWidth || document.documentElement.clientWidth || 380;
+  const winH = window.innerHeight || document.documentElement.clientHeight || 760;
+
+  let safeTop;
+  if (typeof pos.top === 'number' && !isNaN(pos.top)) {
+    safeTop = Math.max(8, Math.min(winH - 52, pos.top));
+  } else {
+    const rawBottom = Number(pos.bottom);
+    const fallbackBottom = isNaN(rawBottom) ? 210 : rawBottom;
+    safeTop = Math.max(8, Math.min(winH - 52, winH - fallbackBottom - 44));
+  }
+
+  fab.style.setProperty('bottom', 'auto', 'important');
+  fab.style.setProperty('top', Math.round(safeTop) + 'px', 'important');
+
+  if (pos.docked) {
+    fab.style.setProperty('opacity', '0.78', 'important');
+    if (pos.side === 'left') {
+      fab.classList.add('he-dock-left');
+      fab.style.setProperty('border-radius', '8px 50% 50% 8px', 'important');
+      fab.style.setProperty('left', '-20px', 'important');
+      fab.style.setProperty('right', 'auto', 'important');
+    } else {
+      fab.classList.add('he-dock-right');
+      fab.style.setProperty('border-radius', '50% 8px 8px 50%', 'important');
+      fab.style.setProperty('right', '-20px', 'important');
+      fab.style.setProperty('left', 'auto', 'important');
+    }
+  } else {
+    fab.style.setProperty('opacity', '1', 'important');
+    fab.style.setProperty('border-radius', '50%', 'important');
+    if (pos.side === 'left') {
+      const rawL = pos.left !== undefined ? Number(pos.left) : 14;
+      const safeLeft = Math.max(0, Math.min(winW - 44, isNaN(rawL) ? 14 : rawL));
+      fab.style.setProperty('left', Math.round(safeLeft) + 'px', 'important');
+      fab.style.setProperty('right', 'auto', 'important');
+    } else {
+      const rawR = pos.right !== undefined ? Number(pos.right) : 14;
+      const safeRight = Math.max(0, Math.min(winW - 44, isNaN(rawR) ? 14 : rawR));
+      fab.style.setProperty('right', Math.round(safeRight) + 'px', 'important');
+      fab.style.setProperty('left', 'auto', 'important');
+    }
+  }
+}
+
+function refreshHeaderBadgesOnly() {
     const ctx = getCtx();
     const validChat = isValidActiveChat();
     const totalFloors = validChat ? (ctx.chat || []).length : 0;
@@ -2618,52 +2649,136 @@ ${curZeroText}`;
     showToast('已放弃预览并还原旧档', 'ok');
   }
 
-  function bindEvents() {
-    const root = document.getElementById('he-root');
-    if (!root) return;
+function bindEvents() {
+  const root = document.getElementById('he-root');
+  if (!root) return;
 
-    const fab = document.getElementById('he-fab');
-    let startX = 0, startY = 0, dragged = false, isDown = false;
-    if (fab) {
-      fab.addEventListener('pointerdown', e => {
-        isDown = true; dragged = false; startX = e.clientX; startY = e.clientY;
+  const fab = document.getElementById('he-fab');
+  let startX = 0, startY = 0, baseLeft = 0, baseTop = 0, curLeft = 0, curTop = 0;
+  let winW = 380, winH = 760, rafId = 0, lastDragTs = 0;
+  let dragged = false, isDown = false;
+
+  if (fab) {
+    fab.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      isDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = fab.getBoundingClientRect();
+      baseLeft = rect.left;
+      baseTop = rect.top;
+      curLeft = baseLeft;
+      curTop = baseTop;
+      winW = window.innerWidth || document.documentElement.clientWidth || 380;
+      winH = window.innerHeight || document.documentElement.clientHeight || 760;
+      fab.style.setProperty('transition', 'none', 'important');
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    fab.addEventListener('pointermove', e => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragged && Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
+
+      if (!dragged) {
+        dragged = true;
         fab.classList.remove('he-dock-left', 'he-dock-right');
-        try { fab.setPointerCapture(e.pointerId); } catch (_) {}
-      });
-      fab.addEventListener('pointermove', e => {
-        if (!isDown) return;
-        if (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6) {
-          dragged = true;
-          const bottom = Math.max(12, Math.min(window.innerHeight - 56, window.innerHeight - e.clientY - 22));
-          const left = Math.max(0, Math.min(window.innerWidth - 44, e.clientX - 22));
-          fab.style.left = left + 'px'; fab.style.right = 'auto'; fab.style.bottom = bottom + 'px';
-        }
-      });
-      fab.addEventListener('pointerup', e => {
-        if (!isDown) return;
-        isDown = false;
-        if (dragged) {
-          const bottom = Math.max(12, Math.min(window.innerHeight - 56, window.innerHeight - e.clientY - 22));
-          const distLeft = e.clientX; const distRight = window.innerWidth - e.clientX;
-          if (distLeft <= 42) globalSettings.fabPos = { side: 'left', left: 0, bottom, docked: true };
-          else if (distRight <= 42) globalSettings.fabPos = { side: 'right', right: 0, bottom, docked: true };
-          else if (distLeft < distRight) globalSettings.fabPos = { side: 'left', left: Math.max(8, distLeft - 22), bottom, docked: false };
-          else globalSettings.fabPos = { side: 'right', right: Math.max(8, distRight - 22), bottom, docked: false };
-          saveGlobalSettings(); applyFabPosition();
-        }
-      });
-      fab.addEventListener('click', e => {
-        if (dragged) { e.stopPropagation(); return; }
-        if (globalSettings.fabPos?.docked) {
-          globalSettings.fabPos.docked = false;
-          if (globalSettings.fabPos.side === 'left') globalSettings.fabPos.left = 14; else globalSettings.fabPos.right = 14;
-          saveGlobalSettings(); applyFabPosition();
-        }
-        openPanel();
-      });
-    }
+        fab.style.setProperty('opacity', '1', 'important');
+        fab.style.setProperty('border-radius', '50%', 'important');
+        fab.style.setProperty('left', Math.round(baseLeft) + 'px', 'important');
+        fab.style.setProperty('top', Math.round(baseTop) + 'px', 'important');
+        fab.style.setProperty('right', 'auto', 'important');
+        fab.style.setProperty('bottom', 'auto', 'important');
+        fab.style.setProperty('will-change', 'transform', 'important');
+      }
 
-    const bodyEl = document.getElementById('he-body');
+      curLeft = Math.max(0, Math.min(winW - 44, baseLeft + dx));
+      curTop = Math.max(8, Math.min(winH - 52, baseTop + dy));
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          if (!isDown) return;
+          fab.style.setProperty(
+            'transform',
+            `translate3d(${Math.round(curLeft - baseLeft)}px, ${Math.round(curTop - baseTop)}px, 0)`,
+            'important'
+          );
+        });
+      }
+    });
+
+    const finishFabDrag = e => {
+      if (!isDown) return;
+      isDown = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      try { fab.releasePointerCapture(e.pointerId); } catch (_) {}
+      fab.style.setProperty('will-change', 'auto', 'important');
+      fab.style.setProperty('transform', 'none', 'important');
+      fab.style.setProperty('transition', 'opacity 0.2s ease', 'important');
+
+      if (dragged) {
+        lastDragTs = Date.now();
+        const finalTop = Math.round(curTop);
+        const finalBottom = Math.max(8, Math.round(winH - finalTop - 44));
+        if (curLeft <= 8) {
+          globalSettings.fabPos = { side: 'left', left: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft >= winW - 52) {
+          globalSettings.fabPos = { side: 'right', right: 0, top: finalTop, bottom: finalBottom, docked: true };
+        } else if (curLeft + 22 < winW / 2) {
+          globalSettings.fabPos = { side: 'left', left: Math.round(curLeft), top: finalTop, bottom: finalBottom, docked: false };
+        } else {
+          globalSettings.fabPos = { side: 'right', right: Math.max(0, Math.round(winW - curLeft - 44)), top: finalTop, bottom: finalBottom, docked: false };
+        }
+        saveGlobalSettings();
+        applyFabPosition();
+      }
+    };
+
+    fab.addEventListener('pointerup', finishFabDrag);
+    fab.addEventListener('pointercancel', finishFabDrag);
+
+    fab.addEventListener('click', e => {
+      if (dragged || Date.now() - lastDragTs < 250) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (globalSettings.fabPos?.docked) {
+        globalSettings.fabPos.docked = false;
+        if (globalSettings.fabPos.side === 'left') globalSettings.fabPos.left = 14;
+        else globalSettings.fabPos.right = 14;
+        saveGlobalSettings();
+        applyFabPosition();
+      }
+      openPanel();
+    });
+  }
+
+  const fabObs = new MutationObserver(() => {
+    applyFabPosition();
+    setTimeout(applyFabPosition, 60);
+  });
+  ['he-backdrop', 'he-submodal', 'he-finish-alert'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) fabObs.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  document.querySelectorAll('.drawer-content').forEach(el => {
+    fabObs.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  document.addEventListener('click', e => {
+    if (e.target?.closest?.('#top-bar, #top-settings-holder, .drawer-icon, .drawer-content, .popup, dialog')) {
+      setTimeout(applyFabPosition, 60);
+      setTimeout(applyFabPosition, 260);
+    }
+  }, true);
+  window.addEventListener('resize', () => {
+    if (!isDown) applyFabPosition();
+  });
+
+  const bodyEl = document.getElementById('he-body');
     root.addEventListener('focusin', e => {
       const t = e.target;
       if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') || t.id === 'he-zoom-textarea') return;
