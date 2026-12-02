@@ -1323,16 +1323,19 @@ You are an objective literary archivist analyzing a private adult fictional role
         }
       });
     }
-    const picked = [];
-    for (let i = s; i <= e; i++) {
-      if (skipSet.has(i)) continue;
-      const m = chat[i];
-      if (!m || m.is_system || isSummaryFloorMessage(m)) continue;
-      const raw = String(m.mes || m.content || '');
-      const speaker = m.is_user ? (ctx.name1 || 'User') : (m.name || ctx.name2 || 'Char');
-      picked.push(`【第${i}楼 · ${speaker}】\n${raw}`);
-    }
-    return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
+  const picked = [];
+  for (let i = s; i <= e; i++) {
+    if (skipSet.has(i)) continue;
+    const m = chat[i];
+    if (!m || m.is_system) continue;
+    const raw = String(m.mes || m.content || '').replace(FLOOR_MARK, '').trim();
+    if (!raw) continue;
+    const speaker = isSummaryFloorMessage(m)
+      ? '阶段总结档案(过往背景与状态记录)'
+      : (m.is_user ? (ctx.name1 || 'User') : (m.name || ctx.name2 || 'Char'));
+    picked.push(`【第${i}楼 · ${speaker}】\n${raw}`);
+  }
+  return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
   }
 
   // === [v1.6.1 第 1 段到此结束！回复“继续”获取第 2 段（第 7~8 节），紧接在此行下方粘贴] ===
@@ -3118,18 +3121,19 @@ function refreshHeaderBadgesOnly() {
       setVal('he-f-attireAndBody', d.snapshot.attireAndBody);
       setVal('he-f-itemsAndTodos', d.snapshot.itemsAndTodos);
       renderTodoLists(d);
-    } else if (tabName === 'npcs') {
-      const lastHint = document.getElementById('he-last-sum-hint');
-      if (lastHint) {
-        if (!validChat) {
-          lastHint.textContent = '提示：请先进入角色聊天窗口后再提炼总结。';
-        } else {
-          const cleanNext = computeCleanNextStartFloor(d);
-          lastHint.textContent = d.lastSummarizedFloor >= 0
-            ? `上次已总结至第 ${d.lastSummarizedFloor} 楼 · 下次新增建议从第 ${Math.min(cleanNext, Math.max(0, totalFloors - 1))} 楼起（已自动排除总结块与隐藏楼）`
-            : `当前窗口尚未执行过总结（共 ${totalFloors} 楼）`;
-        }
-      }
+} else if (tabName === 'npcs') {
+  const lastHint = document.getElementById('he-last-sum-hint');
+  if (lastHint) {
+    if (!validChat) {
+      lastHint.textContent = '提示：请先进入角色聊天窗口后再提炼总结。';
+    } else {
+      const cleanNext = computeCleanNextStartFloor(d);
+      const statusTxt = d.lastSummarizedFloor >= 0
+        ? `上次截止：第 ${d.lastSummarizedFloor} 楼 · 新增建议从第 ${Math.min(cleanNext, Math.max(0, totalFloors - 1))} 楼起`
+        : `当前尚未记录截止楼层（共 ${totalFloors} 楼）`;
+      lastHint.innerHTML = `<span>${escapeHtml(statusTxt)}</span> <button type="button" class="he-btn" data-act="reset-last-floor" style="padding:1px 7px !important; min-height:22px !important; font-size:11px !important; margin-left:6px !important;"><span>改截止楼</span></button>`;
+    }
+  }
       const absorbInp = document.getElementById('he-absorb-floor-idx');
       if (validChat && absorbInp && !absorbInp.value) {
         const chatArr = ctx.chat || [];
@@ -4092,43 +4096,77 @@ ${curZeroText}`;
       } else if (act === 'open-history') { collectFormToData(); openHistoryModal(d); }
       else if (act === 'open-floor-mgr') { collectFormToData(); openFloorManageModal(d); }
       else if (act === 'open-wb-modal') { collectFormToData(); openWorldBookModal(buildFormattedPromptBlock(d, false, false), remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '角色')); }
-      else if (act === 'fill-new-floors') {
-        if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
-        const chat = getCtx().chat || [];
-        const nextStart = computeCleanNextStartFloor(d);
-        let lastCleanEnd = chat.length - 1;
-        while (lastCleanEnd >= nextStart && (!chat[lastCleanEnd] || chat[lastCleanEnd].is_system || isSummaryFloorMessage(chat[lastCleanEnd]))) {
-          lastCleanEnd--;
-        }
-        if (nextStart >= chat.length || lastCleanEnd < nextStart) {
-          showToast('上次总结及总结楼之后尚无新的对话楼层', 'err');
-          return;
-        }
-        document.getElementById('he-sum-start').value = String(nextStart);
-        document.getElementById('he-sum-end').value = String(lastCleanEnd);
-        showToast(`已精准填入第 ${nextStart} ~ ${lastCleanEnd} 楼（已跨过旧总结楼）`, 'ok');
-      } else if (act === 'fill-visible-floors') {
-        if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
-        const chat = getCtx().chat || [];
-        const visIndices = [];
-        for (let i = 0; i < chat.length; i++) {
-          const m = chat[i];
-          if (!m || m.is_system || isSummaryFloorMessage(m)) continue;
-          visIndices.push(i);
-        }
-        // 智能识别「留第0楼开场白学文风、藏第1楼及后续旧楼」场景，自动跳过孤立的第0楼
-        if (visIndices.length > 1 && visIndices[0] === 0 && visIndices[1] > 1) {
-          visIndices.shift();
-        }
-        if (!visIndices.length) {
-          showToast('当前没有未隐藏的有效对话楼层', 'err');
-          return;
-        }
-        const firstVis = visIndices[0];
-        const lastVis = visIndices[visIndices.length - 1];
-        document.getElementById('he-sum-start').value = String(firstVis);
-        document.getElementById('he-sum-end').value = String(lastVis);
-        showToast(`已填入当前未隐藏对话：第 ${firstVis} ~ ${lastVis} 楼（共 ${visIndices.length} 条）`, 'ok');
+      else if (act === 'reset-last-floor') {
+  const cur = d.lastSummarizedFloor >= 0 ? String(d.lastSummarizedFloor) : '-1';
+  const raw = window.prompt('设置「上次已总结截止楼层号」（填 -1 清空重算；或填旧总结所在楼层号）：', cur);
+  if (raw === null) return;
+  const n = parseInt(raw.trim(), 10);
+  d.lastSummarizedFloor = isNaN(n) || n < 0 ? -1 : n;
+  await saveWorkingData();
+  renderSingleTabLazy('npcs', true);
+  showToast(d.lastSummarizedFloor >= 0 ? `已将截止楼层设为第 ${d.lastSummarizedFloor} 楼` : '已清空截止进度游标', 'ok');
+} else if (act === 'fill-new-floors') {
+  if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
+  const chat = getCtx().chat || [];
+  if (!chat.length) { showToast('当前聊天为空', 'err'); return; }
+
+  let lastCleanEnd = chat.length - 1;
+  while (lastCleanEnd >= 0 && (!chat[lastCleanEnd] || chat[lastCleanEnd].is_system || isSummaryFloorMessage(chat[lastCleanEnd]))) {
+    lastCleanEnd--;
+  }
+  let lastSumIdx = -1;
+  for (let k = chat.length - 1; k >= 0; k--) {
+    if (isSummaryFloorMessage(chat[k])) { lastSumIdx = k; break; }
+  }
+  if (!(d.acts && d.acts.length) || d.lastSummarizedFloor >= chat.length) {
+    d.lastSummarizedFloor = lastSumIdx >= 0 ? lastSumIdx : -1;
+  }
+
+  let nextStart = computeCleanNextStartFloor(d);
+  if ((nextStart >= chat.length || lastCleanEnd < nextStart) && lastSumIdx >= 0 && lastSumIdx < lastCleanEnd) {
+    let afterSum = lastSumIdx + 1;
+    while (afterSum <= lastCleanEnd && (!chat[afterSum] || chat[afterSum].is_system || isSummaryFloorMessage(chat[afterSum]))) {
+      afterSum++;
+    }
+    if (afterSum <= lastCleanEnd) {
+      document.getElementById('he-sum-start').value = String(afterSum);
+      document.getElementById('he-sum-end').value = String(lastCleanEnd);
+      showToast(`上次游标已至末尾，已按第 ${lastSumIdx} 楼总结块之后填入第 ${afterSum} ~ ${lastCleanEnd} 楼`, 'ok');
+      return;
+    }
+  }
+  if (nextStart >= chat.length || lastCleanEnd < nextStart) {
+    if (lastSumIdx >= 0 && lastSumIdx >= lastCleanEnd) {
+      showToast(`第 ${lastSumIdx} 楼总结块已是最后一楼，后面还没有新对话哦`, 'err');
+    } else {
+      showToast(`第 ${d.lastSummarizedFloor} 楼之后尚无新对话（想重算可点「改截止楼」）`, 'err');
+    }
+    return;
+  }
+  document.getElementById('he-sum-start').value = String(nextStart);
+  document.getElementById('he-sum-end').value = String(lastCleanEnd);
+  showToast(`已填入新增对话：第 ${nextStart} ~ ${lastCleanEnd} 楼（不含旧总结楼）`, 'ok');
+} else if (act === 'fill-visible-floors') {
+  if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
+  const chat = getCtx().chat || [];
+  const visIndices = [];
+  for (let i = 0; i < chat.length; i++) {
+    const m = chat[i];
+    if (!m || m.is_system) continue;
+    visIndices.push(i);
+  }
+  if (visIndices.length > 1 && visIndices[0] === 0 && visIndices[1] > 1 && !isSummaryFloorMessage(chat[0])) {
+    visIndices.shift();
+  }
+  if (!visIndices.length) {
+    showToast('当前没有未隐藏的楼层', 'err');
+    return;
+  }
+  const firstVis = visIndices[0];
+  const lastVis = visIndices[visIndices.length - 1];
+  document.getElementById('he-sum-start').value = String(firstVis);
+  document.getElementById('he-sum-end').value = String(lastVis);
+  showToast(`已填入当前未隐藏楼层：第 ${firstVis} ~ ${lastVis} 楼（含未隐藏总结楼，共 ${visIndices.length} 条）`, 'ok');
       } else if (act === 'select-prof') {
         collectFormToData(); d.activeCharIdx = parseInt(btn.getAttribute('data-idx'), 10) || 0; renderSingleTabLazy('mind', true);
       } else if (act === 'add-prof') {
