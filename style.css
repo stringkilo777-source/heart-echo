@@ -1,6 +1,6 @@
 /* ==========================================================================
-   心语回响 (HeartEcho) v1.6.2 - 全浏览器内核兼容样式表 (ST本地版 & TauriTavern)
-   Author: stringkilo777 | 安全层级 2000020 + 顶栏避让进度横幅 + 自由HTML剧场沙盒
+   心语回响 (HeartEcho) v1.6.3 - 零卡顿极速样式表 (ST本地版 & TauriTavern)
+   Author: stringkilo777 | 呼吸浮动球 + 球旁迷你中止贴 + 徽章防撑爆 + HTML剧场沙盒
    ========================================================================== */
 
 #he-root {
@@ -91,26 +91,39 @@
 
 #he-root.he-theme-moon {
   --he-bg: #f6ece2; --he-panel: #e9ddd1; --he-input-bg: #fefcfa;
-  --he-card: #fbf6f1; --he-card-hover: #e3d4c6;
   --he-text: #282938; --he-muted: #5a5c75; --he-accent: #72749c; --he-accent-fg: #ffffff; --he-warn: #b86b14;
+  --he-card: #fbf6f1; --he-card-hover: #e3d4c6;
   --he-border: rgba(114, 116, 156, 0.32); --he-shadow: 0 8px 24px rgba(70, 72, 105, 0.14); color-scheme: light;
 }
 
-/* 仅对插件自身 UI 控件做样式保护，放行 .he-theater-sandbox 内部 AI 自由拟物设计 */
-#he-root :not(.he-theater-sandbox):not(.he-theater-sandbox *) {
+/* 正向轻量盒模型（零反向通配回溯，切换页签0延迟） */
+#he-panel,
+#he-submodal-box,
+.he-finish-box,
+.he-theater-viewer-box,
+.he-header,
+.he-body,
+.he-footer,
+.he-card,
+.he-fold,
+.he-input,
+.he-textarea,
+.he-select,
+.he-btn,
+.he-gear-btn,
+.he-theater-sandbox {
   box-sizing: border-box;
 }
 
-.he-theater-sandbox,
 .he-theater-sandbox * {
   box-sizing: border-box;
   max-width: 100%;
 }
 
-/* ===== 避开酒馆顶栏遮挡的胶囊提示（下移至 62px + 2000095 高层级） ===== */
+/* ===== 轻巧胶囊提示（避让顶栏，几秒自动淡出不碍事） ===== */
 #he-toast-wrap {
   position: fixed !important;
-  top: 62px !important;
+  top: 58px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   z-index: 2000095 !important;
@@ -120,24 +133,24 @@
   gap: 6px;
   pointer-events: none !important;
   width: auto;
-  max-width: 88vw;
+  max-width: 86vw;
 }
 
 .he-toast {
   pointer-events: auto !important;
   width: fit-content;
-  max-width: 360px;
+  max-width: 350px;
   background: var(--he-panel) !important;
   color: var(--he-text) !important;
-  border: 1.5px solid var(--he-accent) !important;
+  border: 1px solid var(--he-accent) !important;
   border-radius: 20px !important;
-  padding: 7px 15px !important;
-  font-size: 12.5px !important;
+  padding: 6px 14px !important;
+  font-size: 12px !important;
   line-height: 1.4 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.48) !important;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -145,38 +158,11 @@
 .he-toast.he-toast-err { border-color: var(--he-danger) !important; }
 .he-toast.he-toast-err .he-toast-icon { color: var(--he-danger); }
 
-/* ===== v1.6.2 新增：自动挡明牌进度条 & 常驻提醒横幅（带急刹车按钮） ===== */
-#he-live-banner {
-  position: fixed !important;
-  top: 56px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  z-index: 2000090 !important;
-  width: auto;
-  min-width: 280px;
-  max-width: 92vw;
-  background: var(--he-panel) !important;
-  color: var(--he-text) !important;
-  border: 1.5px solid var(--he-accent) !important;
-  border-radius: 12px !important;
-  padding: 8px 12px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-  display: none !important;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  pointer-events: auto !important;
-  flex-wrap: wrap;
-}
-
-#he-live-banner.he-open { display: flex !important; }
-.he-live-banner-txt { font-size: 12.5px; font-weight: 600; color: var(--he-text) !important; display: inline-flex; align-items: center; gap: 6px; }
-
-/* ===== 居中成败必弹窗（2000080 压过所有子弹窗，绝不漏看） ===== */
+/* ===== 居中确认与报错窗 ===== */
 #he-finish-alert {
   position: fixed !important;
   top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
-  background: rgba(0, 0, 0, 0.66);
+  background: rgba(0, 0, 0, 0.65);
   z-index: 2000080 !important;
   display: none !important;
   align-items: center;
@@ -189,7 +175,7 @@
 
 .he-finish-box {
   width: 100%;
-  max-width: 440px;
+  max-width: 430px;
   background: var(--he-bg) !important;
   color: var(--he-text) !important;
   border: 1.5px solid var(--he-accent) !important;
@@ -201,11 +187,9 @@
   gap: 10px;
 }
 
-.he-finish-box.he-is-err {
-  border-color: var(--he-danger) !important;
-}
+.he-finish-box.he-is-err { border-color: var(--he-danger) !important; }
 
-/* ===== v1.6.2 新增：独立全屏沉浸剧场赏阅与长图导出窗（2000065） ===== */
+/* ===== 独立全屏沉浸剧场赏阅与长图导出窗 ===== */
 #he-theater-viewer {
   position: fixed !important;
   top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
@@ -254,7 +238,7 @@
   font-size: 13.5px;
 }
 
-/* ===== 悬浮球（2000010） ===== */
+/* ===== 悬浮球（回归温柔呼吸浮动 + 完成冒勾角标 + 球旁迷你中止贴片） ===== */
 #he-fab {
   position: fixed !important;
   width: 44px !important;
@@ -281,32 +265,68 @@
 #he-fab.he-hidden { display: none !important; }
 #he-fab.he-dock-right { right: -20px !important; left: auto !important; opacity: 0.78; border-radius: 50% 8px 8px 50% !important; }
 #he-fab.he-dock-left { left: -20px !important; right: auto !important; opacity: 0.78; border-radius: 8px 50% 50% 8px !important; }
-#he-fab.he-busy { opacity: 1 !important; animation: he-pulse 1.5s infinite ease-in-out; }
+
+/* 呼吸浮动动画（注意：JS不再写死 transform:none !important 覆盖它） */
+#he-fab.he-busy {
+  opacity: 1 !important;
+  animation: he-breathe-float 2s infinite ease-in-out !important;
+}
+
+@keyframes he-breathe-float {
+  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+  50% { transform: translateY(-5px) scale(1.08); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65); }
+}
 
 #he-fab-badge {
   position: absolute;
-  top: -7px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--he-accent) !important;
   color: var(--he-accent-fg) !important;
   font-size: 10px;
   font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 8px !important;
+  padding: 1px 6px;
+  border-radius: 10px !important;
   white-space: nowrap;
   display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-#he-fab.he-busy #he-fab-badge { display: block; }
-
-@keyframes he-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
+#he-fab.he-busy #he-fab-badge,
+#he-fab.he-done #he-fab-badge {
+  display: inline-flex !important;
 }
 
-/* ===== 主面板（2000030） ===== */
+/* 悬浮球旁指甲盖大小的无遮挡［中止］小贴片 */
+#he-fab-stop {
+  position: fixed !important;
+  z-index: 2000011 !important;
+  display: none !important;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px !important;
+  border-radius: 14px !important;
+  background: #2b181a !important;
+  color: #ff9494 !important;
+  border: 1px solid #d46a6a !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  user-select: none;
+}
+
+#he-fab-stop.he-show { display: inline-flex !important; }
+#he-fab-stop:active { transform: scale(0.94); }
+
+/* ===== 主面板 ===== */
 #he-backdrop {
   position: fixed !important;
   top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
@@ -355,7 +375,7 @@
 .he-header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
 .he-header-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; width: 100%; }
 .he-header-bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.he-title-wrap { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14.5px; color: var(--he-accent) !important; flex-wrap: wrap; }
+.he-title-wrap { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14.5px; color: var(--he-accent) !important; flex-wrap: wrap; min-width: 0; }
 .he-win-btns { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
 .he-sub-header {
@@ -426,11 +446,7 @@
   border-radius: 8px !important; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; width: 100%;
 }
 
-.he-card.he-act-muted {
-  opacity: 0.68;
-  border-style: dashed !important;
-}
-
+.he-card.he-act-muted { opacity: 0.68; border-style: dashed !important; }
 .he-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--he-accent) !important; flex-wrap: wrap; }
 .he-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; max-width: 100%; }
 .he-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -490,9 +506,11 @@
   color: var(--he-danger) !important; -webkit-text-fill-color: var(--he-danger) !important; border-color: rgba(212, 106, 106, 0.52) !important;
 }
 
+/* 顶栏徽章最大宽度省略保护，插几十处总结楼也绝不撑爆 */
 .he-badge {
   font-size: 11px; padding: 2px 8px; border-radius: 4px !important; border: 1px solid var(--he-border) !important;
-  background: var(--he-input-bg) !important; color: var(--he-muted) !important; -webkit-text-fill-color: var(--he-muted) !important; white-space: nowrap;
+  background: var(--he-input-bg) !important; color: var(--he-muted) !important; -webkit-text-fill-color: var(--he-muted) !important;
+  white-space: nowrap; max-width: 225px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle;
 }
 
 .he-gear-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
@@ -519,7 +537,7 @@
 
 #he-root button.he-gear-btn.he-active small { color: var(--he-text) !important; -webkit-text-fill-color: var(--he-text) !important; }
 
-.he-mod-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.he-mod-checks { display: flex; flex-wrap: wrap; gap: 7px; }
 .he-mod-chk-label {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 6px !important;
   border: 1px solid var(--he-border) !important; background: var(--he-input-bg) !important; color: var(--he-text) !important; font-size: 12px; cursor: pointer;
