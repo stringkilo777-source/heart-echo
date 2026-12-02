@@ -1,6 +1,6 @@
 /* ==========================================================================
-   心语回响 (HeartEcho) v1.6.1 - 全浏览器内核兼容样式表 (ST本地版 & TauriTavern)
-   Author: stringkilo777 | 安全层级 99990 + 10款日夜色卡 + 4款零卡顿番外拟态皮肤
+   心语回响 (HeartEcho) v1.6.2 - 全浏览器内核兼容样式表 (ST本地版 & TauriTavern)
+   Author: stringkilo777 | 安全层级 2000020 + 顶栏避让进度横幅 + 自由HTML剧场沙盒
    ========================================================================== */
 
 #he-root {
@@ -14,7 +14,7 @@
   border: 0 !important;
   overflow: visible !important;
   pointer-events: none !important;
-  z-index: 99990 !important;
+  z-index: 2000020 !important;
   --he-bg: var(--SmartThemeBlurTintColor, #181b22);
   --he-panel: var(--SmartThemeChatTintColor, #20242d);
   --he-input-bg: rgba(0, 0, 0, 0.24);
@@ -96,48 +96,48 @@
   --he-border: rgba(114, 116, 156, 0.32); --he-shadow: 0 8px 24px rgba(70, 72, 105, 0.14); color-scheme: light;
 }
 
-#he-root *,
-#he-root *::before,
-#he-root *::after {
-  box-sizing: border-box !important;
-  border-image: none !important;
-  -webkit-border-image: none !important;
-  clip-path: none !important;
-  -webkit-clip-path: none !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
+/* 仅对插件自身 UI 控件做样式保护，放行 .he-theater-sandbox 内部 AI 自由拟物设计 */
+#he-root :not(.he-theater-sandbox):not(.he-theater-sandbox *) {
+  box-sizing: border-box;
 }
 
+.he-theater-sandbox,
+.he-theater-sandbox * {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* ===== 避开酒馆顶栏遮挡的胶囊提示（下移至 62px + 2000095 高层级） ===== */
 #he-toast-wrap {
   position: fixed !important;
-  top: 16px !important;
+  top: 62px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  z-index: 99999 !important;
+  z-index: 2000095 !important;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   pointer-events: none !important;
   width: auto;
-  max-width: 82vw;
+  max-width: 88vw;
 }
 
 .he-toast {
   pointer-events: auto !important;
   width: fit-content;
-  max-width: 340px;
+  max-width: 360px;
   background: var(--he-panel) !important;
   color: var(--he-text) !important;
-  border: 1px solid var(--he-accent) !important;
+  border: 1.5px solid var(--he-accent) !important;
   border-radius: 20px !important;
-  padding: 6px 14px !important;
-  font-size: 12px !important;
+  padding: 7px 15px !important;
+  font-size: 12.5px !important;
   line-height: 1.4 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   cursor: pointer;
 }
 
@@ -145,11 +145,39 @@
 .he-toast.he-toast-err { border-color: var(--he-danger) !important; }
 .he-toast.he-toast-err .he-toast-icon { color: var(--he-danger); }
 
+/* ===== v1.6.2 新增：自动挡明牌进度条 & 常驻提醒横幅（带急刹车按钮） ===== */
+#he-live-banner {
+  position: fixed !important;
+  top: 56px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 2000090 !important;
+  width: auto;
+  min-width: 280px;
+  max-width: 92vw;
+  background: var(--he-panel) !important;
+  color: var(--he-text) !important;
+  border: 1.5px solid var(--he-accent) !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+  display: none !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: auto !important;
+  flex-wrap: wrap;
+}
+
+#he-live-banner.he-open { display: flex !important; }
+.he-live-banner-txt { font-size: 12.5px; font-weight: 600; color: var(--he-text) !important; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ===== 居中成败必弹窗（2000080 压过所有子弹窗，绝不漏看） ===== */
 #he-finish-alert {
   position: fixed !important;
   top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
-  background: rgba(0, 0, 0, 0.62);
-  z-index: 99998 !important;
+  background: rgba(0, 0, 0, 0.66);
+  z-index: 2000080 !important;
   display: none !important;
   align-items: center;
   justify-content: center;
@@ -161,7 +189,7 @@
 
 .he-finish-box {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   background: var(--he-bg) !important;
   color: var(--he-text) !important;
   border: 1.5px solid var(--he-accent) !important;
@@ -173,6 +201,60 @@
   gap: 10px;
 }
 
+.he-finish-box.he-is-err {
+  border-color: var(--he-danger) !important;
+}
+
+/* ===== v1.6.2 新增：独立全屏沉浸剧场赏阅与长图导出窗（2000065） ===== */
+#he-theater-viewer {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
+  background: rgba(0, 0, 0, 0.82);
+  z-index: 2000065 !important;
+  display: none !important;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  pointer-events: auto !important;
+}
+
+#he-theater-viewer.he-open { display: flex !important; }
+
+.he-theater-viewer-box {
+  width: 96vw;
+  max-width: 880px;
+  height: 92vh;
+  height: 90dvh;
+  background: var(--he-bg) !important;
+  color: var(--he-text) !important;
+  border: 1.5px solid var(--he-accent) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--he-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.he-theater-viewer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.he-theater-sandbox {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  overflow-x: auto;
+  line-height: 1.65;
+  font-size: 13.5px;
+}
+
+/* ===== 悬浮球（2000010） ===== */
 #he-fab {
   position: fixed !important;
   width: 44px !important;
@@ -190,7 +272,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  z-index: 99988 !important;
+  z-index: 2000010 !important;
   pointer-events: auto !important;
   user-select: none;
   touch-action: none;
@@ -224,11 +306,12 @@
   50% { transform: scale(1.07); }
 }
 
+/* ===== 主面板（2000030） ===== */
 #he-backdrop {
   position: fixed !important;
   top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
   background: rgba(0, 0, 0, 0.65);
-  z-index: 99992 !important;
+  z-index: 2000030 !important;
   display: none !important;
   align-items: center;
   justify-content: center;
@@ -277,10 +360,10 @@
 
 .he-sub-header {
   flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px; background: var(--he-panel) !important; border-bottom: 1px solid var(--he-border) !important; gap: 10px;
+  padding: 10px 14px; background: var(--he-panel) !important; border-bottom: 1px solid var(--he-border) !important; gap: 10px; flex-wrap: wrap;
 }
 
-.he-sub-title { font-weight: 600; font-size: 14px; color: var(--he-accent) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.he-sub-title { font-weight: 600; font-size: 14px; color: var(--he-accent) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 140px; }
 
 #he-remote-banner {
   flex-shrink: 0; display: none; align-items: center; justify-content: space-between; gap: 8px;
@@ -341,6 +424,11 @@
 .he-card {
   background: var(--he-card) !important; border: 1px solid var(--he-border) !important;
   border-radius: 8px !important; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; width: 100%;
+}
+
+.he-card.he-act-muted {
+  opacity: 0.68;
+  border-style: dashed !important;
 }
 
 .he-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--he-accent) !important; flex-wrap: wrap; }
@@ -481,69 +569,13 @@
 #he-root button.he-tok-pill:hover { border-color: var(--he-accent) !important; color: var(--he-accent) !important; -webkit-text-fill-color: var(--he-accent) !important; }
 #he-root button.he-tok-pill.he-tok-warn { border-color: var(--he-warn) !important; color: var(--he-warn) !important; -webkit-text-fill-color: var(--he-warn) !important; font-weight: 600 !important; }
 
-/* ===== v1.6.1 新增：4款自适应任意主题的零卡顿番外拟态皮肤 ===== */
-.he-ss-stage {
-  max-height: 44vh; overflow-y: auto; border-radius: 8px !important;
-  padding: 13px 15px; color: var(--he-text) !important; line-height: 1.72; font-size: 13px;
-}
-
-/* 1. 火漆信笺手札风 */
-.he-skin-letter {
-  background-color: var(--he-card) !important;
-  background-image: repeating-linear-gradient(transparent, transparent 27px, var(--he-border) 28px) !important;
-  border: 1.5px dashed var(--he-accent) !important;
-  line-height: 28px !important;
-  position: relative;
-}
-.he-letter-head {
-  font-size: 11.5px; color: var(--he-accent) !important; font-weight: 600;
-  border-bottom: 1px solid var(--he-accent) !important; padding-bottom: 4px; margin-bottom: 8px;
-  display: flex; justify-content: space-between; line-height: 1.4 !important;
-}
-.he-letter-body { white-space: pre-wrap; word-break: break-word; }
-.he-wax-seal {
-  margin-top: 12px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; line-height: 1.3 !important;
-}
-.he-wax-badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px;
-  border-radius: 20px !important; border: 1.5px solid var(--he-accent) !important;
-  background: var(--he-panel) !important; color: var(--he-accent) !important;
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px;
-}
-
-/* 2. 匿名树洞 / 手机气泡体 */
-.he-skin-forum {
-  background: var(--he-panel) !important; border: 1px solid var(--he-border) !important;
-  display: flex; flex-direction: column; gap: 8px;
-}
-.he-forum-post {
-  background: var(--he-card) !important; border: 1px solid var(--he-border) !important;
-  border-left: 3px solid var(--he-accent) !important; border-radius: 6px !important;
-  padding: 7px 10px; display: flex; flex-direction: column; gap: 3px;
-}
-.he-forum-meta { font-size: 11.5px; font-weight: 700; color: var(--he-accent) !important; }
-.he-forum-txt { font-size: 12.8px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-
-/* 3. 绝密心理侧写档案卡 */
-.he-skin-dossier {
-  background: var(--he-input-bg) !important; border: 1.5px solid var(--he-accent) !important;
-  display: flex; flex-direction: column; gap: 8px;
-}
-.he-dossier-stamp {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 4px 8px; background: var(--he-card-hover) !important;
-  border-left: 3px solid var(--he-accent) !important; font-family: monospace;
-  font-size: 11.5px; font-weight: 700; color: var(--he-accent) !important;
-}
-.he-dossier-sec {
-  background: var(--he-card) !important; border: 1px solid var(--he-border) !important;
-  border-radius: 6px !important; padding: 7px 10px; white-space: pre-wrap; word-break: break-word; line-height: 1.6;
-}
-
-/* 4. 纯净文学书页 */
-.he-skin-book {
-  background: var(--he-card) !important; border: 1px solid var(--he-border) !important;
-  white-space: pre-wrap; word-break: break-word; padding: 14px 16px;
+.he-ss-preview-wrap {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px !important;
+  background: rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--he-border) !important;
 }
 
 .he-footer {
@@ -556,12 +588,12 @@
 
 #he-submodal {
   position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important;
-  background: rgba(0, 0, 0, 0.68); z-index: 99995 !important; display: none !important;
+  background: rgba(0, 0, 0, 0.68); z-index: 2000050 !important; display: none !important;
   align-items: center; justify-content: center; padding: 12px; pointer-events: auto !important;
 }
 #he-submodal.he-open { display: flex !important; }
 .he-submodal-box {
-  width: 100%; max-width: 640px; max-height: 86vh; max-height: 84dvh;
+  width: 100%; max-width: 660px; max-height: 86vh; max-height: 84dvh;
   background: var(--he-bg) !important; color: var(--he-text) !important;
   border: 1px solid var(--he-accent) !important; border-radius: 10px !important;
   box-shadow: var(--he-shadow); display: flex; flex-direction: column; overflow: hidden;
