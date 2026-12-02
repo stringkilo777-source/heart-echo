@@ -2601,18 +2601,18 @@ function mountUI() {
               </div>
               <div><div class="he-label"><span>本次总结额外润色叮嘱</span></div><input class="he-input" id="he-sum-note" /></div>
 
-              <!-- 默认折叠：半途接管旧总结楼入库救援抽屉 -->
-              <details class="he-fold">
-                <summary><span>${ICONS.download} 半途换插件救援：吸取聊天里的「旧总结楼（如果实QR）」入库</span></summary>
-                <div class="he-fold-form">
-                  <div class="he-hint">若你前百楼是用果实 QR 等旧工具总结在某一楼（如第 112 楼），导致切到后台模式时「双生心智/分幕」缺少过去记忆，填好楼层号点吸取即可一键解析入库，无需重跑前百楼！</div>
-                  <div class="he-row">
-                    <span class="he-label">旧总结所在楼层号：</span>
-                    <input class="he-input he-inline-inp" type="number" id="he-absorb-floor-idx" placeholder="例: 112" />
-                    <button type="button" class="he-btn he-btn-primary" data-act="run-absorb-floor">${ICONS.spark} <span>解析吸取进双生心智与分幕</span></button>
+                 <!-- 默认折叠：导入已有历史总结楼入库 -->
+                <details class="he-fold">
+                  <summary><span>${ICONS.download} 旧档迁移：解析聊天内已有的「历史总结楼」入库</span></summary>
+                  <div class="he-fold-form">
+                    <div class="he-hint">若中途启用本扩展前，聊天楼层中已存有其他格式的历史阶段总结，填入对应楼层号即可一键解析转化为「双生心智」与「分幕卷宗」，无需重跑早期楼层。</div>
+                    <div class="he-row">
+                      <span class="he-label">历史总结所在楼层号：</span>
+                      <input class="he-input he-inline-inp" type="number" id="he-absorb-floor-idx" placeholder="楼层号" />
+                      <button type="button" class="he-btn he-btn-primary" data-act="run-absorb-floor">${ICONS.spark} <span>解析导入至当前档案</span></button>
+                    </div>
                   </div>
-                </div>
-              </details>
+                </details>
             </div>
 
             <div class="he-card">
@@ -3633,7 +3633,7 @@ ${curZeroText}`;
     );
   }
 
-  // v1.6.1 新增：半途换插件一键吸取旧总结楼（如果实QR第112楼）转化进双生心智与分幕库
+  // v1.6.1 新增：解析聊天内已有的历史总结楼转化进双生心智与分幕库
   async function handleAbsorbOldSummaryFloor(d) {
     if (remoteEditTarget) { showToast('请先退出跨窗编辑模式', 'err'); return; }
     if (!isValidActiveChat()) { showToast('请先进入角色聊天窗口', 'err'); return; }
@@ -3642,7 +3642,7 @@ ${curZeroText}`;
     const rawIdx = document.getElementById('he-absorb-floor-idx')?.value;
     const fIdx = parseInt(rawIdx, 10);
     if (isNaN(fIdx) || fIdx < 0 || fIdx >= chat.length) {
-      showToast('请输入有效的旧总结所在楼层号（如 112）', 'err');
+      showToast('请输入有效的历史总结所在楼层号', 'err');
       return;
     }
     const rawFloorText = String(chat[fIdx]?.mes || chat[fIdx]?.content || '').trim();
@@ -3652,7 +3652,7 @@ ${curZeroText}`;
     }
 
     const presentNames = (d.profiles || []).filter(p => p.present !== false).map(p => p.name || ctx.name2 || '主控角色');
-    const absorbSys = `你是「心语回响」旧档迁移归档师。用户提供了一段来自旧插件/果实QR的历史总结楼文本（第 ${fIdx} 楼）。
+    const absorbSys = `你是「心语回响」旧档迁移归档师。用户提供了一段聊天第 ${fIdx} 楼的历史剧情总结文本。
 请将其中记录的全部过往关键剧情脉络、角色过往认知与情感变化、隐藏马甲秘密、关键物品约定与配角名册，完整无损地转化为「心语回响」标准 JSON 结构（在既有记忆基础上融合补全，严禁遗漏早期核心羁绊）！\n【当前主要角色】：${presentNames.join('、')}\n` + BASE_JSON_SCHEMA;
 
     const absorbUser = `【当前插件内已有档案（如有请融合保留）】\n${buildFormattedPromptBlock(d, false, false)}\n\n【待转化入库的第 ${fIdx} 楼历史总结原文】\n${rawFloorText}`;
