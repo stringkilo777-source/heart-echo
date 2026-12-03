@@ -466,15 +466,18 @@ function syncAbortButtonsVisibility() {
 
 function updateFabBusyBadge(isBusy, badgeText) {
   const fab = document.getElementById('he-fab');
-  const badge = document.getElementById('he-fab-badge');
   if (fabCheckmarkTimer) { clearTimeout(fabCheckmarkTimer); fabCheckmarkTimer = null; }
-  if (fab) fab.classList.remove('he-done');
-
-  if (isBusy) {
-    if (fab) {
-      fab.style.removeProperty('transform');
-      fab.classList.add('he-busy');
+  if (fab) {
+    fab.classList.remove('he-done');
+    fab.style.setProperty('overflow', 'visible', 'important');
+    if (fab.dataset.showingCheck === '1' || !fab.querySelector('#he-fab-badge')) {
+      fab.dataset.showingCheck = '0';
+      fab.innerHTML = `${ICONS.echo}<span id="he-fab-badge"></span>`;
     }
+  }
+  const badge = document.getElementById('he-fab-badge');
+  if (isBusy) {
+    if (fab) { fab.style.removeProperty('transform'); fab.classList.add('he-busy'); }
     if (badge) badge.innerHTML = escapeHtml(badgeText || '生成中');
     setStatus(badgeText ? `运行中 (${badgeText})` : '生成中...');
   } else {
@@ -487,16 +490,19 @@ function updateFabBusyBadge(isBusy, badgeText) {
 
 function flashFabDoneCheckmark() {
   const fab = document.getElementById('he-fab');
-  const badge = document.getElementById('he-fab-badge');
-  if (!fab || !badge) return;
+  if (!fab) return;
   fab.classList.remove('he-busy');
   fab.classList.add('he-done');
-  badge.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>完成</span>`;
-  if (fabCheckmarkTimer) clearTimeout(fabCheckmarkTimer);
-  fabCheckmarkTimer = setTimeout(() => {
-    fab.classList.remove('he-done');
-    badge.innerHTML = '';
-  }, 6500);
+  fab.dataset.showingCheck = '1';
+  fab.style.setProperty('overflow', 'visible', 'important');
+  fab.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span id="he-fab-badge" style="display:inline-flex !important; position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background:#cfa39b !important; color:#14171d !important; font-size:10.5px !important; font-weight:800 !important; padding:1px 7px !important; border-radius:10px !important; white-space:nowrap !important; box-shadow:0 3px 8px rgba(0,0,0,0.65) !important;">完成</span>`;
+  fab.addEventListener('pointerdown', () => {
+    if (fab.dataset.showingCheck === '1') {
+      fab.dataset.showingCheck = '0';
+      fab.classList.remove('he-done');
+      fab.innerHTML = `${ICONS.echo}<span id="he-fab-badge"></span>`;
+    }
+  }, { once: true });
 }
 
 function abortCurrentLLMTask() {
