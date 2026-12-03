@@ -5431,7 +5431,7 @@ ${curZeroText}`;
         collectFormToData(); d.activeCharIdx = parseInt(btn.getAttribute('data-idx'), 10) || 0; renderSingleTabLazy('mind', true);
       } else if (act === 'add-prof') {
         collectFormToData();
-        const newName = await openCustomInputModal('添加角色心智子卡', '请输入想要独立追踪心智的角色准确名字：', '', false, '例如：酥禾');
+        const newName = await openCustomInputModal('添加角色心智子卡', '请输入想要独立追踪心智的角色准确名字：', '', false, '输入角色名字...');
         if (!newName || !newName.trim()) return;
         d.profiles.push(createSingleProfile(newName.trim())); d.activeCharIdx = d.profiles.length - 1;
         await saveWorkingData(); renderSingleTabLazy('mind', true);
