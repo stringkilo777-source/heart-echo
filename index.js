@@ -491,12 +491,12 @@ function flashFabDoneCheckmark() {
   if (!fab || !badge) return;
   fab.classList.remove('he-busy');
   fab.classList.add('he-done');
-  badge.innerHTML = `${ICONS.check}`;
+  badge.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>完成</span>`;
   if (fabCheckmarkTimer) clearTimeout(fabCheckmarkTimer);
   fabCheckmarkTimer = setTimeout(() => {
     fab.classList.remove('he-done');
     badge.innerHTML = '';
-  }, 5500);
+  }, 6500);
 }
 
 function abortCurrentLLMTask() {
@@ -4102,12 +4102,14 @@ function mountExtensionMenuEntries() {
 function applyThemeClass() {
   const root = document.getElementById('he-root');
   const fab = document.getElementById('he-fab');
+  const toastWrap = document.getElementById('he-toast-wrap');
   const btnTxt = document.getElementById('he-theme-btn-text');
   const cur = globalSettings.theme || 'auto';
-  if (root) {
-    THEME_LIST.forEach(t => { if (t.id !== 'auto') root.classList.remove('he-theme-' + t.id); });
-    if (cur !== 'auto') root.classList.add('he-theme-' + cur);
-  }
+  [root, fab, toastWrap].forEach(el => {
+    if (!el) return;
+    THEME_LIST.forEach(t => { if (t.id !== 'auto') el.classList.remove('he-theme-' + t.id); });
+    if (cur !== 'auto') el.classList.add('he-theme-' + cur);
+  });
   if (fab) {
     const pal = FAB_THEME_PALETTE[cur];
     if (pal) {
