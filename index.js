@@ -283,6 +283,7 @@ You are an objective literary archivist analyzing a private adult fictional role
     return {
       baseUrl: '', apiKey: '', model: '', streamMode: true, timeoutSec: 600, maxTokens: 16384,
       enableJailbreak: true, jailbreakPrompt: DEFAULT_JAILBREAK_SYSTEM,
+      enablePostJailbreak: false, postJailbreakPrompt: '',
       enablePrefill: false, prefillText: DEFAULT_ASSISTANT_PREFILL,
       enableExtraRef: false, extraRefPrompt: '', autoMode: 'off', autoInterval: 50,
       apiPresets: [], activeApiPresetId: '', userPromptPresets: [],
@@ -1500,7 +1501,10 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
     sysParts.push('【附加预设与世界书参考要求】：\n' + globalSettings.extraRefPrompt.trim());
   }
 
-  const baseMessages = [{ role: 'system', content: sysParts.join('\n\n') }, { role: 'user', content: userContent }];
+    const baseMessages = [{ role: 'system', content: sysParts.join('\n\n') }, { role: 'user', content: userContent }];
+    if (globalSettings.enablePostJailbreak && globalSettings.postJailbreakPrompt && globalSettings.postJailbreakPrompt.trim()) {
+      baseMessages.push({ role: 'system', content: globalSettings.postJailbreakPrompt.trim() });
+    }
   const configuredPrefill = (!skipPrefill && globalSettings.enablePrefill && globalSettings.prefillText) ? globalSettings.prefillText.trim() : '';
 
   let targetPlans = [];
@@ -2442,8 +2446,12 @@ function openSideStoryModal(d) {
             <button type="button" class="he-btn he-btn-danger" id="he-ss-del-prm">${ICONS.trash}</button>
           </div>
         </div>
-        <select class="he-select" id="he-ss-preset-sel">${selHtml}</select>
-        <textarea class="he-textarea" id="he-ss-prompt-ta" ${curPrm.builtin ? 'readonly' : ''} style="min-height:66px;">${escapeHtml(promptText)}</textarea>
+          <select class="he-select" id="he-ss-preset-sel">${selHtml}</select>
+          <div class="he-label">
+            <span>${curPrm.builtin ? '当前玩法指令（内置只读，点保存指令可另存修改）' : '当前玩法指令（可点右侧放大全屏精修）'}</span>
+            <button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-prm" title="全屏查看/编辑指令">${ICONS.max}</button>
+          </div>
+          <textarea class="he-textarea" id="he-ss-prompt-ta" ${curPrm.builtin ? 'readonly' : ''} style="min-height:66px;">${escapeHtml(promptText)}</textarea>
         <input class="he-input" id="he-ss-extra-note" placeholder="临时命题或情境补充（选填，不填则由 AI 结合最近剧情自主发挥并起标题）" />
 
         <div class="he-mod-checks">
@@ -2483,7 +2491,8 @@ function openSideStoryModal(d) {
                 <button type="button" class="he-btn he-btn-primary" id="he-ss-save-style"><span>保存调料盒</span></button>
               </div>
             </div>
-            <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:62px;" placeholder="把你最爱的文风润色、杀八股去AI味词条放进这里...">${escapeHtml(globalSettings.sideStoryStylePrompt || '')}</textarea>
+              <div class="he-label"><span>文风与去八股词条内容</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-style" title="全屏编辑调料盒">${ICONS.max}</button></div>
+              <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:62px;" placeholder="把你最爱的文风润色、杀八股去AI味词条放进这里...">${escapeHtml(globalSettings.sideStoryStylePrompt || '')}</textarea>
           </div>
         </details>
 
@@ -2679,7 +2688,40 @@ function openSideStoryModal(d) {
     });
 
     // 基础开关与预设管理
-    body.querySelector('#he-ss-abort-btn')?.addEventListener('click', () => { abortCurrentLLMTask(); renderBox(body); });
+          body.querySelector('#he-ss-abort-btn')?.addEventListener('click', () => { abortCurrentLLMTask(); renderBox(body); });
+      body.querySelector('#he-ss-zoom-prm')?.addEventListener('click', async () => {
+        const ta = body.querySelector('#he-ss-prompt-ta');
+        if (!ta) return;
+        const edited = await openCustomInputModal(
+          curPrm.builtin ? `全屏查看内置指令 · ${curPrm.name}` : `全屏编辑玩法指令 · ${curPrm.name}`,
+          curPrm.builtin ? '提示：内置模板只读；若修改了下方文字并点确定，将自动为您另存为新自定义玩法！' : '支持大幅面自由编辑，点确定即自动写回保存：',
+          ta.value, true, ''
+        );
+        if (edited === null) return;
+        if (curPrm.builtin) {
+          if (edited.trim() === curPrm.content.trim()) return;
+          const newId = 'ss_user_' + Date.now();
+          globalSettings.sideStoryPresets.push({ id: newId, builtin: false, htmlMode: curPrm.htmlMode !== false, name: '定制·' + curPrm.name.replace(/^\[.*?\]\s*/, ''), content: edited });
+          globalSettings.activeSideStoryId = newId;
+          globalSettings.customSideStoryPrompt = edited;
+          saveGlobalSettings(); renderBox(body); showToast('已自动另存为你的专属自定义玩法！', 'ok');
+        } else {
+          ta.value = edited;
+          const target = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id);
+          if (target) target.content = edited;
+          globalSettings.customSideStoryPrompt = edited;
+          saveGlobalSettings(); showToast('已保存玩法指令', 'ok');
+        }
+      });
+      body.querySelector('#he-ss-zoom-style')?.addEventListener('click', async () => {
+        const ta = body.querySelector('#he-ss-style-ta');
+        if (!ta) return;
+        const edited = await openCustomInputModal('全屏编辑 · 番外全局文风调料盒', '修改后点确定即自动保存生效：', ta.value, true, '');
+        if (edited === null) return;
+        ta.value = edited;
+        globalSettings.sideStoryStylePrompt = edited;
+        saveGlobalSettings(); showToast('已保存文风调料盒', 'ok');
+      });
     body.querySelector('#he-ss-attach-ctx')?.addEventListener('change', e => { attachContext = !!e.target.checked; });
     body.querySelector('#he-ss-card-desc')?.addEventListener('change', async e => { d.ssAttachCardDesc = !!e.target.checked; await saveWorkingData(); });
     body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await saveWorkingData(); });
@@ -2931,15 +2973,16 @@ function openThemePickerModal() {
 }
 
 function openImportStPresetModal(targetType) {
-  const isRef = targetType === 'extraref';
-  const isSideStyle = targetType === 'sidestyle';
-  const { names: presetNames, activeName } = getFastPresetNamesList();
-  let selectedPreset = activeName;
-  let currentItems = [];
+    const isRef = targetType === 'extraref';
+    const isSideStyle = targetType === 'sidestyle';
+    const isPostJb = targetType === 'postjb';
+    const { names: presetNames, activeName } = getFastPresetNamesList();
+    let selectedPreset = activeName;
+    let currentItems = [];
 
-  const modalTitle = isSideStyle
-    ? '选择酒馆预设勾选「文风 / 去八股」条目导入番外调料盒'
-    : (isRef ? '选择酒馆预设并勾选参考条目' : '选择酒馆预设吸取破限条目');
+    const modalTitle = isSideStyle
+      ? '选择酒馆预设勾选「文风 / 去八股」条目导入番外调料盒'
+      : (isRef ? '选择酒馆预设并勾选参考条目' : (isPostJb ? '选择酒馆预设吸取【尾部后置破限】' : '选择酒馆预设吸取【头部前置破限】'));
 
   openSubModal(
     modalTitle,
@@ -3025,15 +3068,19 @@ function openImportStPresetModal(targetType) {
           openSideStoryModal(getWorkingData());
           return;
         }
-        if (isRef) {
-          const old = (globalSettings.extraRefPrompt || '').trim();
-          globalSettings.extraRefPrompt = (appendMode && old) ? (old + '\n\n' + joined) : joined;
-          globalSettings.enableExtraRef = true;
-        } else {
-          const old = (globalSettings.jailbreakPrompt || '').trim();
-          globalSettings.jailbreakPrompt = (appendMode && old) ? (old + '\n\n' + joined) : joined;
-          globalSettings.enableJailbreak = true;
-        }
+          if (isRef) {
+            const old = (globalSettings.extraRefPrompt || '').trim();
+            globalSettings.extraRefPrompt = (appendMode && old) ? (old + '\n\n' + joined) : joined;
+            globalSettings.enableExtraRef = true;
+          } else if (isPostJb) {
+            const old = (globalSettings.postJailbreakPrompt || '').trim();
+            globalSettings.postJailbreakPrompt = (appendMode && old) ? (old + '\n\n' + joined) : joined;
+            globalSettings.enablePostJailbreak = true;
+          } else {
+            const old = (globalSettings.jailbreakPrompt || '').trim();
+            globalSettings.jailbreakPrompt = (appendMode && old) ? (old + '\n\n' + joined) : joined;
+            globalSettings.enableJailbreak = true;
+          }
         saveGlobalSettings(); closeSubModal(); renderedTabsSet.delete('settings'); renderPanelFromData();
         showToast(`已导入 ${picked.length} 条预设条目`, 'ok');
       };
@@ -3951,15 +3998,36 @@ function mountFullPanelDOM() {
               </div>
             </div>
 
-            <div class="he-card">
-              <div class="he-card-head"><span>${ICONS.shield} 破限与官逆防拒答护甲（总结与 NSFW 番外均自动套用此处破限）</span><button type="button" class="he-btn he-btn-primary" data-act="import-st-jb"><span>选择酒馆预设吸取破限</span></button></div>
-              <div class="he-row">
-                <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enableJb" /><span>启用前置破限词</span></label>
-                <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enablePrefill" /><span>启用开头预填充（遇空返回时会自动去预填充重连）</span></label>
+              <div class="he-card">
+                <div class="he-card-head">
+                  <span>${ICONS.shield} 头尾三明治双破限与防拒答护甲（总结与 NSFW 番外通用）</span>
+                  <div class="he-row">
+                    <button type="button" class="he-btn" data-act="reset-default-jb">${ICONS.undo} <span>恢复默认破限</span></button>
+                  </div>
+                </div>
+                <div class="he-label">
+                  <label class="he-row" style="cursor:pointer; color:var(--he-text); font-weight:600;"><input type="checkbox" id="he-set-enableJb" /><span>① 头部前置破限词（置于最顶层 System 开头）</span></label>
+                  <div class="he-row">
+                    <button type="button" class="he-btn he-btn-primary" data-act="import-st-jb" style="padding:2px 8px !important; min-height:24px !important;"><span>从预设吸取头部</span></button>
+                    ${zoomBtnHtml('he-set-jbPrompt', '头部前置破限词')}
+                  </div>
+                </div>
+                <textarea class="he-textarea" id="he-set-jbPrompt" style="min-height:56px;"></textarea>
+
+                <div class="he-label" style="margin-top:4px;">
+                  <label class="he-row" style="cursor:pointer; color:var(--he-text); font-weight:600;"><input type="checkbox" id="he-set-enablePostJb" /><span>② 尾部后置破限词（置于对话最末尾压轴强破甲）</span></label>
+                  <div class="he-row">
+                    <button type="button" class="he-btn he-btn-primary" data-act="import-st-postjb" style="padding:2px 8px !important; min-height:24px !important;"><span>从预设吸取尾部</span></button>
+                    ${zoomBtnHtml('he-set-postJbPrompt', '尾部后置破限词')}
+                  </div>
+                </div>
+                <textarea class="he-textarea" id="he-set-postJbPrompt" style="min-height:54px;" placeholder="若你的预设破限分头尾两段，将压在消息最底部的后置破限词放进此处..."></textarea>
+
+                <div class="he-row" style="margin-top:4px;">
+                  <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-set-enablePrefill" /><span>③ 启用 Assistant 开头预填充（遇空返回时会自动剥离重连）</span></label>
+                </div>
+                <input class="he-input" id="he-set-prefillText" />
               </div>
-              <textarea class="he-textarea" id="he-set-jbPrompt" style="min-height:58px;"></textarea>
-              <input class="he-input" id="he-set-prefillText" />
-            </div>
 
             <div class="he-card">
               <div class="he-card-head">
@@ -4414,8 +4482,10 @@ function renderSingleTabLazy(tabName, forceRefresh) {
     setChk('he-set-stream', globalSettings.streamMode !== false);
     setVal('he-set-timeout', globalSettings.timeoutSec || 600);
     setVal('he-set-maxTokens', globalSettings.maxTokens ?? 16384);
-    setChk('he-set-enableJb', globalSettings.enableJailbreak !== false);
-    setVal('he-set-jbPrompt', globalSettings.jailbreakPrompt);
+      setChk('he-set-enableJb', globalSettings.enableJailbreak !== false);
+      setVal('he-set-jbPrompt', globalSettings.jailbreakPrompt);
+      setChk('he-set-enablePostJb', !!globalSettings.enablePostJailbreak);
+      setVal('he-set-postJbPrompt', globalSettings.postJailbreakPrompt || '');
     setChk('he-set-enablePrefill', !!globalSettings.enablePrefill);
     setVal('he-set-prefillText', globalSettings.prefillText);
     setChk('he-set-enableExtraRef', !!globalSettings.enableExtraRef);
@@ -4721,8 +4791,10 @@ function collectFormToData() {
     globalSettings.timeoutSec = Math.max(30, parseInt(val('he-set-timeout'), 10) || 600);
     const mt = parseInt(val('he-set-maxTokens'), 10);
     globalSettings.maxTokens = isNaN(mt) ? 16384 : mt;
-    globalSettings.enableJailbreak = chk('he-set-enableJb');
-    globalSettings.jailbreakPrompt = val('he-set-jbPrompt') || DEFAULT_JAILBREAK_SYSTEM;
+      globalSettings.enableJailbreak = chk('he-set-enableJb');
+      globalSettings.jailbreakPrompt = val('he-set-jbPrompt') || DEFAULT_JAILBREAK_SYSTEM;
+      globalSettings.enablePostJailbreak = chk('he-set-enablePostJb');
+      globalSettings.postJailbreakPrompt = val('he-set-postJbPrompt');
     globalSettings.enablePrefill = chk('he-set-enablePrefill');
     globalSettings.prefillText = val('he-set-prefillText') || DEFAULT_ASSISTANT_PREFILL;
     globalSettings.enableExtraRef = chk('he-set-enableExtraRef');
@@ -5195,6 +5267,18 @@ ${curZeroText}`;
       else if (act === 'open-mind-timeline') { collectFormToData(); openMindTimelineModal(d); }
       else if (act === 'open-side-story') { collectFormToData(); openSideStoryModal(d); }
       else if (act === 'import-st-jb') openImportStPresetModal('jailbreak');
+      else if (act === 'import-st-postjb') openImportStPresetModal('postjb');
+      else if (act === 'reset-default-jb') {
+        openConfirmDialog('恢复默认破限词', '确定将头部破限与预填充恢复为插件出厂默认内容，并清空尾部后置破限吗？', '确认恢复默认', () => {
+          globalSettings.enableJailbreak = true;
+          globalSettings.jailbreakPrompt = DEFAULT_JAILBREAK_SYSTEM;
+          globalSettings.enablePostJailbreak = false;
+          globalSettings.postJailbreakPrompt = '';
+          globalSettings.prefillText = DEFAULT_ASSISTANT_PREFILL;
+          saveGlobalSettings(); renderedTabsSet.delete('settings'); renderPanelFromData();
+          showToast('已恢复出厂默认破限词！', 'ok');
+        });
+      }
       else if (act === 'import-st-ref') openImportStPresetModal('extraref');
       else if (act === 'import-wb-ref') { collectFormToData(); openImportWorldBookEntriesModal(); }
       else if (act === 'open-backup-mgr') { collectFormToData(); openBackupModal(d); }
