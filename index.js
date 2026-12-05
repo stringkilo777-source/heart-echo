@@ -265,7 +265,7 @@ You are an objective literary archivist analyzing a private adult fictional role
     return {
       version: PLUGIN_VERSION, updatedAt: Date.now(), lastSummarizedFloor: -1, lastSideStoryFloor: -1, injectMode: 'silent',
       sendModules: { acts: true, mind: true, userNote: true, secret: true, snapshot: true },
-      sumIncludeOldActs: true, sumMutePrevActs: false, autoCreateCharCards: false,
+      sumIncludeOldActs: true, sumMutePrevActs: false, sumAttachPersonaBio: true, autoCreateCharCards: false,
       actionLock: 'normal', initiativeGear: 1, secretGear: 2, activeCharIdx: 0,
       profiles: [createSingleProfile(defaultCharName || '主控角色')],
       locks: { userNote: true, hardFacts: false },
@@ -601,6 +601,7 @@ function normalizeDataShape(d, defaultName, chatIdHint) {
   if (typeof d.lastSideStoryFloor !== 'number') d.lastSideStoryFloor = -1;
   d.sendModules = Object.assign(base.sendModules, d.sendModules || {});
   if (typeof d.sumIncludeOldActs !== 'boolean') d.sumIncludeOldActs = true;
+  if (typeof d.sumAttachPersonaBio !== 'boolean') d.sumAttachPersonaBio = true; )
   if (typeof d.sumMutePrevActs !== 'boolean') d.sumMutePrevActs = false;
   if (typeof d.autoCreateCharCards !== 'boolean') d.autoCreateCharCards = false;
   if (typeof d.ssAttachCardDesc !== 'boolean') d.ssAttachCardDesc = true;
@@ -3864,11 +3865,15 @@ function mountFullPanelDOM() {
               </div>
               <div><div class="he-label"><span>本次总结额外润色叮嘱</span></div><input class="he-input" id="he-sum-note" /></div>
 
-              <div class="he-mod-checks">
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-sum-inc-old-acts" /> 提炼时带入既有旧客观分幕作参考</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-sum-mute-prev-acts" /> 新幕存盘后将旧分幕自动转为「仅留底」</label>
-                <label class="he-mod-chk-label"><input type="checkbox" id="he-auto-create-char" /> 允许AI自动为新角色建心智子卡（默认关闭防路人乱入）</label>
-              </div>
+                <div class="he-mod-checks">
+                  <label class="he-mod-chk-label" title="专治破镜重圆/青梅竹马：总结时自动读取角色卡原设定、酒馆主控面具及本卡已挑的世界书补充设定，锁死过往旧情底色！">
+                    <input type="checkbox" id="he-sum-persona-bio" /> 带入原卡人设与主控面具前史底色（防丢竹马/前任旧印象）
+                  </label>
+                  <button type="button" class="he-btn" data-act="pick-chat-wb-bio">${ICONS.book} <span>挑本卡世界书前史/User人设</span></button>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-sum-inc-old-acts" /> 带入既有旧客观分幕参考</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-sum-mute-prev-acts" /> 新幕存盘后旧幕自动转「仅留底」</label>
+                  <label class="he-mod-chk-label"><input type="checkbox" id="he-auto-create-char" /> 允许自动为新角色建心智卡</label>
+                </div>
 
               <details class="he-fold">
                 <summary><span>${ICONS.download} 旧档迁移：解析聊天内已有的「历史总结楼」入库</span></summary>
@@ -4442,9 +4447,10 @@ function renderSingleTabLazy(tabName, forceRefresh) {
       }
     }
     setChk('he-sum-inc-old-acts', d.sumIncludeOldActs !== false);
+    setChk('he-sum-persona-bio', d.sumAttachPersonaBio !== false);
     setChk('he-sum-mute-prev-acts', !!d.sumMutePrevActs);
     setChk('he-auto-create-char', !!d.autoCreateCharCards);
-
+    
     const absorbInp = document.getElementById('he-absorb-floor-idx');
     if (validChat && absorbInp && !absorbInp.value) {
       const chatArr = ctx.chat || [];
@@ -4771,6 +4777,7 @@ function collectFormToData() {
   if (renderedTabsSet.has('npcs')) {
     d.npcs = val('he-f-npcs');
     d.sumIncludeOldActs = chk('he-sum-inc-old-acts');
+    d.sumAttachPersonaBio = chk('he-sum-persona-bio');
     d.sumMutePrevActs = chk('he-sum-mute-prev-acts');
     d.autoCreateCharCards = chk('he-auto-create-char');
     d.sendModules = { acts: chk('he-mod-acts'), mind: chk('he-mod-mind'), userNote: chk('he-mod-userNote'), secret: chk('he-mod-secret'), snapshot: chk('he-mod-snapshot') };
@@ -5196,7 +5203,7 @@ ${curZeroText}`;
     root.addEventListener('focusout', () => { if (bodyEl) bodyEl.style.paddingBottom = ''; });
 
     document.getElementById('he-f-injectMode')?.addEventListener('change', async () => { collectFormToData(); await saveWorkingData(); refreshHeaderBadgesOnly(); });
-    ['he-mod-acts', 'he-mod-mind', 'he-mod-userNote', 'he-mod-secret', 'he-mod-snapshot', 'he-sum-inc-old-acts', 'he-sum-mute-prev-acts', 'he-auto-create-char'].forEach(chkId => {
+    ['he-mod-acts', 'he-mod-mind', 'he-mod-userNote', 'he-mod-secret', 'he-mod-snapshot', 'he-sum-inc-old-acts', 'he-sum-mute-prev-acts', 'he-auto-create-char', 'he-sum-persona-bio'].forEach(chkId => {
       document.getElementById(chkId)?.addEventListener('change', async () => { collectFormToData(); await saveWorkingData(); refreshHeaderBadgesOnly(); });
     });
 
@@ -5266,6 +5273,7 @@ ${curZeroText}`;
       else if (act === 'open-payload-preview') { collectFormToData(); openPayloadPreviewModal(d); }
       else if (act === 'open-mind-timeline') { collectFormToData(); openMindTimelineModal(d); }
       else if (act === 'open-side-story') { collectFormToData(); openSideStoryModal(d); }
+      else if (act === 'pick-chat-wb-bio') { collectFormToData(); openSideStoryWbPickerModal(d); }
       else if (act === 'import-st-jb') openImportStPresetModal('jailbreak');
       else if (act === 'import-st-postjb') openImportStPresetModal('postjb');
       else if (act === 'reset-default-jb') {
@@ -5588,8 +5596,21 @@ ${curZeroText}`;
     const promptBody = activePrm.builtin ? activePrm.content : (globalSettings.customPrompt || activePrm.content);
     const sysPrompt = promptBody + '\n\n' + getSpanRuleText(slice.count, noteVal, presentNames);
     const refBlock = buildSummaryReferenceBlock(d, includeOldActs);
-    const userPayload = `【既有记忆参考（请务必完整继承其中的过往认知与情感根基，切勿清空洗白！）】\n${refBlock}\n\n【待总结内容（第${slice.actualStart}~${slice.actualEnd}楼）】\n${slice.text}`;
-
+    let backstoryBlock = '';
+    if (d.sumAttachPersonaBio !== false) {
+      const bioParts = [];
+      const charBio = getActiveCharacterBaseBio();
+      const userBio = getActiveUserPersonaBio();
+      if (charBio) bioParts.push(`• 角色卡原始背景与前史设定：\n${charBio}`);
+      if (userBio) bioParts.push(`• 主控(User)面具设定：\n${userBio}`);
+      if (Array.isArray(d.ssPickedWbEntries) && d.ssPickedWbEntries.length) {
+        bioParts.push(`• 本卡世界书前史与User补充人设：\n` + d.ssPickedWbEntries.map(e => `[${e.name}]：${e.content}`).join('\n'));
+      }
+      if (bioParts.length) {
+        backstoryBlock = `【原始人设与前史关系底色（仅用于辅助理解双方过往关系基础如青梅竹马/破镜重圆、保留角色对User的早期旧印象与底色，切勿将背景设定误写进 newAct 本幕新发生事件中！）】\n${bioParts.join('\n\n')}\n\n`;
+      }
+    }
+    const userPayload = `${backstoryBlock}【既有记忆参考（请务必完整继承其中的过往认知与情感根基，切勿清空洗白！）】\n${refBlock}\n\n【待总结内容（第${slice.actualStart}~${slice.actualEnd}楼）】\n${slice.text}`;
     const taskLabel = isSilentAuto ? `自动提炼第 ${slice.actualStart}~${slice.actualEnd} 楼` : `提炼第 ${slice.actualStart}~${slice.actualEnd} 楼总结`;
     const llmRes = await callCleanLLM(sysPrompt, userPayload, recvLen => {
       updateFabBusyBadge(true, `${recvLen}字`);
