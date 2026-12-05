@@ -632,3 +632,72 @@
 .he-submodal-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
 .he-shelf-card-click { cursor: pointer; }
 .he-shelf-card-click:hover { background: var(--he-card-hover) !important; }
+
+/* ===== v1.6.6 补丁：防酒馆美化污染 + 底栏预览独占一行不挤「世界书」按钮 ===== */
+#he-root *,
+#he-root *::before,
+#he-root *::after {
+  box-sizing: border-box !important;
+  border-image: none !important;
+  -webkit-border-image: none !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+#he-root .he-footer,
+#he-root .he-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+}
+
+#he-root #he-footer-preview-btns {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  justify-content: flex-end !important;
+  padding-bottom: 6px !important;
+  margin-bottom: 2px !important;
+  border-bottom: 1px dashed var(--he-border) !important;
+}
+
+#he-root button.he-btn {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  width: auto !important;
+  min-width: fit-content !important;
+  background-image: none !important;
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  letter-spacing: normal !important;
+  text-indent: 0 !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+}
+
+#he-root .he-footer button.he-btn {
+  min-width: max-content !important;
+}
+
+#he-root button.he-btn svg {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+  margin: 0 !important;
+  position: static !important;
+  transform: none !important;
+}
+
+#he-root button.he-btn span {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: static !important;
+  transform: none !important;
+}
