@@ -650,3 +650,26 @@
   position: static !important;
   transform: none !important;
 }
+/* ===== v1.6.6 精准防缩框补丁（兼容全屏/窗口双模式，不触碰隐藏开关） ===== */
+#he-root .he-footer button.he-btn {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  min-width: max-content !important;
+}
+
+#he-root .he-footer button.he-btn svg {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+}
+
+/* 稍微收紧底栏按钮左右内边距 2px，让全屏模式下 4 个按钮舒舒服服并排不打架 */
+#he-root .he-footer > .he-row:last-child {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+#he-root .he-footer > .he-row:last-child button.he-btn {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
