@@ -35,8 +35,8 @@
     #he-root button.he-btn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:30px !important; min-height:30px !important; padding:0 11px !important; margin:0 !important; border-radius:6px !important; border:1px solid var(--he-border) !important; background:var(--he-input-bg) !important; background-image:none !important; box-shadow:none !important; text-shadow:none !important; transform:none !important; white-space:nowrap !important; line-height:1 !important; overflow:visible !important; position:relative !important; inset:auto !important; }
     #he-root button.he-btn::before, #he-root button.he-btn::after { display:none !important; content:none !important; background:none !important; border:none !important; box-shadow:none !important; }
     #he-root button.he-btn-primary { background:var(--he-accent) !important; background-image:none !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; border-color:var(--he-accent) !important; font-weight:600 !important; }
-    #he-root button.he-btn svg, #he-root button.he-btn span { flex:0 0 auto !important; flex-shrink:0 !important; position:static !important; transform:none !important; margin:0 !important; padding:0 !important; background:transparent !important; border:none !important; box-shadow:none !important; white-space:nowrap !important; }
-    #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"] { display:none !important; }
+    #he-root button.he-btn svg, #he-root button.he-btn span, #he-root .he-fbtn svg, #he-root .he-fbtn span { flex:0 0 auto !important; flex-shrink:0 !important; position:static !important; transform:none !important; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; border-bottom:0 !important; box-shadow:none !important; text-decoration:none !important; white-space:nowrap !important; width:auto !important; height:auto !important; line-height:1 !important; }
+    #he-root .he-badge { display:inline-flex !important; align-items:center !important; height:22px !important; padding:0 8px !important; margin:0 !important; border-radius:4px !important; border:1px solid var(--he-border) !important; background:var(--he-input-bg) !important; background-image:none !important; box-shadow:none !important; text-decoration:none !important; line-height:1 !important; white-space:nowrap !important; width:auto !important; flex:0 0 auto !important; }    #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"] { display:none !important; }
     #he-root .he-fbtn { background:var(--he-input-bg) !important; background-image:none !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; border:1px solid var(--he-border) !important; box-shadow:none !important; }
     #he-root .he-fbtn.he-fbtn-pri { background:var(--he-accent) !important; background-image:none !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; border-color:var(--he-accent) !important; font-weight:600 !important; }
     #he-root .he-fbtn.he-btn-saved { background:var(--he-panel) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; border-color:var(--he-accent) !important; font-weight:600 !important; }
@@ -3691,24 +3691,24 @@ function closeSubModal() {
             <div class="he-header-top">
               <div class="he-title-wrap">
                 ${ICONS.echo}
-                <span>心语回响 v${PLUGIN_VERSION}</span>
-                <span class="he-badge" id="he-char-badge">未选聊天</span>
-                <span class="he-badge" id="he-mounted-badge" style="color:var(--he-accent) !important;">全后台隐形喂AI</span>
+                <span style="border:0 !important; background:none !important; padding:0 !important;">心语回响 v${PLUGIN_VERSION}</span>
+                <div class="he-badge" id="he-char-badge" style="display:inline-flex !important; align-items:center !important; height:22px !important; padding:0 8px !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-input-bg) !important; width:auto !important;">未选聊天</div>
+                <div class="he-badge" id="he-mounted-badge" style="display:inline-flex !important; align-items:center !important; height:22px !important; padding:0 8px !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-input-bg) !important; color:var(--he-accent) !important; width:auto !important;">全后台隐形喂AI</div>
               </div>
               <div class="he-win-btns">
-                <button type="button" class="he-btn" data-act="toggle-fullscreen" id="he-fs-btn" title="全屏展开 / 还原">${ICONS.max}</button>
-                <button type="button" class="he-btn" data-act="close-panel" title="关闭面板">${ICONS.close}</button>
+                <div role="button" tabindex="0" class="he-fbtn" data-act="toggle-fullscreen" id="he-fs-btn" title="全屏展开 / 还原" style="display:inline-flex !important; align-items:center !important; justify-content:center !important; width:30px !important; min-width:30px !important; height:30px !important; padding:0 !important; border-radius:6px !important; cursor:pointer !important;">${ICONS.max}</div>
+                <div role="button" tabindex="0" class="he-fbtn" data-act="close-panel" title="关闭面板" style="display:inline-flex !important; align-items:center !important; justify-content:center !important; width:30px !important; min-width:30px !important; height:30px !important; padding:0 !important; border-radius:6px !important; cursor:pointer !important;">${ICONS.close}</div>
               </div>
             </div>
-            <div class="he-header-bar">
-              <div class="he-header-bar-group">
-                <button type="button" class="he-btn" data-act="open-theme-picker" id="he-theme-btn">${ICONS.palette} <span id="he-theme-btn-text">主题: 跟随酒馆</span></button>
-                <button type="button" class="he-btn" data-act="open-shelf">${ICONS.shelf} <span>角色书架</span></button>
-                <button type="button" class="he-btn he-btn-primary" data-act="open-side-story">${ICONS.drama} <span>心动番外馆</span></button>
+            <div class="he-header-bar" style="display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:space-between !important; gap:6px !important;">
+              <div class="he-header-bar-group" style="display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px !important;">
+                <div role="button" tabindex="0" class="he-fbtn" data-act="open-theme-picker" id="he-theme-btn" style="display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; width:auto !important; min-width:max-content !important; height:30px !important; padding:0 11px !important; border-radius:6px !important; font-size:12px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important;">${ICONS.palette}<span id="he-theme-btn-text" style="border:0 !important; background:none !important; padding:0 !important; white-space:nowrap !important; pointer-events:none !important;">主题: 跟随酒馆</span></div>
+                ${footerDivBtnHtml('open-shelf', ICONS.shelf, '角色书架', false)}
+                ${footerDivBtnHtml('open-side-story', ICONS.drama, '心动番外馆', true)}
               </div>
-              <div class="he-header-bar-group">
-                <button type="button" class="he-btn" data-act="open-history">${ICONS.undo} <span>历史时光机</span></button>
-                <button type="button" class="he-btn" data-act="open-diag">${ICONS.alert} <span>诊断记录</span></button>
+              <div class="he-header-bar-group" style="display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:6px !important;">
+                ${footerDivBtnHtml('open-history', ICONS.undo, '历史时光机', false)}
+                ${footerDivBtnHtml('open-diag', ICONS.alert, '诊断记录', false)}
               </div>
             </div>
           </div>
