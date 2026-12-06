@@ -5290,11 +5290,11 @@ ${curZeroText}`;
       }
     });
 
-    document.getElementById('he-tv-close')?.addEventListener('click', e => { e.stopPropagation(); closeTheaterViewerModal(); });
-    document.getElementById('he-theater-viewer')?.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'he-theater-viewer') closeTheaterViewerModal(); });
-    document.getElementById('he-submodal-close')?.addEventListener('click', e => { e.stopPropagation(); closeSubModal(); });
-    document.getElementById('he-submodal')?.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'he-submodal') closeSubModal(); });
-    document.getElementById('he-backdrop')?.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'he-backdrop') closePanel(); });
+document.getElementById('he-tv-close')?.addEventListener('click', closeTheaterViewerModal);
+document.getElementById('he-theater-viewer')?.addEventListener('click', e => { if (e.target.id === 'he-theater-viewer') closeTheaterViewerModal(); });
+document.getElementById('he-submodal-close')?.addEventListener('click', closeSubModal);
+document.getElementById('he-submodal')?.addEventListener('click', e => { if (e.target.id === 'he-submodal') closeSubModal(); });
+document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
 
     // ★ Esc 键捕获拦截：仅在本插件弹窗开启时拦截关闭，绝不泄漏给酒馆打断正文生成！
     document.addEventListener('keydown', e => {
