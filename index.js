@@ -923,7 +923,7 @@ const INITIATIVE_INSTRUCTIONS = {
   1: '【关系推进档位：1档·顺其自然】按当前人设与情感张力自然互动，不强行加速关系定性。',
   2: '【关系推进档位：2档·暗宠与主动关怀】角色走出被动对话，主动发起实质生活照顾、筹备贴心礼物、主动邀约或提起共同旧事。',
   3: '【关系推进档位：3档·醋意与名分焦灼】禁止角色摆出“默认User迟早属于自己”的松弛感，对尚无正式名分产生患得患失与占有欲，渴求确认唯一关系。',
-  4: '【关系推进档位：4档·主动破局正名】严禁再维持模糊暧昧或卡瓶颈！角色必须在本阶段主动筹划并执行正式告白、正名仪式或彻底交付底牌，将关系实质推入下一阶段！'
+  4: '【关系推进档位：4档·主动破局正名（最高优先级覆写）】严禁再维持模糊暧昧或以“心结未解”拖延卡瓶颈！即使身处亲密交融中也必须通过珍重誓言、缔结契约或交付底牌完成实质正名；若当前预设含好感度数值且卡在97~99封顶态，本阶段必须直接突破瓶颈限制升至100满值！'
 };
 
 const SECRET_GEAR_INSTRUCTIONS = {
@@ -5845,7 +5845,7 @@ document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.t
           const macroBlock = needMacro ? buildMacroArchiveBlock(d, true) : '';
 
           if (dynBlock && dynBlock.length > 20) {
-            const d2Idx = Math.max(1, chatMsgs.length - 2);
+            const d2Idx = Math.max(1, chatMsgs.length - 1);
             chatMsgs.splice(d2Idx, 0, { role: 'system', content: dynBlock });
           }
           if (macroBlock && macroBlock.length > 20) {
