@@ -2,12 +2,12 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、清瘦防伪粗排版锁、精准云端字库与防歪框铁甲 (HeartEcho v1.8.1)
+// 一、常量、清瘦防伪粗排版锁、精准云端字库与防歪框铁甲 (HeartEcho v1.8.2)
 // =========================================================================
 
 const PLUGIN_ID = 'heart-echo';
 const PLUGIN_NAME = '心语回响';
-const PLUGIN_VERSION = '1.8.1';
+const PLUGIN_VERSION = '1.8.2';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -48,7 +48,7 @@ const CORE_FAILSAFE_CSS = `
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== 阅读器顶栏与直观横向胶囊 + A字纸墨抽屉 ===== */
+/* ===== 阅读器顶栏与防回弹横向胶囊 + A字纸墨抽屉 ===== */
 #he-theater-viewer .he-theater-viewer-box { width:98vw !important; max-width:860px !important; height:95vh !important; height:94dvh !important; }
 #he-theater-viewer .he-sub-header { padding:7px 11px !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-theater-viewer .he-sub-title { font-size:13px !important; min-width:0 !important; flex:1 1 auto !important; }
@@ -57,15 +57,15 @@ const CORE_FAILSAFE_CSS = `
 #he-tv-skin-drawer.he-open { display:flex !important; }
 #he-root .he-drawer-row { display:flex; align-items:center; gap:7px; width:100%; }
 #he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:34px !important; font-weight:600 !important; }
-#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:2px 1px; }
+#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:2px 2px; scroll-behavior:auto !important; }
 #he-root .he-chip-scroll::-webkit-scrollbar { display:none; }
 #he-root button.he-pill-chip { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; padding:5px 11px !important; height:27px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; box-shadow:none !important; }
 #he-root button.he-pill-chip.is-on { border:1.5px solid var(--he-accent) !important; background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
-#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:36px !important; min-width:36px !important; height:31px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:600 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.32) !important; box-shadow:0 1px 4px rgba(0,0,0,0.18) !important; padding:0 !important; }
+#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:38px !important; min-width:38px !important; height:32px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:700 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.35) !important; box-shadow:0 1px 4px rgba(0,0,0,0.22) !important; padding:0 !important; }
 #he-root button.he-swatch-a.is-on { outline:2px solid var(--he-accent) !important; outline-offset:1px !important; transform:translateY(-1px) !important; }
-#he-root button.he-swatch-a i { display:block !important; width:13px !important; height:2px !important; border-radius:2px !important; margin-top:2px !important; }
+#he-root button.he-swatch-a i { display:block !important; width:15px !important; height:2.5px !important; border-radius:2px !important; margin-top:2px !important; }
 
-/* ===== ★ v1.8.1 清瘦纸墨引擎：阻断安卓伪粗体发糊 + 穿透全局美化字体插件 ===== */
+/* ===== ★ v1.8.2 清瘦高透纸墨引擎：阻断伪粗体 + 高透副色防发灰 ===== */
 #he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap {
   width: 100%;
   max-width: 636px;
@@ -185,13 +185,13 @@ const CORE_FAILSAFE_CSS = `
 }
 #he-root .he-hero-fade, .he-theater-sandbox .he-hero-fade {
   width: 100% !important;
-  height: 156px !important;
+  height: 172px !important;
   object-fit: cover !important;
-  object-position: center 22% !important;
+  object-position: center 20% !important;
   display: block !important;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.94) 44%, rgba(0,0,0,0) 100%) !important;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.94) 44%, rgba(0,0,0,0) 100%) !important;
-  margin-bottom: -24px !important;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 42%, rgba(0,0,0,0) 100%) !important;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.96) 42%, rgba(0,0,0,0) 100%) !important;
+  margin-bottom: -26px !important;
   pointer-events: none !important;
 }
 `;
@@ -204,26 +204,6 @@ function injectFailsafeCoreStyles() {
   (document.head || document.documentElement).appendChild(st);
 }
 
-// ★ 色彩明度与 55% 混合算法（复刻顶级阅读器 3 色克制法则，100% 杜绝看不清字）
-function heHexToRgb(hex) {
-  let h = String(hex || '').trim().replace('#', '');
-  if (h.length === 3) h = h.split('').map(c => c + c).join('');
-  if (h.length !== 6) return { r: 34, g: 34, b: 34 };
-  const n = parseInt(h, 16);
-  if (isNaN(n)) return { r: 34, g: 34, b: 34 };
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-
-function heMixColorHex(fgHex, bgHex, ratioToBg) {
-  const a = heHexToRgb(fgHex);
-  const b = heHexToRgb(bgHex);
-  const r = Math.round(a.r + (b.r - a.r) * ratioToBg);
-  const g = Math.round(a.g + (b.g - a.g) * ratioToBg);
-  const bl = Math.round(a.b + (b.b - a.b) * ratioToBg);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
-
-// ★ 严格对齐《毛球点心铺》JSON 官方 fontFamily，全程单引号零 HTML 截断！
 const BUILTIN_SS_FONTS = [
   {
     id: 'chuxia', short: '初夏明朝', name: '字体 · 初夏明朝体 (清冷纤细文学宋·首选)',
@@ -266,7 +246,7 @@ const BUILTIN_SS_FONTS = [
     stack: "'Huiwen-mincho', serif", titleWeight: 400
   },
   {
-    id: 'sans', short: '清雅黑体', name: '字体 · 更纱现代细黑 (冷冽极简无衬线)',
+    id: 'sans', short: '清雅黑体', name: '字体 · 更纱现代细黑 (冷冽现代无衬线)',
     url: 'https://fontsapi.zeoseven.com/161/main/result.css',
     stack: "'Sarasa Gothic SC', 'PingFang SC', sans-serif", titleWeight: 600
   },
@@ -361,31 +341,30 @@ function isValidActiveChat() {
   return (hasChar || !!ctx.groupId) && !!ctx.chatId && Array.isArray(ctx.chat);
 }
 
+// ★ 四重路径稳抓角色卡真实头像地址（兼容 TauriTavern 缩略图路由与各类美化主题）
 function getActiveCharacterAvatarUrl(targetCharName) {
   try {
-    if (globalSettings?.ssCustomBanner) return globalSettings.ssCustomBanner;
     const ctx = getCtx();
-    const chars = Array.isArray(ctx.characters) ? ctx.characters : [];
-    const cleanTarget = String(targetCharName || '').trim();
-    const isGenericName = !cleanTarget || cleanTarget === '主控角色' || cleanTarget === '角色' || cleanTarget === '未知角色';
-
-    if (isValidActiveChat()) {
-      const domImgs = document.querySelectorAll('#chat .mes[is_user="false"] .avatar img, #chat .mes:not([is_user="true"]) .mesAvatarWrapper img');
-      for (let i = domImgs.length - 1; i >= 0; i--) {
-        const fullSrc = domImgs[i]?.src || domImgs[i]?.getAttribute('src') || '';
-        if (fullSrc && !fullSrc.includes('img/ai4.png') && !fullSrc.includes('user-default')) return fullSrc;
+    const chars = Array.isArray(ctx.characters) ? ctx.characters : (Array.isArray(window.characters) ? window.characters : []);
+    let ch = null;
+    if (targetCharName) {
+      ch = chars.find(c => c && (c.name === targetCharName || String(c.name || '').includes(targetCharName)));
+    }
+    if (!ch && ctx.characterId !== undefined && ctx.characterId !== null && ctx.characterId !== '') {
+      ch = chars[ctx.characterId];
+    }
+    if (ch?.avatar && !String(ch.avatar).includes('ai4.png')) {
+      const thumbFn = ctx.getThumbnailUrl || window.getThumbnailUrl;
+      if (typeof thumbFn === 'function') {
+        const u = thumbFn('avatar', ch.avatar);
+        if (u) return u;
       }
+      return '/characters/' + encodeURIComponent(ch.avatar);
     }
-
-    let ch = (ctx.characterId !== undefined && ctx.characterId !== null) ? chars[ctx.characterId] : null;
-    if (!isGenericName && (!ch || ch.name !== cleanTarget)) {
-      const matched = chars.find(c => c && c.name && (c.name === cleanTarget || c.name.includes(cleanTarget) || cleanTarget.includes(c.name)));
-      if (matched) ch = matched;
-    }
-    if (ch?.avatar) {
-      if (typeof ctx.getThumbnailUrl === 'function') return ctx.getThumbnailUrl('avatar', ch.avatar);
-      if (typeof window.getThumbnailUrl === 'function') return window.getThumbnailUrl('avatar', ch.avatar);
-      return '/thumbnail?type=avatar&file=' + encodeURIComponent(ch.avatar);
+    const domImgs = document.querySelectorAll('#chat .mes[is_user="false"] .avatar img, #avatar_load_preview');
+    for (let i = domImgs.length - 1; i >= 0; i--) {
+      const src = domImgs[i]?.currentSrc || domImgs[i]?.src || domImgs[i]?.getAttribute('src') || '';
+      if (src && !src.includes('ai4.png') && !src.endsWith('/undefined')) return src;
     }
   } catch (_) {}
   return '';
@@ -473,11 +452,11 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
-// === [v1.8.1 第 1 段到此完整结束！请紧接下方粘贴第 2 段] ===
- // === [v1.8.1 第 2 段起点：紧接第 1 段末尾粘贴] ===
+// === [v1.8.2 第 1 段到此完整结束！请紧接下方粘贴第 2 段] ===
+ // === [v1.8.2 第 2 段起点：紧接第 1 段末尾粘贴] ===
 
 // =========================================================================
-// 二、双层原话分流提示词 & 出版级哑光纸墨配置矩阵
+// 二、双层原话分流提示词 & 8 大高定版式 + 12 色无灰纸墨矩阵
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -489,7 +468,7 @@ const BASE_JSON_SCHEMA = `
 【过往认知增量继承铁律（严禁丢弃旧楼与前史根基！）】：
 - 输出 characterMinds、secretLedger 与 npcs 时，**必须完整继承【原始前史底色】与【既有记忆参考】中的长期过往关系、个人事业主线、核心羁绊与早期印象**，并在其基础上叠加融合本段新发生的变化！绝不允许把原有的过往认知、核心锚点或秘密清空洗白！
 【原话与心理后劲「双层分流」+ 休眠触发词铁律】：
-- **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：记录本段剧情因果（含主控、同伴、配角等全部涉事人物动态）时，**必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词**；并在 newAct.keywords 提取 **3~5 个本幕专属回忆触发词**（极简2~4字名词，如具体地名/信物/事件词，供日后高楼休眠时精准唤醒）！
+- **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：记录本段剧情因果（含主控、同伴、配角等全部涉事人物动态）时，**必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词**；并在 newAct.keywords 提取 **3~5 个本幕专属回忆触发词**（精炼2~4字名词，如具体地名/信物/事件词，供日后高楼休眠时精准唤醒）！
 - **第二层 · 心智锚点（characterMinds.anchors）负责「存执念后劲 + ★免死金牌制」**：容量上限为 **8 条**！严禁与 newAct 重复整段照抄长对话，统一提炼为 \`★[锚点意象代号]（至多附≤12字灵魂短词）→ 此事如何改变了TA对User的心理防线与行为底线\`。**凡属定情/生死/破防级核心誓言必须冠以「★」前缀，既有参考中一切带「★」的旧锚点享有免死金牌，永久原样保留严禁删减替换！**
 【角色独立事业与个人主线演进（characterMinds.careerLine）】：
 - 必须结合前史与本段剧情，同步记录并推进该角色**独立于感情线之外的自身处境、权谋公务、日常要务或副本主线目标进展**（保持角色原有气场与自身生活重心，拒绝变成无所事事的陪聊挂件）！
@@ -517,7 +496,7 @@ const BASE_JSON_SCHEMA = `
   "flashbacksUpdate": [
     {
       "charName": "角色准确名字",
-      "keywords": "2~3个极简具体触发词，逗号分隔",
+      "keywords": "2~3个精炼具体触发词，逗号分隔",
       "content": "触发时的下意识身体/眼神条件反射"
     }
   ],
@@ -565,16 +544,15 @@ const BUILTIN_PROMPTS = [
   }
 ];
 
-// ★ 6 款高定出版级版式 + 自由工坊（砍掉一切土味粗框、假窗户、瓷砖网格与撞脸胶片孔）
+// ★ 8 款原创版式 + 自由工坊（新增电子蝴蝶与哥特玫瑰）
 const SS_LAYOUTS = [
-  { id: 'literary_page', short: '文库书页', name: '版式 · 文库书页 (出版级极简双横线/纯粹耐看)' },
+  { id: 'literary_page', short: '文库书页', name: '版式 · 文库书页 (出版级双横线书眉/纯粹耐看)' },
   { id: 'jiangnan', short: '江南素笺', name: '版式 · 江南素笺 (古风错落竖引/朱砂单字印)' },
-  { id: 'zero_butterfly', short: '零号幻蝶', name: '版式 · 零号幻蝶 (000赛博终端/电子双翼矢量标)' },
-  { id: 'gothic_thorn', short: '哥特荆棘', name: '版式 · 哥特荆棘 (古典十字银铭/双细线尖拱框)' },
-  { id: 'ticket_collage', short: '存根拼贴', name: '版式 · 存根拼贴 (三栏档案格/撕线半圆票据孔)' },
-  { id: 'modern_note', short: '现代侧记', name: '版式 · 现代侧记 (散文手记风/极细侧线呼吸感)' },
+  { id: 'cyber_butterfly', short: '电子蝴蝶', name: '版式 · 电子蝴蝶 (零号异常信号/赛博双翼荧光)' },
+  { id: 'gothic_cross', short: '哥特玫瑰', name: '版式 · 哥特玫瑰 (暗黑银十字星芒/尖拱双细线)' },
+  { id: 'modern_note', short: '现代侧记', name: '版式 · 现代侧记 (散文呼吸留白/纤细强调边线)' },
   { id: 'harbor', short: '暮港声轨', name: '版式 · 暮港声轨 (电影慢镜头/细斜纹时间轨)' },
-  { id: 'noir_gold', short: '暗夜流光', name: '版式 · 暗夜流光 (冷冽细微准星/静音律动谱)' },
+  { id: 'noir_gold', short: '暗夜流光', name: '版式 · 暗夜流光 (冷冽四角微标/静音律动谱)' },
   { id: 'grimoire', short: '古典秘卷', name: '版式 · 古典秘卷 (西幻双细线花角/首字下沉)' },
   { id: 'custom_tpl', short: '自由工坊', name: '版式 · 自由工坊 (自定义HTML模板/酒馆正则)' }
 ];
@@ -585,44 +563,93 @@ const LEGACY_LAYOUT_MAP = {
   swallow: 'jiangnan',
   inkseal: 'jiangnan',
   darkroom: 'harbor',
-  dossier: 'zero_butterfly',
-  collage: 'ticket_collage',
+  dossier: 'cyber_butterfly',
+  collage: 'modern_note',
   cassette: 'modern_note',
-  manga: 'ticket_collage',
+  manga: 'modern_note',
   pixelwin: 'literary_page'
 };
 
-// ★ 重调 12 色高辨识度纸墨色卡（每款自带独立清透副色 sub 与细线色，彻底消灭水泥灰与撞色！）
+// ★ 12 色高辨识度无灰纸墨矩阵（每格色相拉开差距，手调高透同色系副色，彻底消灭水泥灰与死黑红）
 const SS_PALETTES = [
-  { id: 'caramel_kraft', short: '杏仁牛皮', name: '纸墨 01 · 杏仁牛皮 (复古暖驼手账/#EDDCC4)', bg: '#cbb394', paper: '#eddcc4', text: '#362214', sub: '#7d5a42', border: 'rgba(115,74,46,0.26)', accent: '#b34722', mark: 'rgba(179,71,34,0.16)', dark: false },
-  { id: 'warm_book', short: '旧书米', name: '纸墨 02 · 米白旧书 (温润实体书页/#F3EFE6)', bg: '#e2ddd2', paper: '#f3efe6', text: '#262422', sub: '#787169', border: 'rgba(110,100,90,0.22)', accent: '#984b3e', mark: 'rgba(152,75,62,0.15)', dark: false },
-  { id: 'pure_porcelain', short: '冷瓷白', name: '纸墨 03 · 冷白瓷宣 (极简现代文库/#F8F9FA)', bg: '#e3e6ea', paper: '#f8f9fa', text: '#1f2328', sub: '#6e7885', border: 'rgba(65,85,110,0.19)', accent: '#3b6284', mark: 'rgba(59,98,132,0.14)', dark: false },
-  { id: 'celadon_fog', short: '青瓷灰', name: '纸墨 04 · 宋瓷烟青 (清透汝窑竹青/#DFECE8)', bg: '#c7dad4', paper: '#dfece8', text: '#1b2b27', sub: '#54736c', border: 'rgba(46,111,99,0.24)', accent: '#2e6f63', mark: 'rgba(46,111,99,0.15)', dark: false },
-  { id: 'blush_powder', short: '樱雾粉', name: '纸墨 05 · 樱雾玫瑰 (清透粉白莓果/#FAE8EC)', bg: '#e8cfd5', paper: '#fae8ec', text: '#361e23', sub: '#8c5a65', border: 'rgba(189,76,101,0.24)', accent: '#bd4c65', mark: 'rgba(189,76,101,0.15)', dark: false },
-  { id: 'glacier_blue', short: '冰川蓝', name: '纸墨 06 · 冰川海盐 (清爽雾蓝晴空/#DCEAF7)', bg: '#bfd4ea', paper: '#dceaf7', text: '#16283a', sub: '#4e6e8e', border: 'rgba(43,108,176,0.24)', accent: '#2b6cb0', mark: 'rgba(43,108,176,0.15)', dark: false },
-  { id: 'ink_night', short: '哑光墨', name: '纸墨 07 · 哑光墨黑 (深夜柔和炭黑/#1C1C1E)', bg: '#101012', paper: '#1c1c1e', text: '#e6e2d8', sub: '#969188', border: 'rgba(230,226,216,0.17)', accent: '#cfa670', mark: 'rgba(207,166,112,0.20)', dark: true },
-  { id: 'zero_cyber', short: '零号幻蝶', name: '纸墨 08 · 零号幻蝶 (000赛博深靛霓虹青/#121833)', bg: '#080b18', paper: '#121833', text: '#e6f6ff', sub: '#7da8d6', border: 'rgba(0,229,255,0.30)', accent: '#00e5ff', mark: 'rgba(0,229,255,0.20)', dark: true },
-  { id: 'mocha_espresso', short: '焦糖夜咖', name: '纸墨 09 · 焦糖夜咖 (复古黑胶浓可可/#362219)', bg: '#1e120d', paper: '#362219', text: '#f5e9de', sub: '#b89882', border: 'rgba(232,168,112,0.28)', accent: '#e8a870', mark: 'rgba(232,168,112,0.20)', dark: true },
-  { id: 'pine_smoke', short: '森屿松烟', name: '纸墨 10 · 森屿松烟 (雨季祖母森绿/#112921)', bg: '#081511', paper: '#112921', text: '#e2f2ec', sub: '#78a898', border: 'rgba(82,196,156,0.28)', accent: '#52c49c', mark: 'rgba(82,196,156,0.20)', dark: true },
-  { id: 'deep_plum', short: '幻紫星云', name: '纸墨 11 · 幻紫星云 (清透暗紫配淡紫字/#24143D)', bg: '#130a22', paper: '#24143d', text: '#efe6ff', sub: '#b598e6', border: 'rgba(199,146,255,0.32)', accent: '#c792ff', mark: 'rgba(199,146,255,0.22)', dark: true },
-  { id: 'wine_velvet', short: '哥特绯绒', name: '纸墨 12 · 哥特绯绒 (浓郁红丝绒玫瑰/#460D1C)', bg: '#24060e', paper: '#460d1c', text: '#fff0f3', sub: '#e39eb0', border: 'rgba(255,107,149,0.34)', accent: '#ff6b95', mark: 'rgba(255,107,149,0.23)', dark: true }
+  {
+    id: 'kraft_almond', short: '杏仁牛皮', name: '纸墨 · 杏仁牛皮 (复古暖驼手账/#EDDCC4)',
+    bg: '#d8c4a8', paper: '#eddcc4', text: '#382417', sub: '#7d5a44', accent: '#b85228',
+    border: 'rgba(138, 92, 62, 0.28)', mark: 'rgba(184, 82, 40, 0.16)', dark: false
+  },
+  {
+    id: 'warm_book', short: '旧书米白', name: '纸墨 · 旧书米白 (温润实体书页/#F3EFE6)',
+    bg: '#e2ddd2', paper: '#f3efe6', text: '#262422', sub: '#756e66', accent: '#984b3e',
+    border: 'rgba(117, 110, 102, 0.24)', mark: 'rgba(152, 75, 62, 0.15)', dark: false
+  },
+  {
+    id: 'pure_porcelain', short: '冷白瓷宣', name: '纸墨 · 冷白瓷宣 (纯净现代文库/#F8F9FA)',
+    bg: '#dfe4ea', paper: '#f8f9fa', text: '#1f2328', sub: '#687382', accent: '#3b6284',
+    border: 'rgba(59, 98, 132, 0.22)', mark: 'rgba(59, 98, 132, 0.14)', dark: false
+  },
+  {
+    id: 'celadon_fog', short: '宋瓷烟青', name: '纸墨 · 宋瓷烟青 (清透汝窑微青/#DFECE8)',
+    bg: '#cbe0da', paper: '#dfece8', text: '#182b27', sub: '#4d736b', accent: '#2a7567',
+    border: 'rgba(42, 117, 103, 0.25)', mark: 'rgba(42, 117, 103, 0.15)', dark: false
+  },
+  {
+    id: 'blush_powder', short: '樱雾玫瑰', name: '纸墨 · 樱雾玫瑰 (清透粉白莓果/#F9E6EB)',
+    bg: '#ecd0d8', paper: '#f9e6eb', text: '#361d23', sub: '#8c5564', accent: '#c44967',
+    border: 'rgba(196, 73, 103, 0.25)', mark: 'rgba(196, 73, 103, 0.15)', dark: false
+  },
+  {
+    id: 'glacier_salt', short: '冰川海盐', name: '纸墨 · 冰川海盐 (清冽冰雾海蓝/#DCEAF7)',
+    bg: '#c6dcf0', paper: '#dceaf7', text: '#15283b', sub: '#4b6e8f', accent: '#2563eb',
+    border: 'rgba(37, 99, 235, 0.24)', mark: 'rgba(37, 99, 235, 0.14)', dark: false
+  },
+  {
+    id: 'ink_night', short: '哑光墨黑', name: '纸墨 · 哑光墨黑 (深夜柔和炭黑/#1A1A1D)',
+    bg: '#101012', paper: '#1a1a1d', text: '#e6e2d8', sub: '#969086', accent: '#cfa670',
+    border: 'rgba(207, 166, 112, 0.26)', mark: 'rgba(207, 166, 112, 0.18)', dark: true
+  },
+  {
+    id: 'cyber_zero', short: '零号电蝶', name: '纸墨 · 零号电蝶 (赛博故障黑紫/电光幻青)',
+    bg: '#07060f', paper: '#0f0c20', text: '#e8f6ff', sub: '#92ace0', accent: '#00e5ff', accent2: '#ff3b9a',
+    border: 'rgba(0, 229, 255, 0.34)', mark: 'rgba(255, 59, 154, 0.22)', dark: true
+  },
+  {
+    id: 'abyss_navy', short: '深海夜蓝', name: '纸墨 · 深海夜蓝 (普鲁士午夜蓝/#0D1B30)',
+    bg: '#07101e', paper: '#0d1b30', text: '#e4f0fb', sub: '#7fa6cf', accent: '#60a5fa',
+    border: 'rgba(96, 165, 250, 0.28)', mark: 'rgba(96, 165, 250, 0.20)', dark: true
+  },
+  {
+    id: 'pine_smoke', short: '森屿松烟', name: '纸墨 · 森屿松烟 (祖母暗森绿/#0F241D)',
+    bg: '#081511', paper: '#0f241d', text: '#e3f4ee', sub: '#7cb8a4', accent: '#4cc39a',
+    border: 'rgba(76, 195, 154, 0.28)', mark: 'rgba(76, 195, 154, 0.19)', dark: true
+  },
+  {
+    id: 'deep_plum', short: '幻紫星云', name: '纸墨 · 幻紫星云 (清透暗紫配淡紫字/#1B1130)',
+    bg: '#10091e', paper: '#1b1130', text: '#eadcff', sub: '#b499e8', accent: '#c792ff',
+    border: 'rgba(199, 146, 255, 0.34)', mark: 'rgba(199, 146, 255, 0.22)', dark: true
+  },
+  {
+    id: 'gothic_crimson', short: '哥特绯绒', name: '纸墨 · 哥特绯绒 (浓郁红丝绒配粉霜白/#3D0D19)',
+    bg: '#24060e', paper: '#3d0d19', text: '#fdeef2', sub: '#eba0b5', accent: '#ff5c82',
+    border: 'rgba(255, 92, 130, 0.36)', mark: 'rgba(255, 92, 130, 0.22)', dark: true
+  }
 ];
 
 const LEGACY_PALETTE_MAP = {
-  lamb_parchment: 'caramel_kraft',
+  lamb_parchment: 'kraft_almond',
   paper_cinnabar: 'warm_book',
-  parchment_gold: 'caramel_kraft',
+  parchment_gold: 'kraft_almond',
   cold_indigo: 'pure_porcelain',
-  salt_kiss: 'glacier_blue',
-  mist_silver: 'glacier_blue',
+  mist_silver: 'glacier_salt',
+  salt_kiss: 'glacier_salt',
   celadon_ink: 'celadon_fog',
   sakura_cream: 'blush_powder',
-  noir_glaze: 'zero_cyber',
-  harbor_dusk: 'mocha_espresso',
+  noir_glaze: 'cyber_zero',
+  harbor_dusk: 'abyss_navy',
+  abyss_moon: 'abyss_navy',
   forest_mist: 'pine_smoke',
-  abyss_moon: 'zero_cyber',
   nebula_ash: 'deep_plum',
-  crimson_velvet: 'wine_velvet'
+  wine_velvet: 'gothic_crimson',
+  crimson_velvet: 'gothic_crimson'
 };
 
 const LEGACY_FONT_MAP = {
@@ -649,8 +676,8 @@ const DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; pad
 </div>`;
 
 const LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的文学番外与私密心理主笔。本次内容将直接灌入「换肤书页排版引擎」，**请只输出纯净文学正文与轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
-【头部动态信息规范（前 1~3 行按需输出，引擎会自动拆解为极简书眉与题记）】：
-1. 第 1 行必填专属短标题：\`<!-- TITLE: 6到14字极具画面感的本篇专属标题 -->\`
+【头部动态信息规范（前 1~3 行按需输出，引擎会自动拆解为清雅书眉与题记）】：
+1. 第 1 行必填专属短标题：\`<!-- TITLE: 6到14字富有画面感的本篇专属标题 -->\`
 2. 第 2 行选填当幕时空天气小标：\`<!-- COORDS: 具体时辰 · 具体地点 · 天气/光影 -->\`
 3. 第 3 行选填本篇专属一句话题记：\`<!-- EPIGRAPH: 贴合本篇心境的一句简短文学引语 -->\`
 
@@ -663,7 +690,7 @@ const LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的文学番外与私密心理�
 严守角色性格底色与认知隔离，严禁输出主线状态栏或选项。`;
 
 const MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师兼互动叙事主笔。
-请根据【创作主题】设计极具现代高定审美的自包含 HTML 界面卡片（如：暗黑磨砂匿名论坛盖楼；纯正克制的手机备忘录清单与草稿箱；双栏对照机密档案表等）！
+请根据【创作主题】设计富有现代高定审美的自包含 HTML 界面卡片（如：暗黑磨砂匿名论坛盖楼；纯正克制的手机清爽备忘录清单与草稿箱；双栏对照机密档案表等）！
 【输出格式与审美铁律】：
 1. **第一行必须且只能输出专属短标题**：格式严格为 \`<!-- TITLE: 6到14字专属小标题 -->\`。
 2. 第二行起紧接唯一外层根容器 \`<div style="max-width:640px; margin:0 auto; ...">...</div>\`，全部使用**内联 \`style="..."\`** 实现（严禁 \`<script>\`、严禁外部图片链接）。
@@ -671,14 +698,24 @@ const MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师�
 
 const BUILTIN_SIDE_STORIES = [
   {
-    id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'jiangnan', defPalette: 'lamb_parchment',
+    id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'jiangnan', defPalette: 'warm_book',
     name: '[换肤书页] 深夜未寄出的隐秘信 / 藏匿手札',
     content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==重点字句==。'
   },
   {
-    id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'warm_book',
+    id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond',
     name: '[换肤书页] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）',
     content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《检讨与自我剖析书》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。'
+  },
+  {
+    id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_butterfly', defPalette: 'cyber_zero',
+    name: '[换肤书页] 零号电子蝴蝶 · 意识潜入与异常心跳记录',
+    content: '请以暗夜意识信号截获或私密精神频率同步的视角，描摹主控角色在冷静表象下因User而失控的信号波澜、执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 1~2 处 [[加密涂抹软肋]]。'
+  },
+  {
+    id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'gothic_cross', defPalette: 'gothic_crimson',
+    name: '[换肤书页] 哥特绯绒告解 · 荆棘与偏执私语',
+    content: '请以午夜私密告解或暗黑浪漫独白的口吻，写出主控角色面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻刻画眼神、呼吸、指尖温度与未宣之于口的誓言。'
   },
   {
     id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book',
@@ -686,9 +723,9 @@ const BUILTIN_SIDE_STORIES = [
     content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻撰写正文，并在关键段落后用 `[批：主控角色的亲笔私密批语]` 插入多条主控角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！'
   },
   {
-    id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'harbor_dusk',
+    id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy',
     name: '[换肤书页] 暮港电影切片 · TA视角偷藏的某瞬慢镜头',
-    content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA极力压抑的心跳。'
+    content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA暗自压抑的心跳。'
   },
   {
     id: 'ss_forum', builtin: true, renderMode: 'html',
@@ -697,8 +734,8 @@ const BUILTIN_SIDE_STORIES = [
   },
   {
     id: 'ss_phone', builtin: true, renderMode: 'html',
-    name: '[AI画网页] 手机极简备忘录清单 & 未发送草稿箱',
-    content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代极简卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。'
+    name: '[AI画网页] 手机清爽备忘录清单 & 未发送草稿箱',
+    content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代清爽卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。'
   },
   {
     id: 'ss_cp', builtin: true, renderMode: 'html',
@@ -710,7 +747,7 @@ const BUILTIN_SIDE_STORIES = [
 const OPENING_USER_MODES = {
   1: '仅描写环境氛围与核心角色及周围人物的动态，将玩家的入场反应完全留白。',
   2: '详细回顾玩家设定并顺着镜头流动自然融入开篇，克制演绎玩家，不替玩家开口搭话，在结尾将扮演权交还玩家。',
-  3: '自然融入玩家设定与当下状态，视玩家性格与情境决定是否带过极简回应，绝不生硬凑对话，结尾留出回应余地。',
+  3: '自然融入玩家设定与当下状态，视玩家性格与情境决定是否带过简短回应，绝不生硬凑对话，结尾留出回应余地。',
   4: '适用于熟稔或对峙开局：贴合双方性格自然展开简短交锋，在悬念切口处收束并交还玩家。'
 };
 
@@ -752,7 +789,7 @@ function createDefaultSettings() {
     sideStoryPresets: [], activeSideStoryId: 'ss_letter', customSideStoryPrompt: BUILTIN_SIDE_STORIES[0].content,
     customSideStoryRenderMode: 'skin',
     ssContextFloors: 15,
-    ssSkinLayout: 'literary_page', ssSkinPalette: 'lamb_parchment', ssSkinFont: 'chuxia', ssSkinSize: 'md',
+    ssSkinLayout: 'literary_page', ssSkinPalette: 'warm_book', ssSkinFont: 'chuxia', ssSkinSize: 'md',
     ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: DEFAULT_CUSTOM_SKIN_TPL,
     enableSideStoryStyle: true, sideStoryStylePrompt: '',
@@ -760,8 +797,8 @@ function createDefaultSettings() {
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
 }
-// === [v1.8.1 第 2 段到此完整结束！回复“继续”获取第 3、4 段] ===
- // === [v1.8.1 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节装帧渲染引擎）] ===
+// === [v1.8.2 第 2 段到此完整结束！回复“继续”获取第 3、4 段] ===
+ // === [v1.8.2 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节装帧渲染引擎）] ===
 
 // =========================================================================
 // 三、高速缓存、旧版配置无损映射与安全持久化
@@ -886,15 +923,15 @@ function extractAiCustomTitle(rawText, fallbackTitle) {
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    return (m && m) ? m.replace(/[\r\n<>]/g, '').trim() : '';
+    return (m && m[1]) ? String(m[1]).replace(/[\r\n<>]/g, '').trim() : '';
   };
   const meta = {
     coords: grabComment('COORDS').slice(0, 64),
     epigraph: grabComment('EPIGRAPH').slice(0, 120)
   };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  if (mTitle && mTitle) {
-    const t = mTitle.replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+  if (mTitle && mTitle[1]) {
+    const t = String(mTitle[1]).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
     const cleanedBody = str.replace(mTitle[0], '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
@@ -1094,7 +1131,7 @@ function loadGlobalSettings() {
 
     const allFonts = getAllAvailableSkinFonts();
     globalSettings.ssSkinLayout = normalizeSkinOptionId(globalSettings.ssSkinLayout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'literary_page');
-    globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, SS_PALETTES, 'lamb_parchment');
+    globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, SS_PALETTES, 'warm_book');
     globalSettings.ssSkinFont = normalizeSkinOptionId(globalSettings.ssSkinFont, LEGACY_FONT_MAP, allFonts, 'chuxia');
     if (!SS_SIZES.some(x => x.id === globalSettings.ssSkinSize)) globalSettings.ssSkinSize = 'md';
     if (typeof globalSettings.ssShowHeroAvatar !== 'boolean') globalSettings.ssShowHeroAvatar = false;
@@ -1393,7 +1430,7 @@ function saveEmergencyFloorBackup(actionLabel) {
 }
 
 // =========================================================================
-// 四、出版级哑光纸墨排版引擎 + 书信落款智能对齐 + 记忆双深度组装
+// 四、8 款高定版式（含电子蝴蝶/哥特玫瑰）+ 无灰纸墨引擎 + 记忆双深度组装
 // =========================================================================
 
 const INITIATIVE_INSTRUCTIONS = {
@@ -1501,7 +1538,7 @@ function buildCompactArcTrajectory(d, charName) {
 function formatInlineLiteraryMarks(rawLine, pal) {
   let s = escapeHtml(rawLine);
   s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, `<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原">$1</span>`);
-  s = s.replace(/~~([\s\S]+?)~~/g, `<span style="text-decoration:line-through !important; text-decoration-color:${pal.accent} !important; text-decoration-thickness:1.3px !important; color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; opacity:0.86; padding:0 2px;">$1</span>`);
+  s = s.replace(/~~([\s\S]+?)~~/g, `<span style="text-decoration:line-through !important; text-decoration-color:${pal.accent} !important; text-decoration-thickness:1.3px !important; color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; opacity:0.88; padding:0 2px;">$1</span>`);
   s = s.replace(/==([\s\S]+?)==/g, `<span style="background:linear-gradient(180deg, transparent 56%, ${pal.mark} 56%) !important; color:${pal.text} !important; -webkit-text-fill-color:${pal.text} !important; padding:0 2px; border-radius:2px;">$1</span>`);
   s = s.replace(/\*\*([\s\S]+?)\*\*/g, `<strong style="color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; font-weight:500;">$1</strong>`);
   s = s.replace(/\[(?:批|侧批|批注|眉批)\s*[:：]\s*([\s\S]+?)\]/g, `<span class="he-side-note" style="color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; border:1px solid ${pal.border} !important; background:${pal.mark} !important;">✦ $1</span>`);
@@ -1562,119 +1599,10 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
   const allFonts = getAllAvailableSkinFonts();
   const merged = Object.assign({
     layout: globalSettings.ssSkinLayout || 'literary_page',
-    palette: globalSettings.ssSkinPalette || 'lamb_parchment',
-    font: globalSettings.ssSkinFont || 'chuxia',
-    size: globalSettings.ssSkinSize || 'md',
-    showAvatar: !!globalSettings.ssShowHeroAvatar
-  }, storyObj?.skinCfg || {}, overrideCfg || {});
-  merged.layout = normalizeSkinOptionId(merged.layout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'literary_page');
-  merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, SS_PALETTES, 'lamb_parchment');
-  merged.font = normalizeSkinOptionId(merged.font, LEGACY_FONT_MAP, allFonts, 'chuxia');
-  if (!SS_SIZES.some(x => x.id === merged.size)) merged.size = 'md';
-  ensureArtisticWebFontsLoaded(merged.font);
-
-  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
-  const rawPal = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES[0];
-  const palObj = Object.assign({}, rawPal, {
-    sub: heMixColorHex(rawPal.text, rawPal.paper, 0.48),
-    border: heMixColorHex(rawPal.text, rawPal.paper, 0.85)
-  });
-  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES;
-  return { cfg: merged, layoutObj, palObj, fontObj, sizeObj };
-}
-
-// ★ 智能识别公文/检讨书短行抬头与末尾署名落款，告别全篇傻左对齐
-function renderSmartBodyParagraphs(bodyParas, pal, safeFontStack, sizeObj, useIndent, useDropCap) {
-  const total = bodyParas.length;
-  return bodyParas.map((p, idx) => {
-    const trimmed = p.trim();
-    const singleLine = !trimmed.includes('\n');
-    const plainLen = trimmed.replace(/[~=*_\[\]]/g, '').length;
-
-    const isSignOff = singleLine && idx >= Math.max(1, total - 2) && plainLen <= 30 && (
-      /^(?:——|--|—|\s)*(?:.*(?:亲笔|手书|谨书|留字|敬上|顿首|立据|立状|封存)|.*(?:立约人|立书人|检讨人|署名|落款)[:：].*)$/.test(trimmed) ||
-      /^(?:[零一二三四五六七八九十百千万0-9]{2,4}年|\d{4}[./-]\d{1,2}|(?:甲|乙|丙|丁|戊|己|庚|辛|壬|癸)(?:子|丑|寅|卯|辰|巳|午|未|申|酉|戌|亥)年)/.test(trimmed)
-    );
-    if (isSignOff) {
-      return `<p class="he-prose-sign-p" style="font-family:${safeFontStack} !important;">${formatInlineLiteraryMarks(trimmed, pal)}</p>`;
-    }
-
-    const isMetaHeader = singleLine && idx <= 3 && plainLen <= 34 && /^(?:立书人|立约人|检讨人|呈报|事由|时辰|地点|天气|时间|归档|抵押信物|附注)[:：]/.test(trimmed);
-    if (isMetaHeader) {
-      return `<p class="he-prose-meta-p" style="font-family:${safeFontStack} !important;">${formatInlineLiteraryMarks(trimmed, pal)}</p>`;
-    }
-
-    if (useDropCap && idx === 0 && plainLen > 8 && !/^[~=*\[「『“"（(]/.test(trimmed)) {
-      const fc = escapeHtml(trimmed.charAt(0));
-      const rest = formatInlineLiteraryMarks(trimmed.slice(1), pal).replace(/\n/g, '<br/>');
-      return `<p class="he-prose-p" style="font-family:${safeFontStack} !important;"><span style="float:left; font-size:${(sizeObj.px * 2.25).toFixed(1)}px !important; line-height:0.95 !important; padding:3px 9px 2px 0; color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important;">${fc}</span>${rest}</p>`;
-    }
-
-    const indentCss = useIndent ? 'text-indent:2em !important;' : '';
-    return `<p class="he-prose-p" style="font-family:${safeFontStack} !important; ${indentCss}">${formatInlineLiteraryMarks(trimmed, pal).replace(/\n/g, '<br/>')}</p>`;
-  }).join('');
-}
-
-function tryRenderViaTavernRegex(storyObj, plainBody) {
-  try {
-    const tag = String(globalSettings.ssRegexWrapTag || 'theater').replace(/[^a-zA-Z0-9_-]/g, '') || 'theater';
-    const rawWrapped = `<${tag}>\n# ${storyObj?.title || ''}\n${plainBody}\n</${tag}>`;
-    const ctx = getCtx();
-    const regexFn = ctx.getRegexedString || window.getRegexedString;
-    if (typeof regexFn === 'function') {
-      const out = regexFn(rawWrapped, 2, { isMarkdown: true });
-      if (out && out !== rawWrapped && /<[a-z][\s\S]*>/i.test(out)) {
-        return sanitizeTheaterHtml(out);
-      }
-    }
-  } catch (_) {}
-  return '';
-}
-
-function renderLiterarySkinHtml(storyObj, overrideCfg) {
-  const { cfg, palObj: pal, fontObj, sizeObj } = getStoryEffectiveSkinCfg(storyObj, overrideCfg);
-  const { meta, quotes, bodyParas, plainText } = parseStoryMetaAndBody(storyObj);
-  const rawTitle = String(storyObj?.title || '私密手札').trim();
-  const title = escapeHtml(rawTitle);
-  const rawChar = String(storyObj?.charName || getCtx().name2 || '角色').trim();
-  const charName = escapeHtml(rawChar);
-  const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ')[0]);
-  const recNo = String(storyObj?.ts || 108).slice(-3);
-
-  // ★ 强制将一切字体栈双引号转为单引号，100% 根治 HTML style 属性截断！
-  const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
-  const titleFw = fontObj.titleWeight || 500;
-  const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-fw:${titleFw}; --he-paper:${pal.paper}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
-
-  const avatarUrl = cfg.showAvatar ? getActiveCharacterAvatarUrl(rawChar) : '';
-  const heroHtml = avatarUrl ? `<img class="he-hero-fade" src="${escapeHtml(avatarUrl)}" alt="" style="filter:contrast(1.04) saturate(0.88);" />` : '';
-
-  const coordsHtml = meta.coords ? `<div class="he-coords-line">『 ${escapeHtml(meta.coords)} 』</div>` : '';
-  const epigraphHtml = meta.epigraph ? `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(meta.epigraph, pal).replace(/\n/g, '<br/>')}</blockquote>` : '';
-  const midQuotesHtml = quotes.map(q => `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(q, pal).replace(/\n/g, '<br/>')}</blockquote>`).join('');
-
-  // ⑦ 自由工坊（自动清理未填写的空占位块，告别空竖线）
-  if (cfg.layout === 'custom_tpl') {
-    if (globalSettings.ssUseTavernRegex) {
-      const regOut = tryRenderViaTavernRegex(storyObj, plainText);
-      if (regOut) return regOut;
-    }
-    let tpl = String(globalSettings.ssCustomHtmlTpl || DEFAULT_CUSTOM_SKIN_TPL);
-    const bodyBuilt = epigraphHtml + midQuotesHtml + renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
-    tpl = tpl
-      .replace(/\{\{title\}\}/gi, title)
-      .replace(/\{\{(?:char|charName|assistant)\}\}/gi, charName)
-      .replace(/\{\{avatar\}\}/gi, escapeHtml(avatarUrl || getActiveCharacterAvatarUrl(rawChar) || ''))
-function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
-  const allFonts = getAllAvailableSkinFonts();
-  const merged = Object.assign({
-    layout: globalSettings.ssSkinLayout || 'literary_page',
     palette: globalSettings.ssSkinPalette || 'warm_book',
     font: globalSettings.ssSkinFont || 'chuxia',
     size: globalSettings.ssSkinSize || 'md',
-    showAvatar: !!globalSettings.ssShowHeroAvatar,
-    customBanner: ''
+    showAvatar: !!globalSettings.ssShowHeroAvatar
   }, storyObj?.skinCfg || {}, overrideCfg || {});
   merged.layout = normalizeSkinOptionId(merged.layout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'literary_page');
   merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, SS_PALETTES, 'warm_book');
@@ -1683,11 +1611,7 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
   ensureArtisticWebFontsLoaded(merged.font);
 
   const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
-  const rawPal = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES[1];
-  const palObj = Object.assign({}, rawPal, {
-    sub: rawPal.sub || heMixColorHex(rawPal.text, rawPal.paper, 0.45),
-    border: rawPal.border || heMixColorHex(rawPal.text, rawPal.paper, 0.82)
-  });
+  const palObj = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES[1];
   const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
   const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES[2];
   return { cfg: merged, layoutObj, palObj, fontObj, sizeObj };
@@ -1754,15 +1678,16 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   const titleFw = fontObj.titleWeight || 500;
   const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-fw:${titleFw}; --he-paper:${pal.paper}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
 
-  const avatarUrl = cfg.showAvatar ? (cfg.customBanner || getActiveCharacterAvatarUrl(rawChar)) : '';
+  const avatarUrl = cfg.showAvatar ? getActiveCharacterAvatarUrl(rawChar) : '';
   const heroHtml = avatarUrl
-    ? `<div style="position:relative; width:100%; height:168px; overflow:hidden; margin-bottom:-18px; pointer-events:none;"><img src="${escapeHtml(avatarUrl)}" alt="" style="width:100% !important; height:100% !important; object-fit:cover !important; object-position:center 22% !important; display:block !important; filter:contrast(1.04) saturate(0.92);" onerror="this.parentNode.style.display='none';" /><div style="position:absolute; left:0; right:0; bottom:0; height:82px; background:linear-gradient(180deg, rgba(0,0,0,0) 0%, ${pal.paper} 100%);"></div></div>`
+    ? `<img class="he-hero-fade" src="${escapeHtml(avatarUrl)}" alt="" onerror="this.style.display='none'" style="filter:contrast(1.04) saturate(0.9);" />`
     : '';
 
   const coordsHtml = meta.coords ? `<div class="he-coords-line">『 ${escapeHtml(meta.coords)} 』</div>` : '';
   const epigraphHtml = meta.epigraph ? `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(meta.epigraph, pal).replace(/\n/g, '<br/>')}</blockquote>` : '';
   const midQuotesHtml = quotes.map(q => `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(q, pal).replace(/\n/g, '<br/>')}</blockquote>`).join('');
 
+  // ⑨ 自由工坊
   if (cfg.layout === 'custom_tpl') {
     if (globalSettings.ssUseTavernRegex) {
       const regOut = tryRenderViaTavernRegex(storyObj, plainText);
@@ -1781,74 +1706,71 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars}">${sanitizeTheaterHtml(tpl).replace(/^<div class="he-theater-sandbox">|<\/div>$/g, '')}</div></div>`;
   }
 
-  // ① 文库书页
+  // ① 文库书页（出版级双横线书眉 + 纯哑光留白）
   if (cfg.layout === 'literary_page') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, false);
     const displayTitle = /^[《「]/.test(rawTitle) ? title : `《${title}》`;
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:3px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.14);">${heroHtml}<div style="padding:36px 28px 32px; position:relative;"><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:12px !important;">${displayTitle}</h3><div style="border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border}; padding:6px 4px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.08em;"><span>${charName} · 私卷</span><span>${escapeHtml(meta.coords || timeStr)}</span></div>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:26px; text-align:center; color:${pal.sub}; letter-spacing:3px; opacity:0.8;">— ${recNo} —</div></div></div></div></div>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:3px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.16);">${heroHtml}<div style="padding:36px 28px 32px;"><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:12px !important;">${displayTitle}</h3><div style="border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border}; padding:6px 4px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.08em;"><span>${charName} · 私卷</span><span>${escapeHtml(meta.coords || timeStr)}</span></div>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:26px; text-align:center; color:${pal.sub}; letter-spacing:3px; opacity:0.8;">— ${recNo} —</div></div></div></div></div>`;
   }
 
-  // ② 江南素笺
+  // ② 江南素笺（古风左对齐竖引 + 单字闲章）
   if (cfg.layout === 'jiangnan') {
     const cleanChar = rawChar.replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '');
     const sealChar = escapeHtml(cleanChar ? cleanChar.slice(-1) : '笺');
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, false);
     const inkHorizonSvg = `<svg width="110" height="18" viewBox="0 0 120 20" fill="none" stroke="${pal.accent}" stroke-width="1" stroke-linecap="round" style="opacity:0.65;"><path d="M8 15c14-5 24-5 38 0s26 4 42-2 18-4 26-1"/></svg>`;
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.15);">${heroHtml}<div style="padding:34px 26px 28px; position:relative;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><div class="he-prose-zone" style="flex:1; min-width:0;"><h3 class="he-prose-title" style="margin-bottom:6px !important;">${title} <span style="font-weight:300; color:${pal.border}; margin:0 4px;">｜</span> <span style="font-size:0.78em !important; color:${pal.accent} !important;">${charName}</span></h3><div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.06em;">${escapeHtml(meta.coords || timeStr)}</div></div><div class="he-chrome-lock" style="width:26px; height:26px; border:1px solid ${pal.accent}; border-radius:2px; display:flex; align-items:center; justify-content:center; color:${pal.accent}; font-size:12px !important; margin-top:2px;">${sealChar}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div style="margin-top:24px; padding-top:10px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; align-items:center;">${inkHorizonSvg}<span class="he-chrome-lock" style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.16);">${heroHtml}<div style="padding:34px 26px 28px;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><div class="he-prose-zone" style="flex:1; min-width:0;"><h3 class="he-prose-title" style="margin-bottom:6px !important;">${title} <span style="font-weight:300; color:${pal.border}; margin:0 4px;">｜</span> <span style="font-size:0.78em !important; color:${pal.accent} !important;">${charName}</span></h3><div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.06em;">${escapeHtml(meta.coords || timeStr)}</div></div><div class="he-chrome-lock" style="width:26px; height:26px; border:1px solid ${pal.accent}; border-radius:2px; display:flex; align-items:center; justify-content:center; color:${pal.accent}; font-size:12px !important; opacity:0.9; margin-top:2px;">${sealChar}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div style="margin-top:24px; padding-top:10px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; align-items:center;">${inkHorizonSvg}<span class="he-chrome-lock" style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ③ 零号幻蝶（000 赛博故障终端 + 几何电子蝴蝶线性标）
-  if (cfg.layout === 'zero_butterfly') {
+  // ③ 电子蝴蝶（致敬 000 赛博幻蝶：发光双翼线性蝴蝶 SVG + 信号同步顶栏 + 双色故障微光）
+  if (cfg.layout === 'cyber_butterfly') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
-    const cyberGlow = pal.dark ? `radial-gradient(circle at 88% 6%, ${pal.mark} 0%, transparent 46%)` : 'none';
-    const butterflySvg = `<svg width="34" height="28" viewBox="0 0 36 30" fill="none" stroke="${pal.accent}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7v16M18 11C13 3 3 3 4 11c1 6 8 7 14 5M18 11c5-8 15-8 14 0-1 6-8 7-14 5"/><path d="M18 16c-5 2-11 4-9 9 2 4 7 1 9-4M18 16c5 2 11 4 9 9-2 4-7 1-9-4" stroke-opacity="0.78"/><circle cx="9" cy="9" r="1" fill="${pal.accent}"/><circle cx="27" cy="9" r="1" fill="${pal.accent}"/></svg>`;
-    const glitchTicks = Array.from({ length: 18 }, (_, i) => `<span style="display:inline-block; width:${i % 4 === 0 ? '10px' : '4px'}; height:2px; background:${i % 3 === 0 ? pal.accent : pal.border};"></span>`).join('');
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="position:relative; background-image:${cyberGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.32);"><div class="he-chrome-lock" style="background:${pal.mark}; border-bottom:1px solid ${pal.border}; padding:7px 14px; display:flex; justify-content:space-between; align-items:center; color:${pal.accent};"><span style="letter-spacing:1.2px;">[SYNC // 000 · ${charName}]</span><span style="color:${pal.sub};">ID:${recNo} // ${timeStr}</span></div>${heroHtml}<div style="padding:28px 25px 26px; position:relative;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px;"><div class="he-prose-zone" style="flex:1; min-width:0;">${coordsHtml}<h3 class="he-prose-title" style="margin-bottom:6px !important;">${title}</h3></div><div style="flex-shrink:0; padding-top:2px;">${butterflySvg}</div></div><div style="display:flex; align-items:center; gap:4px; margin-bottom:20px;">${glitchTicks}</div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:10px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center; color:${pal.sub};"><span style="color:${pal.accent};">◈ NEURAL ECHO VERIFIED</span><span>000 // END</span></div></div></div></div></div>`;
+    const secColor = pal.accent2 || pal.accent;
+    const cyberGlow = pal.dark
+      ? `radial-gradient(circle at 88% 10%, ${pal.mark} 0%, transparent 46%), radial-gradient(circle at 10% 92%, rgba(0,229,255,0.10) 0%, transparent 45%)`
+      : 'none';
+    const butterflySvg = `<svg width="38" height="32" viewBox="0 0 40 34" fill="none" stroke="${pal.accent}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20 9C15 2 4 1 3 10c-1 7 7 11 17 9" fill="${pal.mark}"/><path d="M20 9c5-7 16-8 17 1 1 7-7 11-17 9" fill="${pal.mark}"/><path d="M20 19c-6 2-12 7-9 12 2 3 7 0 9-6"/><path d="M20 19c6 2 12 7 9 12-2 3-7 0-9-6"/><line x1="20" y1="6" x2="20" y2="28" stroke="${secColor}" stroke-width="1.4"/><path d="M18 4l2 3 2-3" stroke="${secColor}"/></svg>`;
+    const glitchTicks = Array.from({ length: 18 }, (_, i) => `<span style="display:inline-block; width:${i % 4 === 0 ? '10px' : '4px'}; height:2px; background:${i % 3 === 0 ? secColor : pal.accent}; opacity:${i % 2 === 0 ? '0.85' : '0.35'};"></span>`).join('');
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="position:relative; background-image:${cyberGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.34);"><div style="height:2px; width:100%; background:linear-gradient(90deg, ${pal.accent}, ${secColor}, transparent);"></div>${heroHtml}<div style="padding:28px 25px 26px;"><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; margin-bottom:18px; border-bottom:1px solid ${pal.border}; color:${pal.sub};"><span style="display:inline-flex; align-items:center; gap:6px;"><span style="background:${pal.accent}; color:${pal.paper}; padding:1.5px 6px; border-radius:2px; font-weight:700;">000 // SYNC</span><span>${charName}</span></span><span style="color:${secColor};">FREQ.${recNo}Hz</span></div><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px;"><div class="he-prose-zone" style="flex:1; min-width:0;">${coordsHtml}<h3 class="he-prose-title" style="margin-bottom:4px !important;">${title}</h3></div>${butterflySvg}</div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; align-items:center; gap:3px;">${glitchTicks}</div><span style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ④ 哥特荆棘（古典银十字星芒 + 对称细双线内衬）
-  if (cfg.layout === 'gothic_thorn') {
+  // ④ 哥特玫瑰（暗黑浪漫主义：修长银十字星芒 SVG + 对称细双线拱门衬框 + 荆棘尾花）
+  if (cfg.layout === 'gothic_cross') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, true);
-    const gothicCrossSvg = `<svg width="26" height="32" viewBox="0 0 28 34" fill="none" stroke="${pal.accent}" stroke-width="1.2" stroke-linecap="round"><path d="M14 2v30M5 12h18"/><path d="M14 6l-2.5 3.5L14 12l2.5-2.5L14 6z" fill="${pal.mark}"/><circle cx="14" cy="12" r="3.5" stroke-opacity="0.55"/><path d="M9 26c2.5-2 7.5-2 10 0" stroke-opacity="0.6"/></svg>`;
-    const thornTailSvg = `<svg width="130" height="14" viewBox="0 0 140 14" fill="none" stroke="${pal.accent}" stroke-width="1" style="opacity:0.75;"><line x1="6" y1="7" x2="56" y2="7" stroke-opacity="0.45"/><path d="M70 2l3 5-3 5-3-5 3-5z"/><line x1="84" y1="7" x2="134" y2="7" stroke-opacity="0.45"/></svg>`;
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; padding:7px; border:1px solid ${pal.border}; border-radius:4px; box-shadow:0 10px 30px rgba(0,0,0,0.28);"><div style="border:1px solid ${pal.border}; border-radius:2px; overflow:hidden;">${heroHtml}<div style="padding:30px 24px 26px; position:relative;"><div style="display:flex; flex-direction:column; align-items:center; margin-bottom:20px;">${gothicCrossSvg}<div class="he-chrome-lock" style="margin-top:6px; color:${pal.sub}; letter-spacing:2.5px;">VOW OF ${charName}</div></div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:10px !important;">${title}</h3>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div style="clear:both; margin-top:24px; display:flex; flex-direction:column; align-items:center; gap:6px;">${thornTailSvg}<span class="he-chrome-lock" style="color:${pal.sub}; letter-spacing:2px;">${timeStr}</span></div></div></div></div></div></div>`;
+    const velvetGlow = pal.dark ? `radial-gradient(circle at 50% 0%, ${pal.mark} 0%, transparent 55%)` : 'none';
+    const crossSvg = `<svg width="28" height="34" viewBox="0 0 28 34" fill="none" stroke="${pal.accent}" stroke-width="1.25" stroke-linecap="round"><line x1="14" y1="2" x2="14" y2="32"/><line x1="5" y1="11" x2="23" y2="11"/><circle cx="14" cy="11" r="3.2" fill="${pal.paper}"/><path d="M14 6l1.5 3.5L19 11l-3.5 1.5L14 16l-1.5-3.5L9 11l3.5-1.5Z" fill="${pal.mark}"/></svg>`;
+    const thornFooterSvg = `<svg width="130" height="14" viewBox="0 0 140 16" fill="none" stroke="${pal.accent}" stroke-width="1.1" style="opacity:0.8;"><line x1="6" y1="8" x2="54" y2="8" stroke-opacity="0.45"/><path d="M70 3l3 5-3 5-3-5Z" fill="${pal.mark}"/><path d="M60 8l-3-2.5M80 8l3-2.5"/><line x1="86" y1="8" x2="134" y2="8" stroke-opacity="0.45"/></svg>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-image:${velvetGlow}; background-color:${pal.paper}; padding:8px; border:1px solid ${pal.border}; border-radius:5px; box-shadow:0 10px 30px rgba(0,0,0,0.32);">${heroHtml}<div style="border:1px solid ${pal.border}; border-radius:3px; padding:28px 23px 24px;"><div style="display:flex; flex-direction:column; align-items:center; margin-bottom:18px;">${crossSvg}<div class="he-chrome-lock" style="margin-top:6px; color:${pal.sub}; letter-spacing:2.5px;">NOCTURNE · ${charName}</div></div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:10px !important;">${title}</h3>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div style="clear:both; margin-top:24px; display:flex; flex-direction:column; align-items:center; gap:6px;">${thornFooterSvg}<span class="he-chrome-lock" style="color:${pal.sub}; letter-spacing:2px;">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ⑤ 存根拼贴（三栏档案表头 + 左右半圆打孔撕线 + 票据条码）
-  if (cfg.layout === 'ticket_collage') {
-    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
-    const barcode = Array.from({ length: 26 }, (_, i) => `<span style="display:inline-block; width:${i % 3 === 0 ? '2.5px' : '1px'}; height:13px; background:${pal.text}; opacity:${i % 2 === 0 ? '0.68' : '0.3'};"></span>`).join('');
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:8px;"><div style="position:relative; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.16);">${heroHtml}<div style="padding:24px 24px 16px;"><div class="he-chrome-lock" style="display:grid; grid-template-columns:auto 1fr auto; border:1px solid ${pal.border}; border-radius:4px; overflow:hidden; margin-bottom:16px; color:${pal.sub};"><span style="padding:5px 9px; background:${pal.mark}; color:${pal.accent}; border-right:1px solid ${pal.border}; font-weight:600 !important;">NO.${recNo}</span><span style="padding:5px 10px; overflow:hidden; text-overflow:ellipsis;">${charName}</span><span style="padding:5px 9px; border-left:1px solid ${pal.border};">${timeStr}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title" style="margin-bottom:4px !important;">${title}</h3></div></div><div style="position:relative; height:18px; display:flex; align-items:center; margin:2px 0 6px;"><span style="position:absolute; left:-9px; width:16px; height:16px; border-radius:50%; background:${pal.bg}; border:1px solid ${pal.border};"></span><div style="width:100%; border-top:1.5px dashed ${pal.border}; margin:0 12px;"></div><span style="position:absolute; right:-9px; width:16px; height:16px; border-radius:50%; background:${pal.bg}; border:1px solid ${pal.border};"></span></div><div style="padding:10px 24px 24px;"><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:22px; padding-top:12px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; gap:2px;">${barcode}</div><span style="color:${pal.sub}; letter-spacing:1.5px;">STUB // KEPT</span></div></div></div></div></div>`;
-  }
-
-  // ⑥ 现代侧记
+  // ⑤ 现代侧记
   if (cfg.layout === 'modern_note') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.14);">${heroHtml}<div style="padding:32px 26px 28px;"><div style="border-left:2.5px solid ${pal.accent}; padding-left:13px; margin-bottom:22px;"><div class="he-chrome-lock" style="color:${pal.sub}; letter-spacing:1.5px; margin-bottom:6px;">NOTE.${recNo} · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="margin-bottom:4px !important;">${title}</h3>${meta.coords ? `<div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.accent} !important;">${escapeHtml(meta.coords)}</div>` : ''}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; color:${pal.sub};"><span>HEART ECHO</span><span>${timeStr}</span></div></div></div></div></div>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.15);">${heroHtml}<div style="padding:32px 26px 28px;"><div style="border-left:2.5px solid ${pal.accent}; padding-left:13px; margin-bottom:22px;"><div class="he-chrome-lock" style="color:${pal.sub}; letter-spacing:1.5px; margin-bottom:6px;">NOTE.${recNo} · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="margin-bottom:4px !important;">${title}</h3>${meta.coords ? `<div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.accent} !important;">${escapeHtml(meta.coords)}</div>` : ''}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; color:${pal.sub};"><span>HEART ECHO</span><span>${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ⑦ 暮港声轨
+  // ⑥ 暮港声轨
   if (cfg.layout === 'harbor') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
     const softGlow = pal.dark ? `radial-gradient(circle at 88% 8%, ${pal.mark} 0%, transparent 48%)` : 'none';
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-image:${softGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,0.26);">${heroHtml}<div style="padding:32px 26px 28px;"><div class="he-chrome-lock" style="display:flex; align-items:center; gap:8px; color:${pal.sub}; margin-bottom:20px;"><span style="color:${pal.accent}; letter-spacing:-1px;">////////</span><span style="flex:1; height:1px; background:${pal.border};"></span><span>${charName} · ${timeStr}</span></div><div class="he-prose-zone"><div style="text-align:center; padding:12px 6px; margin-bottom:22px; border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border};"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:4px !important;">${title}</h3>${meta.coords ? `<div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important;">${escapeHtml(meta.coords)}</div>` : ''}</div>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; display:flex; justify-content:space-between; color:${pal.sub}; letter-spacing:1.5px;"><span>SCENE // ${recNo}</span><span>● ● ○</span></div></div></div></div></div>`;
   }
 
-  // ⑧ 暗夜流光
+  // ⑦ 暗夜流光
   if (cfg.layout === 'noir_gold') {
     const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
-    const bars = Array.from({ length: 22 }, (_, i) => `<span style="display:inline-block; width:1.5px; height:${4 + ((i * 5) % 10)}px; background:${pal.accent}; opacity:${i % 3 === 0 ? '0.78' : '0.28'};"></span>`).join('');
+    const bars = Array.from({ length: 22 }, (_, i) => `<span style="display:inline-block; width:1.5px; height:${4 + ((i * 5) % 10)}px; background:${pal.accent}; opacity:${i % 3 === 0 ? '0.82' : '0.32'};"></span>`).join('');
     const softGlow = pal.dark ? `radial-gradient(ellipse at 82% 0%, ${pal.mark} 0%, transparent 50%)` : 'none';
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="position:relative; background-image:${softGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:5px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.3);">${heroHtml}<div style="padding:32px 26px 26px;"><div style="position:absolute; top:9px; left:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; top:9px; right:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; bottom:9px; left:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; bottom:9px; right:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.7;"></div><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.sub}; padding-bottom:9px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><span>ARCHIVE // ${recNo}</span><span style="color:${pal.accent};">${charName}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; align-items:center; gap:3px;">${bars}</div><span style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="position:relative; background-image:${softGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:5px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.3);">${heroHtml}<div style="padding:32px 26px 26px;"><div style="position:absolute; top:9px; left:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.75;"></div><div style="position:absolute; top:9px; right:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.75;"></div><div style="position:absolute; bottom:9px; left:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.75;"></div><div style="position:absolute; bottom:9px; right:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.75;"></div><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.sub}; padding-bottom:9px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><span>ARCHIVE // ${recNo}</span><span style="color:${pal.accent};">${charName}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; align-items:center; gap:3px;">${bars}</div><span style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ⑨ 古典秘卷
-  const cornerSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${pal.accent}" stroke-width="1.1" style="opacity:0.8;"><path d="M2 2h11M2 2v11M2 7a5 5 0 0 0 5-5"/></svg>`;
-  const starDiv = `<svg width="108" height="15" viewBox="0 0 120 18" fill="none" style="color:${pal.accent}; opacity:0.75;"><line x1="8" y1="9" x2="48" y2="9" stroke="currentColor" stroke-opacity="0.4"/><path d="M60 3l1.8 4.2L66 9l-4.2 1.8L60 15l-1.8-4.2L54 9l4.2-1.8L60 3z" stroke="currentColor" stroke-width="1.1"/><line x1="72" y1="9" x2="112" y2="9" stroke="currentColor" stroke-opacity="0.4"/></svg>`;
+  // ⑧ 古典秘卷
+  const cornerSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${pal.accent}" stroke-width="1.1" style="opacity:0.85;"><path d="M2 2h11M2 2v11M2 7a5 5 0 0 0 5-5"/></svg>`;
+  const starDiv = `<svg width="108" height="15" viewBox="0 0 120 18" fill="none" style="color:${pal.accent}; opacity:0.8;"><line x1="8" y1="9" x2="48" y2="9" stroke="currentColor" stroke-opacity="0.45"/><path d="M60 3l1.8 4.2L66 9l-4.2 1.8L60 15l-1.8-4.2L54 9l4.2-1.8L60 3z" stroke="currentColor" stroke-width="1.1"/><line x1="72" y1="9" x2="112" y2="9" stroke="currentColor" stroke-opacity="0.45"/></svg>`;
   const dropParas = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, true);
-  return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; padding:8px; border-radius:4px; border:1px solid ${pal.border}; box-shadow:0 8px 26px rgba(0,0,0,0.2);">${heroHtml}<div style="position:relative; border:1px solid ${pal.border}; padding:28px 22px 24px;"><div style="position:absolute; top:4px; left:4px;">${cornerSvg}</div><div style="position:absolute; top:4px; right:4px; transform:scaleX(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; left:4px; transform:scaleY(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; right:4px; transform:scale(-1,-1);">${cornerSvg}</div><div class="he-chrome-lock" style="text-align:center; color:${pal.sub}; letter-spacing:2px; margin-bottom:6px;">Ⅰ · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:8px !important;">${title}</h3><div style="display:flex; justify-content:center; margin-bottom:16px;">${starDiv}</div>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${dropParas}</div></div><div class="he-chrome-lock" style="clear:both; margin-top:22px; text-align:center; color:${pal.sub}; letter-spacing:2px;">◇ ${timeStr} ◇</div></div></div></div></div>`;
+  return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; padding:8px; border-radius:4px; border:1px solid ${pal.border}; box-shadow:0 8px 26px rgba(0,0,0,0.22);">${heroHtml}<div style="position:relative; border:1px solid ${pal.border}; padding:28px 22px 24px;"><div style="position:absolute; top:4px; left:4px;">${cornerSvg}</div><div style="position:absolute; top:4px; right:4px; transform:scaleX(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; left:4px; transform:scaleY(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; right:4px; transform:scale(-1,-1);">${cornerSvg}</div><div class="he-chrome-lock" style="text-align:center; color:${pal.sub}; letter-spacing:2px; margin-bottom:6px;">Ⅰ · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:8px !important;">${title}</h3><div style="display:flex; justify-content:center; margin-bottom:16px;">${starDiv}</div>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${dropParas}</div></div><div class="he-chrome-lock" style="clear:both; margin-top:22px; text-align:center; color:${pal.sub}; letter-spacing:2px;">◇ ${timeStr} ◇</div></div></div></div></div>`;
 }
-    
+
 function renderStoryStageHtml(storyObj, forceSkinOverride, tempSkinCfg) {
   if (!storyObj) return '';
   const rawIsHtml = storyContainsRawHtml(storyObj);
@@ -1961,7 +1883,7 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   const renderedHtml = renderStoryStageHtml(storyObj, forceSkinOverride, tempSkinCfg);
   const outerBg = (forceSkinOverride === true || !storyContainsRawHtml(storyObj)) ? eff.palObj.bg : '#141519';
   const fontLinkTag = eff.fontObj?.url ? `<link rel="stylesheet" href="${escapeHtml(eff.fontObj.url)}"/>` : '';
-  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title>${fontLinkTag}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;}.he-prose-zone,.he-prose-zone *{font-family:var(--he-ff)!important;font-synthesis:none!important;}.he-prose-title{font-size:calc(var(--he-fs)*1.34)!important;font-weight:var(--he-title-fw,500)!important;letter-spacing:0.05em;color:var(--he-ink);margin:0 0 10px!important;}.he-coords-line{font-size:calc(var(--he-fs)*0.8);color:var(--he-accent);margin:0 0 14px;}.he-prose-epigraph{font-size:calc(var(--he-fs)*0.88);line-height:1.76;color:var(--he-sub);border-left:2px solid var(--he-accent);padding:4px 0 4px 13px;margin:0 0 20px;}.he-prose-p{font-size:var(--he-fs);line-height:var(--he-lh);letter-spacing:0.028em;color:var(--he-ink);margin:0 0 1.05em;text-align:justify;}.he-prose-meta-p{font-size:calc(var(--he-fs)*0.92);color:var(--he-sub);margin:0 0 0.45em;}.he-prose-sign-p{font-size:calc(var(--he-fs)*0.94);color:var(--he-ink);margin:0.8em 0 0.3em;text-align:right;letter-spacing:0.06em;}.he-side-note{display:inline-block;font-size:0.84em;padding:1px 7px;margin:0 4px;border-radius:3px;}.he-redact-bar{background:var(--he-ink);color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:var(--he-mark);color:var(--he-accent);}</style></head><body onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
+  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title>${fontLinkTag}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;}.he-prose-zone,.he-prose-zone *{font-family:var(--he-ff)!important;font-synthesis:none!important;}.he-prose-title{font-size:calc(var(--he-fs)*1.34)!important;font-weight:var(--he-title-fw,500)!important;letter-spacing:0.05em;color:var(--he-ink);margin:0 0 10px!important;}.he-coords-line{font-size:calc(var(--he-fs)*0.8);color:var(--he-accent);margin:0 0 14px;}.he-prose-epigraph{font-size:calc(var(--he-fs)*0.88);line-height:1.76;color:var(--he-sub);border-left:2px solid var(--he-accent);padding:4px 0 4px 13px;margin:0 0 20px;}.he-prose-p{font-size:var(--he-fs);line-height:var(--he-lh);letter-spacing:0.028em;color:var(--he-ink);margin:0 0 1.05em;text-align:justify;}.he-prose-meta-p{font-size:calc(var(--he-fs)*0.92);color:var(--he-sub);margin:0 0 0.45em;}.he-prose-sign-p{font-size:calc(var(--he-fs)*0.94);color:var(--he-ink);margin:0.8em 0 0.3em;text-align:right;letter-spacing:0.06em;}.he-side-note{display:inline-block;font-size:0.84em;padding:1px 7px;margin:0 4px;border-radius:3px;}.he-redact-bar{background:var(--he-ink);color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:var(--he-mark);color:var(--he-accent);}.he-hero-fade{width:100%;height:172px;object-fit:cover;object-position:center 20%;display:block;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,0.96) 42%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,0.96) 42%,transparent 100%);margin-bottom:-26px;}</style></head><body onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
   const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1970,8 +1892,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.1 第 3 段到此完整结束！请紧接下方粘贴第 4 段] ===
- // === [v1.8.1 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
+// === [v1.8.2 第 3 段到此完整结束！请紧接下方粘贴第 4 段] ===
+ // === [v1.8.2 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
@@ -2097,7 +2019,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
         hits.forEach(h => lines.push(`  * [${h.charName || '角色'} · 触发:${h.keywords}]：${h.content}`));
       }
     }
-    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS));
+    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS[1]));
     if (d.actionLock === 'substantive') {
       lines.push('- 【防口头挡刀复读机铁律】：面对矛盾或追妻赎罪情境，角色必须做出有实质代价的偏执护短或破局行动！严禁站在原地当道德复读机、严禁空喊“冲我来/杀了我/不碰你/一起死”等逃避式口号！');
     }
@@ -2109,7 +2031,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
   }
   if (mods.secret !== false) {
     lines.push('### 四、【暗线/伏笔推进器与防吃书物理铁律】');
-    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS));
+    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS[2]));
     if (d.secretGear >= 2 && d.secretLedger?.truthAndMask) lines.push('- 导演暗线底牌(未到4档严禁角色开天眼说破)：' + d.secretLedger.truthAndMask);
     if (d.secretLedger?.charClues) lines.push('- 当前已铺垫线索与进度：' + d.secretLedger.charClues);
     if (d.secretLedger?.hardFacts) lines.push('- 【不可逆物理/战力上限/已痊愈伤病黑名单(严禁违背或乱编旧伤复发卖惨)】：' + d.secretLedger.hardFacts);
@@ -2844,36 +2766,14 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
 }
-// === [v1.8.1 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
- // === [v1.8.1 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：换装阅读器与番外总馆）] ===
+// === [v1.8.2 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
+ // === [v1.8.2 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：换装阅读器与番外总馆）] ===
 
 // =========================================================================
-// 七、弹窗系统、胶囊+A字纸墨换装阅读器、自由工坊与番外创作台
+// 七、弹窗系统、防回弹胶囊+A字纸墨换装阅读器、自由工坊与番外创作台
 // =========================================================================
 
 let mainPanelBound = false;
-
-function extractAiCustomTitle(rawText, fallbackTitle) {
-  const str = String(rawText || '');
-  const grabComment = key => {
-    const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
-    const m = str.match(reg);
-    const val = m ? m.slice(1).shift() : '';
-    return val ? String(val).replace(/[\r\n<>]/g, '').trim() : '';
-  };
-  const meta = {
-    coords: grabComment('COORDS').slice(0, 64),
-    epigraph: grabComment('EPIGRAPH').slice(0, 120)
-  };
-  const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  const rawCap = mTitle ? mTitle.slice(1).shift() : '';
-  if (mTitle && rawCap) {
-    const t = String(rawCap).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
-    const cleanedBody = str.replace(mTitle[0], '').trim();
-    if (t) return { title: t, body: cleanedBody, meta };
-  }
-  return { title: fallbackTitle || '番外手札', body: str.trim(), meta };
-}
 
 function ensureMainPanelMounted() {
   if (!document.getElementById('he-root')) {
@@ -2992,7 +2892,6 @@ function openCustomInputModal(titleText, descHint, defaultVal, isMultiline, plac
   });
 }
 
-// ★ 自定义云端字体管理弹窗（支持手动添加单个 CSS 字体或从 JSON 文件按需挑几个导入）
 function openCustomFontManagerModal(onUpdated) {
   ensureMainPanelMounted();
   const alertEl = document.getElementById('he-finish-alert');
@@ -3295,7 +3194,7 @@ function openMindTimelineModal(d) {
   openSubModal(`心路回响演进轴 · 自动生成慢热演变微缩轨`, `<div></div>`, false, body => renderView(body));
 }
 
-// ★ v1.8.1 沉浸全屏阅读器：胶囊版式 + 哑光 A 字色块 + 真云端明朝体秒切
+// ★ v1.8.2 沉浸全屏阅读器：带横向滚动条坐标记忆锁（选完绝不跳回左边！）+ 头像顶图状态提示
 function openTheaterViewerModal(storyObj) {
   ensureMainPanelMounted();
   const viewer = document.getElementById('he-theater-viewer');
@@ -3308,12 +3207,36 @@ function openTheaterViewerModal(storyObj) {
   const hasRawHtml = storyContainsRawHtml(storyObj);
   let forceSkinView = !hasRawHtml;
   let drawerOpen = false;
+  const savedScrollMap = { lay: 0, pal: 0, fnt: 0, sz: 0 };
 
   const effInit = getStoryEffectiveSkinCfg(storyObj);
   let curCfg = Object.assign({}, effInit.cfg);
 
   const charPre = storyObj.charName ? `[${storyObj.charName}] ` : '';
   titleEl.textContent = `${charPre}${storyObj.title || '番外剧场'}`;
+
+  function captureDrawerScrollPositions() {
+    if (!drawerEl) return;
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
+      const k = el.getAttribute('data-scroll-key');
+      if (k) savedScrollMap[k] = el.scrollLeft;
+    });
+  }
+
+  function restoreDrawerScrollPositions(autoCenterFirstOpen) {
+    if (!drawerEl) return;
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
+      const k = el.getAttribute('data-scroll-key');
+      if (!k) return;
+      if (autoCenterFirstOpen && savedScrollMap[k] === 0) {
+        const activeBtn = el.querySelector('.is-on');
+        if (activeBtn && activeBtn.offsetLeft > el.clientWidth * 0.65) {
+          savedScrollMap[k] = Math.max(0, activeBtn.offsetLeft - Math.round(el.clientWidth * 0.35));
+        }
+      }
+      el.scrollLeft = savedScrollMap[k] || 0;
+    });
+  }
 
   function persistSkinToVault() {
     const vault = loadSideStoryVault().slice();
@@ -3339,8 +3262,9 @@ function openTheaterViewerModal(storyObj) {
     toggleBtn.innerHTML = `${ICONS.palette} <span>${drawerOpen ? '收起' : '装帧'}</span>`;
   }
 
-  function renderDrawerControls() {
+  function renderDrawerControls(isFirstExpand) {
     if (!drawerEl) return;
+    if (!isFirstExpand) captureDrawerScrollPositions();
     drawerEl.classList.toggle('he-open', drawerOpen);
     syncToggleBtnLabel();
     if (!drawerOpen) return;
@@ -3354,7 +3278,7 @@ function openTheaterViewerModal(storyObj) {
       drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
         e.stopPropagation();
         forceSkinView = true;
-        renderDrawerControls();
+        renderDrawerControls(true);
         refreshStageOnly();
       });
       return;
@@ -3362,265 +3286,90 @@ function openTheaterViewerModal(storyObj) {
 
     const allFonts = getAllAvailableSkinFonts();
     const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
-    const swatches = SS_PALETTES.map(p => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
+    const swatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
     const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
     const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
 
     drawerEl.innerHTML = `
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">版式</span>
-        <div class="he-chip-scroll">${layPills}</div>
+        <div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>
         ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.code} <span>配工坊</span></button>` : ''}
       </div>
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">纸墨</span>
-        <div class="he-chip-scroll">${swatches}</div>
+        <div class="he-chip-scroll" data-scroll-key="pal">${swatches}</div>
       </div>
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">字体</span>
-        <div class="he-chip-scroll">${fntPills}</div>
+        <div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div>
         <button type="button" class="he-btn" id="he-tv-add-font" title="添加或导入外部字体JSON" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.plus} <span>字库</span></button>
       </div>
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">字号</span>
-        <div class="he-chip-scroll">
+        <div class="he-chip-scroll" data-scroll-key="sz">
           ${szPills}
-          <button type="button" class="he-pill-chip ${curCfg.showAvatar ? 'is-on' : ''}" id="he-tv-hero-btn">${curCfg.showAvatar ? '头像顶图: 开' : '头像顶图: 关'}</button>
+          <button type="button" class="he-pill-chip ${curCfg.showAvatar ? 'is-on' : ''}" id="he-tv-hero-btn" title="抓取当前角色头像作为书页顶部渐隐海报头图">${curCfg.showAvatar ? '头像顶图: 开' : '头像顶图: 关'}</button>
           ${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}
         </div>
       </div>`;
 
+    restoreDrawerScrollPositions(!!isFirstExpand);
+
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(sc => {
+      sc.addEventListener('scroll', () => {
+        const k = sc.getAttribute('data-scroll-key');
+        if (k) savedScrollMap[k] = sc.scrollLeft;
+      }, { passive: true });
+    });
+
     drawerEl.querySelectorAll('[data-tv-lay]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       curCfg.layout = b.getAttribute('data-tv-lay');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     drawerEl.querySelectorAll('[data-tv-pal]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       curCfg.palette = b.getAttribute('data-tv-pal');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      const hitPal = SS_PALETTES.find(x => x.id === curCfg.palette);
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
+      if (hitPal) showToast(`已换色：${hitPal.short}`, 'ok', null, 1400);
     }));
     drawerEl.querySelectorAll('[data-tv-fnt]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       curCfg.font = b.getAttribute('data-tv-fnt');
       ensureCloudFontLoaded(curCfg.font);
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     drawerEl.querySelectorAll('[data-tv-sz]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       curCfg.size = b.getAttribute('data-tv-sz');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
-    drawerEl.querySelector('#he-tv-hero-btn')?.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.showAvatar = !curCfg.showAvatar;
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-    });
-    drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
-      e.stopPropagation();
-      openCustomFontManagerModal(newId => {
-        if (newId) curCfg.font = newId;
-        persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-      });
-    });
-    drawerEl.querySelector('#he-tv-edit-tpl')?.addEventListener('click', e => {
-      e.stopPropagation();
-      openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(); refreshStageOnly(); });
-    });
-    drawerEl.querySelector('#he-tv-back-raw')?.addEventListener('click', e => {
-      e.stopPropagation();
-      forceSkinView = false; renderDrawerControls(); refreshStageOnly();
-function openTheaterViewerModal(storyObj) {
-  ensureMainPanelMounted();
-  const viewer = document.getElementById('he-theater-viewer');
-  const titleEl = document.getElementById('he-tv-title');
-  const drawerEl = document.getElementById('he-tv-skin-drawer');
-  const toggleBtn = document.getElementById('he-tv-toggle-skin');
-  const bodyEl = document.getElementById('he-tv-body');
-  if (!viewer || !titleEl || !bodyEl || !storyObj) return;
-
-  const hasRawHtml = storyContainsRawHtml(storyObj);
-  let forceSkinView = !hasRawHtml;
-  let drawerOpen = false;
-
-  const effInit = getStoryEffectiveSkinCfg(storyObj);
-  let curCfg = Object.assign({}, effInit.cfg);
-
-  const charPre = storyObj.charName ? `[${storyObj.charName}] ` : '';
-  titleEl.textContent = `${charPre}${storyObj.title || '番外剧场'}`;
-
-  function persistSkinToVault() {
-    const vault = loadSideStoryVault().slice();
-    const found = vault.find(x => x.id === storyObj.id);
-    if (found) {
-      found.skinCfg = Object.assign({}, curCfg);
-      if (!hasRawHtml) found.renderMode = 'skin';
-      saveSideStoryVault(vault);
-    }
-    storyObj.skinCfg = Object.assign({}, curCfg);
-    globalSettings.ssSkinLayout = curCfg.layout;
-    globalSettings.ssSkinPalette = curCfg.palette;
-    globalSettings.ssSkinFont = curCfg.font;
-    globalSettings.ssSkinSize = curCfg.size;
-    globalSettings.ssShowHeroAvatar = !!curCfg.showAvatar;
-    saveGlobalSettings();
-    if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
-  }
-
-  function syncToggleBtnLabel() {
-    if (!toggleBtn) return;
-    toggleBtn.classList.toggle('he-btn-primary', drawerOpen);
-    toggleBtn.innerHTML = `${ICONS.palette} <span>${drawerOpen ? '收起' : '装帧'}</span>`;
-  }
-
-  function renderDrawerControls() {
-    if (!drawerEl) return;
-    const savedScrolls = Array.from(drawerEl.querySelectorAll('.he-chip-scroll')).map(el => el.scrollLeft);
-    const savedDrawerTop = drawerEl.scrollTop;
-
-    drawerEl.classList.toggle('he-open', drawerOpen);
-    syncToggleBtnLabel();
-    if (!drawerOpen) return;
-
-    if (!forceSkinView && hasRawHtml) {
-      drawerEl.innerHTML = `
-        <div class="he-row" style="justify-content:space-between; width:100%;">
-          <span class="he-hint">当前正在浏览「AI 原版网页排版」（原始代码完好保留）</span>
-          <button type="button" class="he-btn he-btn-primary" id="he-tv-try-skin">${ICONS.palette} <span>试穿换肤书页卡片</span></button>
-        </div>`;
-      drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
-        e.stopPropagation();
-        forceSkinView = true;
-        renderDrawerControls();
-        refreshStageOnly();
-      });
-      return;
-    }
-
-    const allFonts = getAllAvailableSkinFonts();
-    const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
-    const swatches = SS_PALETTES.map(p => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
-    const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
-    const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
-    const hasCustomPic = !!(curCfg.customBanner || globalSettings.ssCustomBanner);
-
-    drawerEl.innerHTML = `
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">版式</span>
-        <div class="he-chip-scroll">${layPills}</div>
-        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.code} <span>配工坊</span></button>` : ''}
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">纸墨</span>
-        <div class="he-chip-scroll">${swatches}</div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">字体</span>
-        <div class="he-chip-scroll">${fntPills}</div>
-        <button type="button" class="he-btn" id="he-tv-add-font" title="添加或导入外部字体JSON" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.plus} <span>字库</span></button>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">字号</span>
-        <div class="he-chip-scroll">
-          ${szPills}
-          <button type="button" class="he-pill-chip ${curCfg.showAvatar ? 'is-on' : ''}" id="he-tv-hero-btn">${curCfg.showAvatar ? '海报顶图: 开' : '海报顶图: 关'}</button>
-          <input type="file" id="he-tv-banner-inp" accept="image/*" style="display:none !important;" />
-          <button type="button" class="he-pill-chip" id="he-tv-pick-banner">${hasCustomPic ? '换自选图' : '相册选顶图'}</button>
-          ${hasCustomPic ? `<button type="button" class="he-pill-chip" id="he-tv-clr-banner">清自选图</button>` : ''}
-          ${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}
-        </div>
-      </div>`;
-
-    drawerEl.querySelectorAll('.he-chip-scroll').forEach((el, idx) => {
-      if (savedScrolls[idx]) el.scrollLeft = savedScrolls[idx];
-    });
-    if (savedDrawerTop) drawerEl.scrollTop = savedDrawerTop;
-
-    drawerEl.querySelectorAll('[data-tv-lay]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.layout = b.getAttribute('data-tv-lay');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-    }));
-    drawerEl.querySelectorAll('[data-tv-pal]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.palette = b.getAttribute('data-tv-pal');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-    }));
-    drawerEl.querySelectorAll('[data-tv-fnt]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.font = b.getAttribute('data-tv-fnt');
-      ensureCloudFontLoaded(curCfg.font);
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-    }));
-    drawerEl.querySelectorAll('[data-tv-sz]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.size = b.getAttribute('data-tv-sz');
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-    }));
-
-    const bannerInp = drawerEl.querySelector('#he-tv-banner-inp');
     drawerEl.querySelector('#he-tv-hero-btn')?.addEventListener('click', e => {
       e.stopPropagation();
       curCfg.showAvatar = !curCfg.showAvatar;
       if (curCfg.showAvatar) {
-        const testUrl = curCfg.customBanner || getActiveCharacterAvatarUrl(storyObj.charName);
-        if (!testUrl) {
-          showToast('当前未进入角色聊天，可点旁边的「相册选顶图」自选美图！', 'ok');
-        } else {
-          showToast('已开启卡片顶部柔光融纸顶图', 'ok');
-        }
+        const testUrl = getActiveCharacterAvatarUrl(storyObj.charName || getCtx().name2 || '');
+        if (!testUrl) showToast('当前未进入对应角色聊天窗，暂未检测到角色头像', 'err');
+        else showToast('已开启角色头像羽化海报顶图！', 'ok', null, 1800);
       }
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     });
-    drawerEl.querySelector('#he-tv-pick-banner')?.addEventListener('click', e => {
-      e.stopPropagation();
-      bannerInp?.click();
-    });
-    bannerInp?.addEventListener('change', e => {
-      const file = Array.from(e.target.files || []).shift();
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 680;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          const cv = document.createElement('canvas');
-          cv.width = Math.round(img.width * scale);
-          cv.height = Math.round(img.height * scale);
-          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          const compressed = cv.toDataURL('image/jpeg', 0.84);
-          curCfg.customBanner = compressed;
-          curCfg.showAvatar = true;
-          persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-          showToast('已换上自选海报顶图！', 'ok');
-        };
-        img.src = String(ev.target?.result || '');
-      };
-      reader.readAsDataURL(file);
-    });
-    drawerEl.querySelector('#he-tv-clr-banner')?.addEventListener('click', e => {
-      e.stopPropagation();
-      curCfg.customBanner = '';
-      globalSettings.ssCustomBanner = '';
-      persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
-      showToast('已恢复为自动抓取角色卡头像', 'ok');
-    });
-
     drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
       e.stopPropagation();
       openCustomFontManagerModal(newId => {
         if (newId) curCfg.font = newId;
-        persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
       });
     });
     drawerEl.querySelector('#he-tv-edit-tpl')?.addEventListener('click', e => {
       e.stopPropagation();
-      openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(); refreshStageOnly(); });
+      openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(); });
     });
     drawerEl.querySelector('#he-tv-back-raw')?.addEventListener('click', e => {
       e.stopPropagation();
-      forceSkinView = false; renderDrawerControls(); refreshStageOnly();
+      forceSkinView = false; renderDrawerControls(false); refreshStageOnly();
       showToast('已无损切回原版 HTML！', 'ok');
     });
   }
@@ -3638,10 +3387,10 @@ function openTheaterViewerModal(storyObj) {
   };
 
   if (toggleBtn) {
-    toggleBtn.onclick = e => { e.stopPropagation(); drawerOpen = !drawerOpen; renderDrawerControls(); };
+    toggleBtn.onclick = e => { e.stopPropagation(); drawerOpen = !drawerOpen; renderDrawerControls(drawerOpen); };
   }
 
-  renderDrawerControls();
+  renderDrawerControls(true);
   refreshStageOnly();
   viewer.classList.add('he-open');
 
@@ -3688,7 +3437,7 @@ function openTheaterViewerModal(storyObj) {
     };
   }
 }
-      
+
 function closeTheaterViewerModal() {
   document.getElementById('he-theater-viewer')?.classList.remove('he-open');
 }
@@ -3851,7 +3600,7 @@ async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext
   const { title: aiTitle, body: cleanBody, meta: aiMeta } = extractAiCustomTitle(stripped, extraNote ? extraNote.slice(0, 18) : tplShortName);
   const initSkinCfg = {
     layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'literary_page',
-    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'lamb_parchment',
+    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'warm_book',
     font: globalSettings.ssSkinFont || 'chuxia',
     size: globalSettings.ssSkinSize || 'md',
     showAvatar: !!globalSettings.ssShowHeroAvatar
@@ -3940,7 +3689,7 @@ function openSideStoryModal(d) {
       allCharsInVault.map(cn => `<option value="${escapeHtml(cn)}" ${charFilter === cn ? 'selected' : ''}>角色：${escapeHtml(cn)} (${vault.filter(s => s.charName === cn).length})</option>`).join('');
 
     const archiveHtml = !visibleSlice.length
-      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 换装存图」可随时切换哑光纸墨色卡、初夏明朝/新致宋字体与字号！</div>`
+      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 换装存图」可随时切换 8 款版式（含电子蝴蝶/哥特玫瑰）与 12 色无灰纸墨！</div>`
       : visibleSlice.map((st, idx) => {
         const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
         const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
@@ -3977,7 +3726,7 @@ function openSideStoryModal(d) {
     body.innerHTML = `
       <div class="he-card">
         <div class="he-card-head">
-          <span>心动番外创作台（出版级哑光纸墨换肤 + 社区界面生成）</span>
+          <span>心动番外创作台（8大高定版式 + 12色无灰纸墨 + 社区网页卡片）</span>
           <div class="he-row">
             <button type="button" class="he-btn" id="he-ss-open-fonts">${ICONS.feather} <span>字库</span></button>
             <button type="button" class="he-btn" id="he-ss-open-workshop">${ICONS.code} <span>工坊/正则</span></button>
@@ -4444,7 +4193,7 @@ function openSideStoryModal(d) {
       });
     });
   }
-  openSubModal(`心动番外总馆 · 哑光纸墨换肤与现代卡片工坊`, `<div></div>`, false, body => {
+  openSubModal(`心动番外总馆 · 8大版式与12色无灰纸墨工坊`, `<div></div>`, false, body => {
     body.addEventListener('click', e => {
       const red = e.target.closest('.he-redact-bar');
       if (red) { e.stopPropagation(); red.classList.toggle('is-open'); }
@@ -4452,8 +4201,8 @@ function openSideStoryModal(d) {
     renderBox(body);
   });
 }
-// === [v1.8.1 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
- // === [v1.8.1 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节下篇 ~ 第 8 节主面板挂载）] ===
+// === [v1.8.2 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
+ // === [v1.8.2 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节下篇 ~ 第 8 节主面板挂载）] ===
 
 function openThemePickerModal() {
   const cur = globalSettings.theme || 'auto';
@@ -5107,7 +4856,7 @@ function openBackupModal(d) {
 }
 
 // =========================================================================
-// 八、零抢占两阶段挂载（单行极简阅读器顶栏 + 可折叠 #he-tv-skin-drawer）
+// 八、零抢占两阶段挂载（单行清爽阅读器顶栏 + 可折叠 #he-tv-skin-drawer）
 // =========================================================================
 
 let lastFabHiddenState = null;
@@ -5156,7 +4905,7 @@ function mountFullPanelDOM() {
         <div class="he-sub-header">
           <div class="he-sub-title" id="he-tv-title">番外阅读</div>
           <div class="he-row" style="flex-wrap:nowrap !important; gap:5px !important;">
-            <button type="button" class="he-btn" id="he-tv-toggle-skin" title="展开/收起版式、哑光纸墨、字体与字号">${ICONS.palette} <span>装帧</span></button>
+            <button type="button" class="he-btn" id="he-tv-toggle-skin" title="展开/收起版式、纸墨、字体与字号">${ICONS.palette} <span>装帧</span></button>
             <button type="button" class="he-btn he-btn-primary" id="he-tv-save-img" title="保存高清长图">${ICONS.image} <span>长图</span></button>
             <button type="button" class="he-btn" id="he-tv-save-html" title="导出独立HTML">${ICONS.download} <span>HTML</span></button>
             <button type="button" class="he-btn" id="he-tv-copy-txt" title="复制纯文本"><span>复制</span></button>
@@ -5579,8 +5328,8 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.8.1 第 6 段到此完整结束！回复“继续”获取最后第 7 段收官] ===
- // === [v1.8.1 第 7 段起点：紧接第 6 段末尾粘贴（第 8 节尾 ~ 第 11 节，直至文件闭合）] ===
+// === [v1.8.2 第 6 段到此完整结束！回复“继续”获取最后第 7 段收官] ===
+ // === [v1.8.2 第 7 段起点：紧接第 6 段末尾粘贴（第 8 节尾 ~ 第 11 节，直至文件闭合）] ===
 
 function mountExtensionMenuEntries() {
   try {
@@ -6374,7 +6123,7 @@ async function handleGenerateOpeningToZero(d) {
   const op = d.openingDraft || {};
   const userName = ctx.name1 || 'User';
   const charName = ctx.name2 || 'Char';
-  const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES;
+  const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES[2];
   const statusLine = op.keepStatusTheater
     ? '- 组件规范：请按当前预设或世界书的原有格式，正常保留思维链、角色心声弹幕、状态栏或尾声小剧场等附加模块。'
     : '- 纯净画面：本次仅需呈现开篇正文（可保留预设内嵌的行间小彩蛋，但省略底部的状态面板或尾声小剧场）。';
@@ -7489,7 +7238,7 @@ function fireInit() {
 const initCtx = getCtx();
 const initEs = initCtx.eventSource || window.eventSource;
 const initEt = initCtx.event_types || window.event_types;
-if (initEs && initEt && initEt.APP_READY) initEs.on(initEt.APP_READY, fireInit);
+if (initEs && initEt && initEt.APP_READY) initEs.on(initEs.APP_READY, fireInit);
 
 const t0 = Date.now();
 const iv = setInterval(() => {
