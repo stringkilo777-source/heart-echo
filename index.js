@@ -1322,7 +1322,8 @@ You are an objective literary archivist analyzing a private adult fictional role
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
   }
-  // === [v1.// === [v1.7.0 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
+  // === [v1.7.0 第 3 段到此完整结束！零截断安全收尾，请紧接下方粘贴第 4 段] ===
+ // === [v1.7.0 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
@@ -2222,7 +2223,7 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
 }
 // === [v1.7.0 第 4 段到此完整结束！零截断安全收尾，请紧接下方粘贴第 5 段] ===
-// === [v1.7.0 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：四维换装阅读器与番外创作台）] ===
+ // === [v1.7.0 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：四维换装阅读器与番外创作台）] ===
 
 // =========================================================================
 // 七、弹窗系统、全屏四维实时换装阅读器与双轨番外创作台
@@ -3373,7 +3374,6 @@ function openSideStoryModal(d) {
   openSubModal(`心动番外总馆 · 720种高定换装与现代社区工坊`, `<div></div>`, false, body => renderBox(body));
 }
 // === [v1.7.0 第 5 段到此完整结束！零截断安全收尾，请紧接下方粘贴第 6 段] ===
-
  // === [v1.7.0 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节下篇 ~ 第 9 节上篇）] ===
 
 function openThemePickerModal() {
