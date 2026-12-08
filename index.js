@@ -2,24 +2,25 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、双层物理隔离排版锁、云端真字库与防歪框铁甲 (HeartEcho v1.8.0)
+// 一、常量、清瘦防伪粗排版锁、精准云端字库与防歪框铁甲 (HeartEcho v1.8.1)
 // =========================================================================
 
 const PLUGIN_ID = 'heart-echo';
 const PLUGIN_NAME = '心语回响';
-const PLUGIN_VERSION = '1.8.0';
+const PLUGIN_VERSION = '1.8.1';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
 const STORAGE_VAULT_KEY = 'he_side_story_vault_v1';
 const STORAGE_MIGRATED_KEY = 'he_vault_migrated_v166';
 const STORAGE_EMERGENCY_KEY = 'he_emergency_floor_backup_v1';
+const STORAGE_CUSTOM_FONTS_KEY = 'he_imported_fonts_v1';
 const FLOOR_MARK = '<!-- HEART_ECHO_SUMMARY_BLOCK -->';
 const DEFAULT_CLEAN_TAGS = 'meow_FM, thinking, thought, reasoning, status, 状态栏';
 
 const CORE_FAILSAFE_CSS = `
 #he-root { position:fixed !important; top:0 !important; left:0 !important; width:0 !important; height:0 !important; margin:0 !important; padding:0 !important; border:0 !important; overflow:visible !important; pointer-events:none !important; z-index:2000020 !important; isolation:isolate !important; }
-#he-backdrop, #he-submodal, #he-theater-viewer, #he-finish-alert { position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; height:100dvh !important; display:none !important; align-items:center !important; justify-content:center !important; pointer-events:auto !important; background:rgba(0,0,0,0.76) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; z-index:2000030 !important; transform:translateZ(0) !important; }
+#he-backdrop, #he-submodal, #he-theater-viewer, #he-finish-alert { position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; height:100dvh !important; display:none !important; align-items:center !important; justify-content:center !important; pointer-events:auto !important; background:rgba(0,0,0,0.78) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; z-index:2000030 !important; transform:translateZ(0) !important; }
 #he-panel { isolation:isolate !important; transform:translateZ(0) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #he-submodal { z-index:2000050 !important; }
 #he-theater-viewer { z-index:2000065 !important; background:rgba(0,0,0,0.88) !important; padding:6px !important; }
@@ -47,12 +48,12 @@ const CORE_FAILSAFE_CSS = `
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== 全屏阅读器 + 直观横向胶囊 & A字纸墨色卡抽屉 ===== */
+/* ===== 阅读器顶栏与直观横向胶囊 + A字纸墨抽屉 ===== */
 #he-theater-viewer .he-theater-viewer-box { width:98vw !important; max-width:860px !important; height:95vh !important; height:94dvh !important; }
 #he-theater-viewer .he-sub-header { padding:7px 11px !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-theater-viewer .he-sub-title { font-size:13px !important; min-width:0 !important; flex:1 1 auto !important; }
-#he-theater-viewer .he-theater-viewer-body { padding:12px 8px 28px !important; }
-#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:8px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:44vh; overflow-y:auto; }
+#he-theater-viewer .he-theater-viewer-body { padding:14px 8px 30px !important; }
+#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:8px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:45vh; overflow-y:auto; }
 #he-tv-skin-drawer.he-open { display:flex !important; }
 #he-root .he-drawer-row { display:flex; align-items:center; gap:7px; width:100%; }
 #he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:34px !important; font-weight:600 !important; }
@@ -60,66 +61,95 @@ const CORE_FAILSAFE_CSS = `
 #he-root .he-chip-scroll::-webkit-scrollbar { display:none; }
 #he-root button.he-pill-chip { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; padding:5px 11px !important; height:27px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; box-shadow:none !important; }
 #he-root button.he-pill-chip.is-on { border:1.5px solid var(--he-accent) !important; background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
-#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:38px !important; min-width:38px !important; height:32px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:14px !important; font-weight:700 !important; line-height:1 !important; cursor:pointer !important; border:1.5px solid rgba(128,128,128,0.28) !important; box-shadow:0 2px 5px rgba(0,0,0,0.2) !important; padding:0 !important; position:relative !important; }
+#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:36px !important; min-width:36px !important; height:31px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:600 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.32) !important; box-shadow:0 1px 4px rgba(0,0,0,0.18) !important; padding:0 !important; }
 #he-root button.he-swatch-a.is-on { outline:2px solid var(--he-accent) !important; outline-offset:1px !important; transform:translateY(-1px) !important; }
-#he-root button.he-swatch-a i { display:block !important; width:14px !important; height:2.5px !important; border-radius:2px !important; margin-top:2px !important; }
+#he-root button.he-swatch-a i { display:block !important; width:13px !important; height:2px !important; border-radius:2px !important; margin-top:2px !important; }
 
-/* ===== ★ v1.8 核心：装饰骨架锁死 vs 正文缩放与云端字体物理隔离 ===== */
-#he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:650px; margin:0 auto; box-sizing:border-box !important; }
+/* ===== ★ v1.8.1 清瘦纸墨引擎：阻断安卓伪粗体发糊 + 穿透全局美化字体插件 ===== */
+#he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap {
+  width: 100%;
+  max-width: 636px;
+  margin: 0 auto;
+  box-sizing: border-box !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+  font-synthesis: none !important;
+}
 #he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock,
 #he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, system-ui, sans-serif !important;
-  font-size: 11px !important;
-  line-height: 1.15 !important;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
   white-space: nowrap !important;
   flex-shrink: 0 !important;
+  font-weight: 400 !important;
 }
 #he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone,
 #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p,
+#he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock),
 #he-root .he-stage-wrap .he-prose-zone h3, .he-theater-sandbox .he-prose-zone h3,
 #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote,
 #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock),
 #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em,
 #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong {
   font-family: var(--he-ff) !important;
+  font-synthesis: none !important;
 }
 #he-root .he-stage-wrap .he-prose-title, .he-theater-sandbox .he-prose-title {
-  font-size: calc(var(--he-fs) * 1.35) !important;
-  line-height: 1.38 !important;
-  font-weight: 700 !important;
+  font-size: calc(var(--he-fs) * 1.34) !important;
+  line-height: 1.42 !important;
+  font-weight: var(--he-title-fw, 500) !important;
+  letter-spacing: 0.05em !important;
   color: var(--he-ink) !important;
   -webkit-text-fill-color: var(--he-ink) !important;
   margin: 0 0 10px 0 !important;
 }
-#he-root .he-stage-wrap .he-coords-tag, .he-theater-sandbox .he-coords-tag {
-  display: inline-block !important;
-  font-size: calc(var(--he-fs) * 0.82) !important;
-  line-height: 1.45 !important;
+#he-root .he-stage-wrap .he-coords-line, .he-theater-sandbox .he-coords-line {
+  font-size: calc(var(--he-fs) * 0.8) !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.04em !important;
   color: var(--he-accent) !important;
   -webkit-text-fill-color: var(--he-accent) !important;
-  background: var(--he-mark) !important;
-  padding: 3px 9px !important;
-  border-radius: 3px !important;
-  margin: 0 0 12px 0 !important;
+  margin: 0 0 14px 0 !important;
 }
 #he-root .he-stage-wrap .he-prose-epigraph, .he-theater-sandbox .he-prose-epigraph {
-  font-size: calc(var(--he-fs) * 0.9) !important;
-  line-height: 1.72 !important;
-  color: var(--he-muted) !important;
-  -webkit-text-fill-color: var(--he-muted) !important;
-  border-left: 2.5px solid var(--he-accent) !important;
-  background: var(--he-mark) !important;
-  padding: 8px 13px !important;
-  margin: 0 0 16px 0 !important;
-  border-radius: 0 4px 4px 0 !important;
+  font-size: calc(var(--he-fs) * 0.88) !important;
+  line-height: 1.76 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--he-sub) !important;
+  -webkit-text-fill-color: var(--he-sub) !important;
+  border-left: 2px solid var(--he-accent) !important;
+  padding: 4px 0 4px 13px !important;
+  margin: 0 0 20px 0 !important;
+  background: transparent !important;
 }
 #he-root .he-stage-wrap .he-prose-p, .he-theater-sandbox .he-prose-p {
   font-size: var(--he-fs) !important;
   line-height: var(--he-lh) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.028em !important;
   color: var(--he-ink) !important;
   -webkit-text-fill-color: var(--he-ink) !important;
-  margin: 0 0 0.98em 0 !important;
+  margin: 0 0 1.05em 0 !important;
   text-align: justify !important;
+}
+#he-root .he-stage-wrap .he-prose-meta-p, .he-theater-sandbox .he-prose-meta-p {
+  font-size: calc(var(--he-fs) * 0.92) !important;
+  line-height: 1.65 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--he-sub) !important;
+  -webkit-text-fill-color: var(--he-sub) !important;
+  margin: 0 0 0.45em 0 !important;
+}
+#he-root .he-stage-wrap .he-prose-sign-p, .he-theater-sandbox .he-prose-sign-p {
+  font-size: calc(var(--he-fs) * 0.94) !important;
+  line-height: 1.7 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--he-ink) !important;
+  -webkit-text-fill-color: var(--he-ink) !important;
+  margin: 0.8em 0 0.3em 0 !important;
+  text-align: right !important;
 }
 #he-root .he-stage-wrap .he-prose-p span:not(.he-side-note),
 #he-root .he-stage-wrap .he-prose-p em,
@@ -130,11 +160,11 @@ const CORE_FAILSAFE_CSS = `
 }
 #he-root .he-stage-wrap .he-side-note, .he-theater-sandbox .he-side-note {
   display: inline-block !important;
-  font-size: 0.85em !important;
+  font-size: 0.84em !important;
   line-height: 1.4 !important;
   padding: 1px 7px !important;
   margin: 0 4px !important;
-  border-radius: 4px !important;
+  border-radius: 3px !important;
   vertical-align: baseline !important;
 }
 #he-root .he-stage-wrap .he-redact-bar, .he-theater-sandbox .he-redact-bar {
@@ -155,13 +185,13 @@ const CORE_FAILSAFE_CSS = `
 }
 #he-root .he-hero-fade, .he-theater-sandbox .he-hero-fade {
   width: 100% !important;
-  height: 152px !important;
+  height: 156px !important;
   object-fit: cover !important;
   object-position: center 22% !important;
   display: block !important;
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%) !important;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0) 100%) !important;
-  margin-bottom: -26px !important;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.94) 44%, rgba(0,0,0,0) 100%) !important;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.94) 44%, rgba(0,0,0,0) 100%) !important;
+  margin-bottom: -24px !important;
   pointer-events: none !important;
 }
 `;
@@ -174,31 +204,126 @@ function injectFailsafeCoreStyles() {
   (document.head || document.documentElement).appendChild(st);
 }
 
-// ★ 安卓手机端真·云端开源中文字库按需挂载引擎（国内高速分包镜像，点哪个真切哪个）
-const CLOUD_FONT_URLS = {
-  oldsong: 'https://fontsapi.zeoseven.com/309/main/result.css',
-  kaiti: 'https://fontsapi.zeoseven.com/292/main/result.css',
-  mingchao: 'https://fontsapi.zeoseven.com/256/main/result.css',
-  songti: 'https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap'
-};
+// ★ 色彩明度与 55% 混合算法（复刻顶级阅读器 3 色克制法则，100% 杜绝看不清字）
+function heHexToRgb(hex) {
+  let h = String(hex || '').trim().replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (h.length !== 6) return { r: 34, g: 34, b: 34 };
+  const n = parseInt(h, 16);
+  if (isNaN(n)) return { r: 34, g: 34, b: 34 };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function heMixColorHex(fgHex, bgHex, ratioToBg) {
+  const a = heHexToRgb(fgHex);
+  const b = heHexToRgb(bgHex);
+  const r = Math.round(a.r + (b.r - a.r) * ratioToBg);
+  const g = Math.round(a.g + (b.g - a.g) * ratioToBg);
+  const bl = Math.round(a.b + (b.b - a.b) * ratioToBg);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+// ★ 严格对齐《毛球点心铺》JSON 官方 fontFamily，全程单引号零 HTML 截断！
+const BUILTIN_SS_FONTS = [
+  {
+    id: 'chuxia', short: '初夏明朝', name: '字体 · 初夏明朝体 (清冷纤细文学宋·首选)',
+    url: 'https://fontsapi.zeoseven.com/272/main/result.css',
+    stack: "'Early Summer Serif VF', 'Noto Serif CJK', serif", titleWeight: 500
+  },
+  {
+    id: 'zhisong', short: '霞鹜新致宋', name: '字体 · 霞鹜新致宋 (秀逸清瘦古籍宋·不发粗)',
+    url: 'https://fontsapi.zeoseven.com/22/main/result.css',
+    stack: "'LXGW Neo ZhiSong', 'LXGW ZhiSong CL', serif", titleWeight: 400
+  },
+  {
+    id: 'fangsong', short: '朱雀仿宋', name: '字体 · 朱雀仿宋 (清隽古风雕版仿宋)',
+    url: 'https://fontsapi.zeoseven.com/7/main/result.css',
+    stack: "'Zhuque Fangsong (technical preview)', serif", titleWeight: 400
+  },
+  {
+    id: 'oldsong', short: '京华老宋', name: '字体 · 京华老宋体 (复古铅字印书感)',
+    url: 'https://fontsapi.zeoseven.com/309/main/result.css',
+    stack: "'KingHwaOldSong', serif", titleWeight: 400
+  },
+  {
+    id: 'kaiti', short: '霞鹜文楷', name: '字体 · 霞鹜文楷 (温润清雅手写楷)',
+    url: 'https://fontsapi.zeoseven.com/292/main/result.css',
+    stack: "'LXGW WenKai', serif", titleWeight: 500
+  },
+  {
+    id: 'clearhan', short: '屏显臻宋', name: '字体 · 屏显臻宋 (现代出版文库书宋)',
+    url: 'https://fontsapi.zeoseven.com/79/main/result.css',
+    stack: "'Clear Han Serif', 'Noto Serif CJK', serif", titleWeight: 600
+  },
+  {
+    id: 'xieyi', short: '写意手书', name: '字体 · 写意手书体 (灵动私密信笺手写)',
+    url: 'https://fontsapi.zeoseven.com/802/main/result.css',
+    stack: "'YShi-Written', cursive, serif", titleWeight: 400
+  },
+  {
+    id: 'mingchao', short: '汇文明朝', name: '字体 · 汇文明朝体 (已去伪粗·复古报刊铅字)',
+    url: 'https://fontsapi.zeoseven.com/256/main/result.css',
+    stack: "'Huiwen-mincho', serif", titleWeight: 400
+  },
+  {
+    id: 'sans', short: '清雅黑体', name: '字体 · 更纱现代细黑 (冷冽极简无衬线)',
+    url: 'https://fontsapi.zeoseven.com/161/main/result.css',
+    stack: "'Sarasa Gothic SC', 'PingFang SC', sans-serif", titleWeight: 600
+  },
+  {
+    id: 'inherit_st', short: '跟随酒馆', name: '字体 · 跟随酒馆当前全局美化字体',
+    url: '',
+    stack: 'inherit', titleWeight: 600
+  }
+];
+
+let importedFontsCache = null;
+
+function loadImportedCustomFonts() {
+  if (Array.isArray(importedFontsCache)) return importedFontsCache;
+  try {
+    const raw = localStorage.getItem(STORAGE_CUSTOM_FONTS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    importedFontsCache = Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    importedFontsCache = [];
+  }
+  return importedFontsCache;
+}
+
+function saveImportedCustomFonts(list) {
+  importedFontsCache = Array.isArray(list) ? list : [];
+  try { localStorage.setItem(STORAGE_CUSTOM_FONTS_KEY, JSON.stringify(importedFontsCache)); } catch (_) {}
+}
+
+function getAllAvailableSkinFonts() {
+  return [...BUILTIN_SS_FONTS, ...loadImportedCustomFonts()];
+}
 
 function ensureCloudFontLoaded(fontId) {
   try {
-    const url = CLOUD_FONT_URLS[fontId];
-    if (!url) return;
-    const linkId = 'he-cloud-font-' + fontId;
+    const all = getAllAvailableSkinFonts();
+    const f = all.find(x => x.id === fontId);
+    if (!f || !f.url) return;
+    const linkId = 'he-webfont-' + String(f.id).replace(/[^a-zA-Z0-9_-]/g, '');
     if (document.getElementById(linkId)) return;
     const link = document.createElement('link');
     link.id = linkId;
     link.rel = 'stylesheet';
-    link.href = url;
+    link.setAttribute('fetchpriority', 'low');
+    link.href = f.url;
     (document.head || document.documentElement).appendChild(link);
   } catch (_) {}
 }
 
+function preloadCoreBuiltInFonts() {
+  ['chuxia', 'zhisong', 'oldsong', 'kaiti'].forEach(ensureCloudFontLoaded);
+  if (globalSettings?.ssSkinFont) ensureCloudFontLoaded(globalSettings.ssSkinFont);
+}
+
 function ensureArtisticWebFontsLoaded(preferredFontId) {
+  preloadCoreBuiltInFonts();
   if (preferredFontId) ensureCloudFontLoaded(preferredFontId);
-  else ensureCloudFontLoaded(globalSettings?.ssSkinFont || 'oldsong');
 }
 
 const THEME_LIST = [
@@ -336,9 +461,11 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
+// === [v1.8.1 第 1 段到此完整结束！请紧接下方粘贴第 2 段] ===
+ // === [v1.8.1 第 2 段起点：紧接第 1 段末尾粘贴] ===
 
 // =========================================================================
-// 二、双层原话分流提示词 & v1.8 全题材原创媒介拟物装帧矩阵
+// 二、双层原话分流提示词 & 出版级哑光纸墨配置矩阵
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -425,212 +552,138 @@ const BUILTIN_PROMPTS = [
 2. 独立解谜目标与硬核状态：在 careerLine 推进角色自身的生存/解谜筹划，精确更新异能冷却、物资余量与 NPC 存活立场。` + BASE_JSON_SCHEMA
   }
 ];
-// === [v1.8.0 第 1 段到此完整结束！请紧接下方粘贴第 2 段] ===
- // === [v1.8.0 第 2 段起点：紧接第 1 段末尾粘贴] ===
 
-// ★ 8 款原创媒介拟物版式 + 自由工坊槽（自动兼容旧存档版式 ID）
+// ★ 6 款高定出版级版式 + 自由工坊（砍掉一切土味粗框、假窗户、瓷砖网格与撞脸胶片孔）
 const SS_LAYOUTS = [
-  { id: 'bookpage', short: '宣纸批注', name: '版式 · 宣纸批注 (仿真纸纹/坐标眉批)' },
-  { id: 'inkseal', short: '水墨闲章', name: '版式 · 水墨闲章 (古风素笺/名尾朱砂印)' },
-  { id: 'darkroom', short: '暗房银盐', name: '版式 · 暗房银盐 (冲印齿孔/书摘大留白)' },
-  { id: 'grimoire', short: '羊皮秘典', name: '版式 · 羊皮秘典 (双线菱蚀/首字下沉)' },
-  { id: 'dossier', short: '诡档封条', name: '版式 · 诡档封条 (怪谈无限流/刮涂黑条)' },
-  { id: 'cassette', short: '旧声B面', name: '版式 · 旧声B面 (双轮磁带/环境声景)' },
-  { id: 'manga', short: '网点漫格', name: '版式 · 网点漫格 (漫画网点/反转独白)' },
-  { id: 'pixelwin', short: '像素甜窗', name: '版式 · 像素甜窗 (复古桌面/虚线手账)' },
-  { id: 'custom_tpl', short: '自由工坊', name: '版式 · 自由工坊 (自定义HTML/酒馆正则)' }
+  { id: 'literary_page', short: '文库书页', name: '版式 · 文库书页 (出版级极简双横线/纯粹耐看)' },
+  { id: 'jiangnan', short: '江南素笺', name: '版式 · 江南素笺 (古风错落竖引/朱砂单字印)' },
+  { id: 'modern_note', short: '现代侧记', name: '版式 · 现代侧记 (Reeden散文风/极细侧线呼吸感)' },
+  { id: 'harbor', short: '暮港声轨', name: '版式 · 暮港声轨 (电影慢镜头/细斜纹时间轨)' },
+  { id: 'noir_gold', short: '暗夜流光', name: '版式 · 暗夜流光 (冷冽细微准星/静音律动谱)' },
+  { id: 'grimoire', short: '古典秘卷', name: '版式 · 古典秘卷 (西幻双细线花角/首字下沉)' },
+  { id: 'custom_tpl', short: '自由工坊', name: '版式 · 自由工坊 (自定义HTML模板/酒馆正则)' }
 ];
 
 const LEGACY_LAYOUT_MAP = {
-  swallow: 'inkseal',
-  library: 'bookpage',
-  harbor: 'darkroom',
-  noir_gold: 'dossier',
-  collage: 'cassette'
+  bookpage: 'literary_page',
+  library: 'literary_page',
+  swallow: 'jiangnan',
+  inkseal: 'jiangnan',
+  darkroom: 'harbor',
+  dossier: 'noir_gold',
+  collage: 'modern_note',
+  cassette: 'modern_note',
+  manga: 'modern_note',
+  pixelwin: 'literary_page'
 };
 
+// ★ 12 款纯正哑光纸墨色卡（零花哨网格！严格遵循 3 色克制法则：纯哑光纸色 + 高对比墨色 + 55% 混合冷淡副色）
 const SS_PALETTES = [
-  {
-    id: 'paper_cinnabar', short: '暖宣', name: '色卡 · 暖宣朱砂 (仿真旧书页/印泥批注)',
-    bg: '#e5dfd5', paper: '#f6f2ea',
-    surfaceBg: 'radial-gradient(rgba(43,41,39,0.032) 1px, transparent 0), linear-gradient(180deg, #faf7f0 0%, #f2ede2 100%)',
-    text: '#262321', muted: '#7d746c', accent: '#9e4737', mark: 'rgba(214,158,78,0.25)', border: 'rgba(125,110,98,0.24)', dark: false
-  },
-  {
-    id: 'cold_indigo', short: '冷黛', name: '色卡 · 冷白黛蓝 (清冽文库纸/钢笔墨蓝)',
-    bg: '#dfe5ec', paper: '#f7f9fb',
-    surfaceBg: 'radial-gradient(rgba(35,55,80,0.028) 1px, transparent 0), linear-gradient(180deg, #fbfcfe 0%, #eef2f6 100%)',
-    text: '#1d242b', muted: '#6b7785', accent: '#355c7d', mark: 'rgba(53,92,125,0.14)', border: 'rgba(65,90,115,0.22)', dark: false
-  },
-  {
-    id: 'noir_glaze', short: '玄金', name: '色卡 · 玄夜鎏金 (曜黑护眼/香槟暗金)',
-    bg: '#09090b', paper: '#131316',
-    surfaceBg: 'radial-gradient(ellipse at 85% 0%, rgba(214,178,110,0.16) 0%, transparent 52%), linear-gradient(180deg, #17161b 0%, #101013 100%)',
-    text: '#eae5dc', muted: '#8f887b', accent: '#d6b26e', mark: 'rgba(214,178,110,0.20)', border: 'rgba(214,178,110,0.28)', dark: true
-  },
-  {
-    id: 'harbor_dusk', short: '暮港', name: '色卡 · 暮港琥珀 (暗房胶片/暖橘柔光)',
-    bg: '#0c0b0e', paper: '#151217',
-    surfaceBg: 'radial-gradient(circle at 86% 10%, rgba(223,154,99,0.20) 0%, transparent 48%), linear-gradient(180deg, #19151c 0%, #110e14 100%)',
-    text: '#ebe5dc', muted: '#9c9288', accent: '#df9a63', mark: 'rgba(223,154,99,0.22)', border: 'rgba(223,154,99,0.28)', dark: true
-  },
-  {
-    id: 'parchment_gold', short: '羊皮', name: '色卡 · 旧羊皮卷 (暖沙牛皮/焦茶古铜)',
-    bg: '#dad0be', paper: '#f3ead9',
-    surfaceBg: 'radial-gradient(circle at 50% 50%, rgba(255,252,244,0.5) 35%, rgba(188,164,128,0.22) 100%), linear-gradient(180deg, #f6efe0 0%, #ece0ca 100%)',
-    text: '#2b221a', muted: '#7a6855', accent: '#8c5327', mark: 'rgba(156,98,52,0.18)', border: 'rgba(138,104,70,0.30)', dark: false
-  },
-  {
-    id: 'forest_mist', short: '松墨', name: '色卡 · 深林松墨 (雨季森绿/萤火青翠)',
-    bg: '#0b1310', paper: '#121e19',
-    surfaceBg: 'radial-gradient(circle at 82% 12%, rgba(117,194,166,0.18) 0%, transparent 48%), linear-gradient(180deg, #16251f 0%, #0f1915 100%)',
-    text: '#deebe5', muted: '#809e92', accent: '#75c2a6', mark: 'rgba(117,194,166,0.20)', border: 'rgba(117,194,166,0.28)', dark: true
-  },
-  {
-    id: 'crimson_velvet', short: '绛契', name: '色卡 · 暗红纸契 (怪谈绛绒/鎏金朱砂)',
-    bg: '#1f080c', paper: '#2d0d13',
-    surfaceBg: 'radial-gradient(circle at 85% 12%, rgba(236,196,130,0.15) 0%, transparent 46%), linear-gradient(175deg, #361017 0%, #240a0f 100%)',
-    text: '#f5eae8', muted: '#c79b9f', accent: '#ecc482', mark: 'rgba(236,196,130,0.20)', border: 'rgba(236,196,130,0.30)', dark: true
-  },
-  {
-    id: 'sakura_cream', short: '樱奶', name: '色卡 · 樱粉奶油 (甜宠手账/莓果玫瑰)',
-    bg: '#f2e4e7', paper: '#fdf7f8',
-    surfaceBg: 'radial-gradient(rgba(201,91,114,0.03) 1px, transparent 0), linear-gradient(180deg, #fffafb 0%, #f9eef1 100%)',
-    text: '#332024', muted: '#87656c', accent: '#c95b72', mark: 'rgba(201,91,114,0.15)', border: 'rgba(201,91,114,0.26)', dark: false
-  },
-  {
-    id: 'celadon_ink', short: '天青', name: '色卡 · 天青烟雨 (宋瓷汝窑/冷灰竹青)',
-    bg: '#d6dfdc', paper: '#eef3f1',
-    surfaceBg: 'linear-gradient(180deg, #f4f8f6 0%, #e5edea 100%)',
-    text: '#1c2826', muted: '#5d736e', accent: '#357369', mark: 'rgba(53,115,105,0.16)', border: 'rgba(53,115,105,0.26)', dark: false
-  },
-  {
-    id: 'abyss_moon', short: '冰海', name: '色卡 · 冰海银月 (深渊幽蓝/冷银极光)',
-    bg: '#070d17', paper: '#0f1826',
-    surfaceBg: 'radial-gradient(ellipse at 85% 10%, rgba(136,188,247,0.18) 0%, transparent 50%), linear-gradient(180deg, #132033 0%, #0b1320 100%)',
-    text: '#e3ecf7', muted: '#7f98b8', accent: '#88bcf7', mark: 'rgba(136,188,247,0.20)', border: 'rgba(136,188,247,0.28)', dark: true
-  }
+  { id: 'lamb_parchment', short: '暖羊皮', name: '纸墨 · 暖绒羊皮 (6k赞同款护眼仿纸/#EAE4DA)', bg: '#dcd5c9', paper: '#eae4da', text: '#2c2a28', accent: '#a2644c', mark: 'rgba(162,100,76,0.16)', dark: false },
+  { id: 'warm_book', short: '旧书米', name: '纸墨 · 米白旧书 (温润实体书页/#F3EFE6)', bg: '#e2ddd2', paper: '#f3efe6', text: '#262422', accent: '#984b3e', mark: 'rgba(152,75,62,0.15)', dark: false },
+  { id: 'pure_porcelain', short: '冷瓷白', name: '纸墨 · 冷白瓷宣 (极简现代文库/#F8F9FA)', bg: '#e3e6ea', paper: '#f8f9fa', text: '#1f2328', accent: '#3b6284', mark: 'rgba(59,98,132,0.14)', dark: false },
+  { id: 'celadon_fog', short: '青瓷灰', name: '纸墨 · 宋瓷烟青 (清冷汝窑微灰青/#E4ECE9)', bg: '#cfd9d5', paper: '#e4ece9', text: '#1e2a27', accent: '#387066', mark: 'rgba(56,112,102,0.15)', dark: false },
+  { id: 'blush_powder', short: '藕荷粉', name: '纸墨 · 浅藕胭脂 (克制低饱和灰粉/#F4E9EB)', bg: '#e3d4d7', paper: '#f4e9eb', text: '#322225', accent: '#b05668', mark: 'rgba(176,86,104,0.15)', dark: false },
+  { id: 'mist_silver', short: '雾银灰', name: '纸墨 · 阴雨雾灰 (失温冷淡现代灰/#E2E4E7)', bg: '#cfd2d6', paper: '#e2e4e7', text: '#202327', accent: '#526173', mark: 'rgba(82,97,115,0.15)', dark: false },
+  { id: 'ink_night', short: '哑光墨', name: '纸墨 · 哑光墨黑 (深夜Kindle柔和黑/#1C1C1E)', bg: '#111113', paper: '#1c1c1e', text: '#e5e1d8', accent: '#cfa670', mark: 'rgba(207,166,112,0.19)', dark: true },
+  { id: 'noir_glaze', short: '玄夜金', name: '纸墨 · 玄夜鎏金 (暗夜黑曜香槟/#151418)', bg: '#0b0b0d', paper: '#151418', text: '#ebe6dd', accent: '#d6b26e', mark: 'rgba(214,178,110,0.19)', dark: true },
+  { id: 'harbor_dusk', short: '暮港橘', name: '纸墨 · 暮港余晖 (暗棕胶片暖琥珀/#181417)', bg: '#0e0c0e', paper: '#181417', text: '#ece4da', accent: '#df9a63', mark: 'rgba(223,154,99,0.20)', dark: true },
+  { id: 'pine_smoke', short: '松烟绿', name: '纸墨 · 雨季松烟 (深林潮湿墨绿/#15201C)', bg: '#0c1310', paper: '#15201c', text: '#dfebe6', accent: '#75bca2', mark: 'rgba(117,188,162,0.19)', dark: true },
+  { id: 'deep_plum', short: '夜紫雾', name: '纸墨 · 深空夜紫 (静谧冷调星云/#1D1B27)', bg: '#111018', paper: '#1d1b27', text: '#e6e4f0', accent: '#b39ddb', mark: 'rgba(179,157,219,0.19)', dark: true },
+  { id: 'wine_velvet', short: '暗酒红', name: '纸墨 · 勃艮第夜 (微醺丝绒暗酒红/#281115)', bg: '#18090c', paper: '#281115', text: '#f4e8e6', accent: '#e5bc7a', mark: 'rgba(229,188,122,0.20)', dark: true }
 ];
 
 const LEGACY_PALETTE_MAP = {
-  salt_kiss: 'cold_indigo',
-  nebula_ash: 'noir_glaze'
+  paper_cinnabar: 'lamb_parchment',
+  parchment_gold: 'warm_book',
+  cold_indigo: 'pure_porcelain',
+  salt_kiss: 'mist_silver',
+  celadon_ink: 'celadon_fog',
+  sakura_cream: 'blush_powder',
+  forest_mist: 'pine_smoke',
+  abyss_moon: 'deep_plum',
+  nebula_ash: 'deep_plum',
+  crimson_velvet: 'wine_velvet'
 };
 
-const SS_FONTS = [
-  {
-    id: 'oldsong', short: '京华老宋', name: '字体 · 京华老宋 (复古铅字书摘感)',
-    stack: '"KingHwa_OldSong", "京华老宋体", "Noto Serif SC", "Songti SC", serif'
-  },
-  {
-    id: 'kaiti', short: '霞鹜文楷', name: '字体 · 霞鹜文楷 (清隽手写信笺感)',
-    stack: '"LXGW WenKai", "LXGW WenKai Screen", "霞鹜文楷", "Kaiti SC", serif'
-  },
-  {
-    id: 'mingchao', short: '汇文明朝', name: '字体 · 汇文明朝 (古籍刀锋印刷感)',
-    stack: '"Huiwen-mincho", "汇文明朝体", "KingHwa_OldSong", "Noto Serif SC", serif'
-  },
-  {
-    id: 'songti', short: '思源书宋', name: '字体 · 思源书宋 (清冷现代文学宋)',
-    stack: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif'
-  },
-  {
-    id: 'sans', short: '清雅黑体', name: '字体 · 清雅黑体 (利落现代无衬线)',
-    stack: '"PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif'
-  },
-  {
-    id: 'inherit_st', short: '跟随酒馆', name: '字体 · 跟随酒馆当前正文美化字体',
-    stack: 'var(--mainFontFamily, inherit)'
-  }
-];
-
 const LEGACY_FONT_MAP = {
-  chuxia: 'songti'
+  songti: 'clearhan'
 };
 
 const SS_SIZES = [
-  { id: 'xs', short: '13px', name: '字号 · 紧凑书摘 (13px)', px: 13, lh: 1.82 },
-  { id: 'sm', short: '14px', name: '字号 · 精致手札 (14px)', px: 14, lh: 1.88 },
-  { id: 'md', short: '15.5px', name: '字号 · 黄金阅读 (15.5px)', px: 15.5, lh: 1.94 },
-  { id: 'lg', short: '17.5px', name: '字号 · 舒朗大字 (17.5px)', px: 17.5, lh: 1.98 },
-  { id: 'xl', short: '19.5px', name: '字号 · 醒目特大 (19.5px)', px: 19.5, lh: 2.02 }
+  { id: 'xs', short: '13px', name: '字号 · 紧凑书摘 (13px)', px: 13, lh: 1.86 },
+  { id: 'sm', short: '14px', name: '字号 · 精致手札 (14px)', px: 14, lh: 1.92 },
+  { id: 'md', short: '15.5px', name: '字号 · 黄金舒适 (15.5px)', px: 15.5, lh: 1.96 },
+  { id: 'lg', short: '17px', name: '字号 · 舒朗大字 (17px)', px: 17, lh: 2.0 },
+  { id: 'xl', short: '19px', name: '字号 · 护眼特大 (19px)', px: 19, lh: 2.04 }
 ];
 
-const DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; padding:28px 24px; background:var(--he-paper); color:var(--he-ink); border:1px solid var(--he-line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.16);">
-  <div class="he-chrome-lock" style="display:flex; justify-content:space-between; color:var(--he-muted); border-bottom:1px solid var(--he-line); padding-bottom:10px; margin-bottom:14px;">
-    <span>{{char}} · 自由工坊</span>
+const DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; padding:34px 28px; background:var(--he-paper); color:var(--he-ink); border:1px solid var(--he-line); border-radius:6px;">
+  <div class="he-chrome-lock" style="display:flex; justify-content:space-between; color:var(--he-sub); border-bottom:1px solid var(--he-line); padding-bottom:10px; margin-bottom:18px;">
+    <span>assistant</span>
     <span>{{date}}</span>
   </div>
   <div class="he-prose-zone">
-    <div class="he-coords-tag">{{coords}}</div>
     <h3 class="he-prose-title">{{title}}</h3>
-    <blockquote class="he-prose-epigraph">{{epigraph}}</blockquote>
     <div>{{body}}</div>
   </div>
 </div>`;
 
-const LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的文学番外与私密心理主笔。本次内容将直接灌入「心语回响 v1.8 原创媒介排版引擎」，**请只输出纯净文学正文与下方规定的轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
-【头部动态微组件规范（前 1~4 行按序输出，引擎会自动拆解为书眉坐标、题记与环境声景，每篇量身定制切勿千篇一律！）】：
+const LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的文学番外与私密心理主笔。本次内容将直接灌入「换肤书页排版引擎」，**请只输出纯净文学正文与轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
+【头部动态信息规范（前 1~3 行按需输出，引擎会自动拆解为极简书眉与题记）】：
 1. 第 1 行必填专属短标题：\`<!-- TITLE: 6到14字极具画面感的本篇专属标题 -->\`
-2. 第 2 行选填当幕时空天气坐标：\`<!-- COORDS: 具体时辰日期 · 具体地点 · 天气/温度/光影 -->\`（如：\`冬夜 23:40 · 旧书店二楼阁楼 · 微雪 -2°C\`）
-3. 第 3 行选填本篇专属一句话题记：\`<!-- EPIGRAPH: 贴合本篇心境的一句简短文学题记或潜台词引语 -->\`
-4. 第 4 行选填当幕环境白噪音/氛围曲：\`<!-- AMBIENT: 细微环境声景或曲目意象 -->\`（如：\`檐角融雪滴落与旧磁带沙沙声\`）
+2. 第 2 行选填当幕时空天气小标：\`<!-- COORDS: 具体时辰 · 具体地点 · 天气/光影 -->\`
+3. 第 3 行选填本篇专属一句话题记：\`<!-- EPIGRAPH: 贴合本篇心境的一句简短文学引语 -->\`
 
-【正文排版与五种高定视觉语法（空一行后写 750~1350 字正文，段落间空一行留出呼吸感）】：
-- **荧光笔划重点**（1~2句最戳心的核心动作或台词）：用双等号包裹 \`==唯独在看她时乱了呼吸==\`
+【正文排版与轻量标记（空一行后写 750~1350 字正文，段落间空一行留出呼吸感）】：
+- **重点划亮金句**（1~2句核心动作或台词）：用双等号包裹 \`==唯独在看她时乱了呼吸==\`
 - **划掉的嘴硬真心话**：用双波浪线包裹 \`~~其实根本舍不得放她走~~\`
 - **行间侧批 / 亲笔批注**：用方括号包裹 \`[批：荒唐，下次不许了]\`
 - **未说出口的微光心声**：用单星号包裹 \`*再靠近半步就好了。*\`
-- **可点击刮开的机密黑涂词**（适合怪谈/隐秘档案/羞于启齿的字眼）：用双层方括号包裹 \`[[不可言说的执念]]\`
+- **点击刮开的隐秘涂抹词**（按需偶用）：用双层方括号包裹 \`[[羞于启齿的字眼]]\`
 严守角色性格底色与认知隔离，严禁输出主线状态栏或选项。`;
 
 const MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师兼互动叙事主笔。
-请根据【创作主题】设计极具现代高定审美的自包含 HTML 界面卡片（如：带阶梯折叠线与 OP 高亮徽章的暗黑磨砂树洞社区；纯正克制的 iOS 备忘录勾选清单与未发出草稿叠层；带黑条涂抹解密质感的调查局机密档案等）！
-【输出格式与现代审美铁律（必守）】：
+请根据【创作主题】设计极具现代高定审美的自包含 HTML 界面卡片（如：暗黑磨砂匿名论坛盖楼；纯正克制的手机备忘录清单与草稿箱；双栏对照机密档案表等）！
+【输出格式与审美铁律】：
 1. **第一行必须且只能输出专属短标题**：格式严格为 \`<!-- TITLE: 6到14字专属小标题 -->\`。
 2. 第二行起紧接唯一外层根容器 \`<div style="max-width:640px; margin:0 auto; ...">...</div>\`，全部使用**内联 \`style="..."\`** 实现（严禁 \`<script>\`、严禁外部图片链接）。
-3. **审美红线**：彻底摒弃老套廉价的“米黄横线稿纸 + 红圆圈假手印”与老旧蓝白表格！采用现代高定留白、微圆角卡片层次、胶囊标签、左侧缩进引导线与克制的莫兰迪/暗金点缀色。
-4. **跨端对比度铁律**：根容器与所有子卡片必须显式写死 \`background\` 与高对比度 \`color\`，内容饱满（700~1300字），严禁输出状态栏或选项。`;
+3. 摒弃老套米黄横线稿纸与红圆圈假手印！根容器与子卡片必须显式写明高对比度 \`background\` 与 \`color\`，内容饱满（700~1300字），严禁输出状态栏或选项。`;
 
 const BUILTIN_SIDE_STORIES = [
   {
-    id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'inkseal', defPalette: 'paper_cinnabar',
-    name: '[高定装帧] 深夜未寄出的隐秘信 / 藏匿手札（可自由换肤）',
-    content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==荧光笔重点字句==。'
+    id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'jiangnan', defPalette: 'lamb_parchment',
+    name: '[换肤书页] 深夜未寄出的隐秘信 / 藏匿手札',
+    content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==重点字句==。'
   },
   {
-    id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'bookpage', defPalette: 'cold_indigo',
-    name: '[高定装帧] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）',
-    content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《自我剖析侧记》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。'
+    id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'warm_book',
+    name: '[换肤书页] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）',
+    content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《检讨与自我剖析书》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。'
   },
   {
-    id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'parchment_gold',
-    name: '[高定装帧] 暗格密卷 / 观察手记 · 亲笔朱砂侧批',
+    id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book',
+    name: '[换肤书页] 暗格密卷 / 观察手记 · 亲笔朱砂侧批',
     content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻撰写正文，并在关键段落后用 `[批：主控角色的亲笔私密批语]` 插入多条主控角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！'
   },
   {
-    id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'darkroom', defPalette: 'harbor_dusk',
-    name: '[高定装帧] 暗房银盐切片 · TA视角偷藏的某瞬慢镜头',
-    content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影胶片慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA极力压抑的心跳。'
-  },
-  {
-    id: 'ss_dossier', builtin: true, renderMode: 'skin', defLayout: 'dossier', defPalette: 'noir_glaze',
-    name: '[高定装帧] 诡档封条 / 异常观测记录（支持点击刮开黑涂词）',
-    content: '请以机密观测卷宗或隐秘执念档案的口吻，记录主控角色对User的危险洞察、反常偏执或副本规则暗记；在最核心的软肋、真名或羞于直视的欲念处使用 3~5 处 `[[被黑条涂抹的机密真话]]` 供读者点击刮开！'
+    id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'harbor_dusk',
+    name: '[换肤书页] 暮港电影切片 · TA视角偷藏的某瞬慢镜头',
+    content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA极力压抑的心跳。'
   },
   {
     id: 'ss_forum', builtin: true, renderMode: 'html',
-    name: '[现代UI结构] 黑金树洞社区热帖 + 阶梯楼中楼扒马',
+    name: '[AI画网页] 匿名树洞社区热帖 + 阶梯楼中楼扒马',
     content: '请脑洞主控角色（或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的热帖！采用现代高颜值黑金/深灰圆角卡片瀑布流设计：包含带胶囊标签的主楼、带左侧阶梯缩进引导线的楼中楼犀利热评、以及顶着 `[OP]` 徽章嘴硬回复的楼主，贴合真实性格反差。'
   },
   {
     id: 'ss_phone', builtin: true, renderMode: 'html',
-    name: '[现代UI结构] iOS 极简备忘录清单 & 未发送草稿叠层',
+    name: '[AI画网页] 手机极简备忘录清单 & 未发送草稿箱',
     content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代极简卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。'
   },
   {
     id: 'ss_cp', builtin: true, renderMode: 'html',
-    name: '[现代UI结构] 调查局黑条涂抹解密档案 · 双人博弈鉴定',
+    name: '[AI画网页] 调查局黑条涂抹解密档案 · 双人博弈鉴定',
     content: '请设计一份高定冷灰蓝/暗黑机密档案袋风格的《双人心理博弈与宿命相性解密报告》：使用现代网格信息卡、等宽编号、`[EYES ONLY]` 角标、「角色嘴硬表象 vs 潜台词真相」双栏对照，并将最核心的偏执软肋做成半透底的涂抹解密块，犀利剖析双方拉扯张力。'
   }
 ];
@@ -680,7 +733,7 @@ function createDefaultSettings() {
     sideStoryPresets: [], activeSideStoryId: 'ss_letter', customSideStoryPrompt: BUILTIN_SIDE_STORIES[0].content,
     customSideStoryRenderMode: 'skin',
     ssContextFloors: 15,
-    ssSkinLayout: 'bookpage', ssSkinPalette: 'paper_cinnabar', ssSkinFont: 'oldsong', ssSkinSize: 'md',
+    ssSkinLayout: 'literary_page', ssSkinPalette: 'lamb_parchment', ssSkinFont: 'chuxia', ssSkinSize: 'md',
     ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: DEFAULT_CUSTOM_SKIN_TPL,
     enableSideStoryStyle: true, sideStoryStylePrompt: '',
@@ -688,11 +741,11 @@ function createDefaultSettings() {
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
 }
-// === [v1.8.0 第 2 段到此完整结束！回复“继续”获取第 3、4 段] ===
- // === [v1.8.0 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节装帧渲染引擎）] ===
+// === [v1.8.1 第 2 段到此完整结束！回复“继续”获取第 3、4 段] ===
+ // === [v1.8.1 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节装帧渲染引擎）] ===
 
 // =========================================================================
-// 三、高速缓存、旧版 ID 无损映射与安全持久化
+// 三、高速缓存、旧版配置无损映射与安全持久化
 // =========================================================================
 
 let globalSettings = createDefaultSettings();
@@ -810,23 +863,19 @@ function migrateLegacyChatStoriesToVault(chatData, fallbackCharName, fallbackCha
 }
 
 function extractAiCustomTitle(rawText, fallbackTitle) {
-  let str = String(rawText || '');
-  const meta = { coords: '', epigraph: '', ambient: '' };
+  const str = String(rawText || '');
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    if (m && m[1]) {
-      return m[1].replace(/[\r\n<>]/g, '').trim();
-    }
-    return '';
+    return (m && m) ? m.replace(/[\r\n<>]/g, '').trim() : '';
   };
-  meta.coords = grabComment('COORDS').slice(0, 64);
-  meta.epigraph = grabComment('EPIGRAPH').slice(0, 120);
-  meta.ambient = grabComment('AMBIENT').slice(0, 56);
-
+  const meta = {
+    coords: grabComment('COORDS').slice(0, 64),
+    epigraph: grabComment('EPIGRAPH').slice(0, 120)
+  };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  if (mTitle && mTitle[1]) {
-    const t = mTitle[1].replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+  if (mTitle && mTitle) {
+    const t = mTitle.replace(/[\r\n<>]/g, '').trim().slice(0, 32);
     const cleanedBody = str.replace(mTitle[0], '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
@@ -1024,9 +1073,10 @@ function loadGlobalSettings() {
     if (!['off', 'auto'].includes(globalSettings.ssAutoMode)) globalSettings.ssAutoMode = 'off';
     if (typeof globalSettings.ssContextFloors !== 'number' || isNaN(globalSettings.ssContextFloors) || globalSettings.ssContextFloors < 0) globalSettings.ssContextFloors = 15;
 
-    globalSettings.ssSkinLayout = normalizeSkinOptionId(globalSettings.ssSkinLayout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'bookpage');
-    globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, SS_PALETTES, 'paper_cinnabar');
-    globalSettings.ssSkinFont = normalizeSkinOptionId(globalSettings.ssSkinFont, LEGACY_FONT_MAP, SS_FONTS, 'oldsong');
+    const allFonts = getAllAvailableSkinFonts();
+    globalSettings.ssSkinLayout = normalizeSkinOptionId(globalSettings.ssSkinLayout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'literary_page');
+    globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, SS_PALETTES, 'lamb_parchment');
+    globalSettings.ssSkinFont = normalizeSkinOptionId(globalSettings.ssSkinFont, LEGACY_FONT_MAP, allFonts, 'chuxia');
     if (!SS_SIZES.some(x => x.id === globalSettings.ssSkinSize)) globalSettings.ssSkinSize = 'md';
     if (typeof globalSettings.ssShowHeroAvatar !== 'boolean') globalSettings.ssShowHeroAvatar = false;
     if (typeof globalSettings.ssUseTavernRegex !== 'boolean') globalSettings.ssUseTavernRegex = false;
@@ -1324,7 +1374,7 @@ function saveEmergencyFloorBackup(actionLabel) {
 }
 
 // =========================================================================
-// 四、v1.8 8 大原创媒介拟物装帧引擎 + 自由工坊槽 + 记忆双深度组装
+// 四、出版级哑光纸墨排版引擎 + 书信落款智能对齐 + 记忆双深度组装
 // =========================================================================
 
 const INITIATIVE_INSTRUCTIONS = {
@@ -1431,12 +1481,12 @@ function buildCompactArcTrajectory(d, charName) {
 
 function formatInlineLiteraryMarks(rawLine, pal) {
   let s = escapeHtml(rawLine);
-  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, `<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原保密涂层">$1</span>`);
-  s = s.replace(/~~([\s\S]+?)~~/g, `<span style="text-decoration:line-through !important; text-decoration-color:${pal.accent} !important; text-decoration-thickness:1.5px !important; color:${pal.muted} !important; opacity:0.88; padding:0 2px;">$1</span>`);
-  s = s.replace(/==([\s\S]+?)==/g, `<span style="background:linear-gradient(180deg, transparent 54%, ${pal.mark} 54%) !important; color:${pal.text} !important; font-weight:600; padding:0 3px; border-radius:2px;">$1</span>`);
-  s = s.replace(/\*\*([\s\S]+?)\*\*/g, `<strong style="color:${pal.accent} !important; font-weight:700;">$1</strong>`);
-  s = s.replace(/\[(?:批|侧批|批注|眉批)\s*[:：]\s*([\s\S]+?)\]/g, `<span class="he-side-note" style="color:${pal.accent} !important; border:1px solid ${pal.border} !important; background:${pal.mark} !important;">✦ $1</span>`);
-  s = s.replace(/\*([^*\n]+)\*/g, `<em style="color:${pal.muted} !important; font-style:italic;">$1</em>`);
+  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, `<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原">$1</span>`);
+  s = s.replace(/~~([\s\S]+?)~~/g, `<span style="text-decoration:line-through !important; text-decoration-color:${pal.accent} !important; text-decoration-thickness:1.3px !important; color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; opacity:0.86; padding:0 2px;">$1</span>`);
+  s = s.replace(/==([\s\S]+?)==/g, `<span style="background:linear-gradient(180deg, transparent 56%, ${pal.mark} 56%) !important; color:${pal.text} !important; -webkit-text-fill-color:${pal.text} !important; padding:0 2px; border-radius:2px;">$1</span>`);
+  s = s.replace(/\*\*([\s\S]+?)\*\*/g, `<strong style="color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; font-weight:500;">$1</strong>`);
+  s = s.replace(/\[(?:批|侧批|批注|眉批)\s*[:：]\s*([\s\S]+?)\]/g, `<span class="he-side-note" style="color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; border:1px solid ${pal.border} !important; background:${pal.mark} !important;">✦ $1</span>`);
+  s = s.replace(/\*([^*\n]+)\*/g, `<em style="color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; font-style:italic;">$1</em>`);
   return s;
 }
 
@@ -1444,8 +1494,7 @@ function parseStoryMetaAndBody(storyObj) {
   let raw = String(storyObj?.content || '').trim();
   const meta = {
     coords: String(storyObj?.meta?.coords || '').trim(),
-    epigraph: String(storyObj?.meta?.epigraph || '').trim(),
-    ambient: String(storyObj?.meta?.ambient || '').trim()
+    epigraph: String(storyObj?.meta?.epigraph || '').trim()
   };
   const pullComment = (key, targetField) => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'gi');
@@ -1455,10 +1504,9 @@ function parseStoryMetaAndBody(storyObj) {
       return '';
     });
   };
-  raw = raw.replace(/<!--\s*TITLE\s*[:：][\s\S]*?-->/gi, '');
+  raw = raw.replace(/<!--\s*(?:TITLE|AMBIENT)\s*[:：][\s\S]*?-->/gi, '');
   pullComment('COORDS', 'coords');
   pullComment('EPIGRAPH', 'epigraph');
-  pullComment('AMBIENT', 'ambient');
 
   raw = raw.replace(/^```(?:html|xml|markdown|md)?\s*/i, '').replace(/```\s*$/i, '').trim();
   if (/<(?:div|p|span|table|section|article|style)\b/i.test(raw)) {
@@ -1479,7 +1527,7 @@ function parseStoryMetaAndBody(storyObj) {
     if (/^>\s*/.test(blk)) {
       const qTxt = blk.replace(/^>\s*/gm, '').trim();
       if (i === 0 && !meta.epigraph) meta.epigraph = qTxt;
-      else quotes.push(qTxt);
+      else if (qTxt) quotes.push(qTxt);
     } else {
       bodyParas.push(blk);
     }
@@ -1492,24 +1540,61 @@ function normalizeTextForSkinEngine(rawContent) {
 }
 
 function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
+  const allFonts = getAllAvailableSkinFonts();
   const merged = Object.assign({
-    layout: globalSettings.ssSkinLayout || 'bookpage',
-    palette: globalSettings.ssSkinPalette || 'paper_cinnabar',
-    font: globalSettings.ssSkinFont || 'oldsong',
+    layout: globalSettings.ssSkinLayout || 'literary_page',
+    palette: globalSettings.ssSkinPalette || 'lamb_parchment',
+    font: globalSettings.ssSkinFont || 'chuxia',
     size: globalSettings.ssSkinSize || 'md',
     showAvatar: !!globalSettings.ssShowHeroAvatar
   }, storyObj?.skinCfg || {}, overrideCfg || {});
-  merged.layout = normalizeSkinOptionId(merged.layout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'bookpage');
-  merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, SS_PALETTES, 'paper_cinnabar');
-  merged.font = normalizeSkinOptionId(merged.font, LEGACY_FONT_MAP, SS_FONTS, 'oldsong');
+  merged.layout = normalizeSkinOptionId(merged.layout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'literary_page');
+  merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, SS_PALETTES, 'lamb_parchment');
+  merged.font = normalizeSkinOptionId(merged.font, LEGACY_FONT_MAP, allFonts, 'chuxia');
   if (!SS_SIZES.some(x => x.id === merged.size)) merged.size = 'md';
   ensureArtisticWebFontsLoaded(merged.font);
 
   const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
-  const palObj = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES[0];
-  const fontObj = SS_FONTS.find(x => x.id === merged.font) || SS_FONTS[0];
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES[2];
+  const rawPal = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES[0];
+  const palObj = Object.assign({}, rawPal, {
+    sub: heMixColorHex(rawPal.text, rawPal.paper, 0.48),
+    border: heMixColorHex(rawPal.text, rawPal.paper, 0.85)
+  });
+  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
+  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES;
   return { cfg: merged, layoutObj, palObj, fontObj, sizeObj };
+}
+
+// ★ 智能识别公文/检讨书短行抬头与末尾署名落款，告别全篇傻左对齐
+function renderSmartBodyParagraphs(bodyParas, pal, safeFontStack, sizeObj, useIndent, useDropCap) {
+  const total = bodyParas.length;
+  return bodyParas.map((p, idx) => {
+    const trimmed = p.trim();
+    const singleLine = !trimmed.includes('\n');
+    const plainLen = trimmed.replace(/[~=*_\[\]]/g, '').length;
+
+    const isSignOff = singleLine && idx >= Math.max(1, total - 2) && plainLen <= 30 && (
+      /^(?:——|--|—|\s)*(?:.*(?:亲笔|手书|谨书|留字|敬上|顿首|立据|立状|封存)|.*(?:立约人|立书人|检讨人|署名|落款)[:：].*)$/.test(trimmed) ||
+      /^(?:[零一二三四五六七八九十百千万0-9]{2,4}年|\d{4}[./-]\d{1,2}|(?:甲|乙|丙|丁|戊|己|庚|辛|壬|癸)(?:子|丑|寅|卯|辰|巳|午|未|申|酉|戌|亥)年)/.test(trimmed)
+    );
+    if (isSignOff) {
+      return `<p class="he-prose-sign-p" style="font-family:${safeFontStack} !important;">${formatInlineLiteraryMarks(trimmed, pal)}</p>`;
+    }
+
+    const isMetaHeader = singleLine && idx <= 3 && plainLen <= 34 && /^(?:立书人|立约人|检讨人|呈报|事由|时辰|地点|天气|时间|归档|抵押信物|附注)[:：]/.test(trimmed);
+    if (isMetaHeader) {
+      return `<p class="he-prose-meta-p" style="font-family:${safeFontStack} !important;">${formatInlineLiteraryMarks(trimmed, pal)}</p>`;
+    }
+
+    if (useDropCap && idx === 0 && plainLen > 8 && !/^[~=*\[「『“"（(]/.test(trimmed)) {
+      const fc = escapeHtml(trimmed.charAt(0));
+      const rest = formatInlineLiteraryMarks(trimmed.slice(1), pal).replace(/\n/g, '<br/>');
+      return `<p class="he-prose-p" style="font-family:${safeFontStack} !important;"><span style="float:left; font-size:${(sizeObj.px * 2.25).toFixed(1)}px !important; line-height:0.95 !important; padding:3px 9px 2px 0; color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important;">${fc}</span>${rest}</p>`;
+    }
+
+    const indentCss = useIndent ? 'text-indent:2em !important;' : '';
+    return `<p class="he-prose-p" style="font-family:${safeFontStack} !important; ${indentCss}">${formatInlineLiteraryMarks(trimmed, pal).replace(/\n/g, '<br/>')}</p>`;
+  }).join('');
 }
 
 function tryRenderViaTavernRegex(storyObj, plainBody) {
@@ -1538,93 +1623,79 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ')[0]);
   const recNo = String(storyObj?.ts || 108).slice(-3);
 
-  const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${fontObj.stack}; --he-paper:${pal.paper}; --he-ink:${pal.text}; --he-muted:${pal.muted}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
-  const pBaseStyle = `font-family:${fontObj.stack} !important; font-size:${sizeObj.px}px !important; line-height:${sizeObj.lh} !important; color:${pal.text} !important; margin:0 0 0.98em 0 !important; text-align:justify !important;`;
-  const pIndentStyle = pBaseStyle + ' text-indent:2em !important;';
+  // ★ 强制将一切字体栈双引号转为单引号，100% 根治 HTML style 属性截断！
+  const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
+  const titleFw = fontObj.titleWeight || 500;
+  const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-fw:${titleFw}; --he-paper:${pal.paper}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
 
   const avatarUrl = cfg.showAvatar ? getActiveCharacterAvatarUrl(rawChar) : '';
-  const heroFilter = cfg.layout === 'darkroom' ? 'contrast(1.12) saturate(0.75)' : (cfg.layout === 'manga' ? 'grayscale(1) contrast(1.25)' : 'contrast(1.04) saturate(0.88)');
-  const heroHtml = avatarUrl ? `<img class="he-hero-fade" src="${escapeHtml(avatarUrl)}" alt="" style="filter:${heroFilter};" />` : '';
+  const heroHtml = avatarUrl ? `<img class="he-hero-fade" src="${escapeHtml(avatarUrl)}" alt="" style="filter:contrast(1.04) saturate(0.88);" />` : '';
 
-  const coordsHtml = meta.coords ? `<div class="he-coords-tag">『 ${escapeHtml(meta.coords)} 』</div>` : '';
+  const coordsHtml = meta.coords ? `<div class="he-coords-line">『 ${escapeHtml(meta.coords)} 』</div>` : '';
   const epigraphHtml = meta.epigraph ? `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(meta.epigraph, pal).replace(/\n/g, '<br/>')}</blockquote>` : '';
   const midQuotesHtml = quotes.map(q => `<blockquote class="he-prose-epigraph">${formatInlineLiteraryMarks(q, pal).replace(/\n/g, '<br/>')}</blockquote>`).join('');
-  const makeParas = indented => bodyParas.map(p => `<p class="he-prose-p" style="${indented ? pIndentStyle : pBaseStyle}">${formatInlineLiteraryMarks(p, pal).replace(/\n/g, '<br/>')}</p>`).join('');
 
-  // ⑨ 自由工坊（优先尝试酒馆正则直通，或渲染用户自定义 HTML 模板槽）
+  // ⑦ 自由工坊（自动清理未填写的空占位块，告别空竖线）
   if (cfg.layout === 'custom_tpl') {
     if (globalSettings.ssUseTavernRegex) {
       const regOut = tryRenderViaTavernRegex(storyObj, plainText);
       if (regOut) return regOut;
     }
     let tpl = String(globalSettings.ssCustomHtmlTpl || DEFAULT_CUSTOM_SKIN_TPL);
-    const bodyBuilt = midQuotesHtml + makeParas(false);
+    const bodyBuilt = epigraphHtml + midQuotesHtml + renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
     tpl = tpl
       .replace(/\{\{title\}\}/gi, title)
       .replace(/\{\{(?:char|charName|assistant)\}\}/gi, charName)
       .replace(/\{\{avatar\}\}/gi, escapeHtml(avatarUrl || getActiveCharacterAvatarUrl(rawChar) || ''))
       .replace(/\{\{date\}\}/gi, timeStr)
-      .replace(/\{\{coords\}\}/gi, escapeHtml(meta.coords || timeStr))
+      .replace(/\{\{coords\}\}/gi, escapeHtml(meta.coords || ''))
       .replace(/\{\{epigraph\}\}/gi, meta.epigraph ? formatInlineLiteraryMarks(meta.epigraph, pal) : '')
-      .replace(/\{\{ambient\}\}/gi, escapeHtml(meta.ambient || ''))
       .replace(/\{\{body\}\}/gi, bodyBuilt);
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars}">${sanitizeTheaterHtml(tpl).replace(/^<div class="he-theater-sandbox">|<\/div>$/g, '')}</div></div>`;
   }
 
-  // ① 宣纸批注（仿真纸纹 + 实时坐标眉批 + 纯粹书页呼吸感）
-  if (cfg.layout === 'bookpage') {
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:8px;"><div style="background:${pal.surfaceBg}; background-size:14px 14px, 100% 100%; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 8px 26px rgba(0,0,0,0.18);">${heroHtml}<div style="padding:28px 24px 24px;"><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.muted}; padding-bottom:11px; margin-bottom:16px; border-bottom:1px solid ${pal.border};"><span>◈ ${charName} · 侧记</span><span>#${recNo} // ${timeStr}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(true)}</div></div><div class="he-chrome-lock" style="margin-top:22px; padding-top:11px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; align-items:center; color:${pal.muted};"><span>${escapeHtml((meta.ambient || '心语回响 · 私藏').slice(0, 22))}</span><span>PAGE · 01</span></div></div></div></div></div>`;
+  // ① 文库书页（纯哑光仿纸大留白 + 居中书名与极细双横线书眉 + 书信智能落款）
+  if (cfg.layout === 'literary_page') {
+    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, false);
+    const displayTitle = /^[《「]/.test(rawTitle) ? title : `《${title}》`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:3px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.14);">${heroHtml}<div style="padding:36px 28px 32px;"><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:12px !important;">${displayTitle}</h3><div style="border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border}; padding:6px 4px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.08em;"><span>${charName} · 私卷</span><span>${escapeHtml(meta.coords || timeStr)}</span></div>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:26px; text-align:center; color:${pal.sub}; letter-spacing:3px; opacity:0.75;">— ${recNo} —</div></div></div></div></div>`;
   }
 
-  // ② 水墨闲章（古风素笺 + 自动取角色名尾字刻朱砂印 + 原创弦月流云纹）
-  if (cfg.layout === 'inkseal') {
+  // ② 江南素笺（左对齐标题竖线隔名 + 纤巧单字闲章 + 极细远山流云线描）
+  if (cfg.layout === 'jiangnan') {
     const cleanChar = rawChar.replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '');
-    const sealChar = escapeHtml(cleanChar ? cleanChar.slice(-1) : '印');
-    const cloudSvg = `<svg width="136" height="26" viewBox="0 0 150 28" fill="none" stroke="${pal.accent}" stroke-width="1.2" stroke-linecap="round" style="opacity:0.72;"><path d="M116 5a8.5 8.5 0 1 0 9.5 12.5A7.2 7.2 0 0 1 116 5z"/><path d="M12 20h38c6 0 9-3 15-3s9 3 16 3h22" stroke-opacity="0.5"/></svg>`;
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:8px;"><div style="background:${pal.surfaceBg}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:4px; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,0.22);">${heroHtml}<div style="padding:30px 25px 26px;"><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.muted}; margin-bottom:18px;"><span>卷 · ${charName}</span><span>${timeStr}</span></div><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid ${pal.border};"><div class="he-prose-zone" style="flex:1; min-width:0;">${coordsHtml}<h3 class="he-prose-title" style="margin-bottom:6px !important;">${title}</h3><div style="font-size:calc(var(--he-fs) * 0.82) !important; color:${pal.muted} !important;">执笔 · ${charName}${meta.ambient ? ' ／ ' + escapeHtml(meta.ambient) : ''}</div></div><div class="he-chrome-lock" style="width:34px; height:34px; border:1.8px solid ${pal.accent}; border-radius:3px; padding:2px; display:flex; align-items:center; justify-content:center; color:${pal.accent}; background:${pal.mark}; font-weight:800; font-size:15px !important;">${sealChar}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${makeParas(true)}</div></div><div style="margin-top:22px; display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px dashed ${pal.border};">${cloudSvg}<span class="he-chrome-lock" style="color:${pal.muted};">封笺留存</span></div></div></div></div></div>`;
+    const sealChar = escapeHtml(cleanChar ? cleanChar.slice(-1) : '笺');
+    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, false);
+    const inkHorizonSvg = `<svg width="110" height="18" viewBox="0 0 120 20" fill="none" stroke="${pal.accent}" stroke-width="1" stroke-linecap="round" style="opacity:0.55;"><path d="M8 15c14-5 24-5 38 0s26 4 42-2 18-4 26-1"/></svg>`;
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:4px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.15);">${heroHtml}<div style="padding:34px 26px 28px;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><div class="he-prose-zone" style="flex:1; min-width:0;"><h3 class="he-prose-title" style="margin-bottom:6px !important;">${title} <span style="font-weight:300; color:${pal.border}; margin:0 4px;">｜</span> <span style="font-size:0.78em !important; color:${pal.accent} !important;">${charName}</span></h3><div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important; letter-spacing:0.06em;">${escapeHtml(meta.coords || timeStr)}</div></div><div class="he-chrome-lock" style="width:26px; height:26px; border:1px solid ${pal.accent}; border-radius:2px; display:flex; align-items:center; justify-content:center; color:${pal.accent}; font-size:12px !important; opacity:0.88; margin-top:2px;">${sealChar}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div style="margin-top:24px; padding-top:10px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; align-items:center;">${inkHorizonSvg}<span class="he-chrome-lock" style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ③ 暗房银盐（上下冲印胶片齿孔 + 呼吸感电影切片书摘）
-  if (cfg.layout === 'darkroom') {
-    const holes = Array.from({ length: 14 }, () => `<span style="display:inline-block; width:10px; height:6px; border-radius:1.5px; background:rgba(255,255,255,0.72);"></span>`).join('');
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:#121215; padding:4px 10px; border-radius:8px; box-shadow:0 12px 32px rgba(0,0,0,0.42);"><div class="he-chrome-lock" style="height:20px; display:flex; justify-content:space-between; align-items:center; padding:0 4px; opacity:0.85;">${holes}</div><div style="background:${pal.surfaceBg}; background-color:${pal.paper}; border-radius:3px; overflow:hidden; border:1px solid ${pal.border};">${heroHtml}<div style="padding:28px 24px 24px;"><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.accent}; margin-bottom:14px;"><span>FRAME // ${recNo}A</span><span style="color:${pal.muted};">${escapeHtml((meta.coords || timeStr).slice(0, 26))}</span></div><div class="he-prose-zone"><h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(false)}</div></div><div class="he-chrome-lock" style="margin-top:22px; padding-top:10px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; color:${pal.muted};"><span>${charName} · SILVER GELATIN</span><span>${escapeHtml((meta.ambient || timeStr).slice(0, 18))}</span></div></div></div><div class="he-chrome-lock" style="height:20px; display:flex; justify-content:space-between; align-items:center; padding:0 4px; opacity:0.85;">${holes}</div></div></div>`;
+  // ③ 现代侧记（极简左侧细色标 + 清冷无缩进现代散文呼吸感）
+  if (cfg.layout === 'modern_note') {
+    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,0.14);">${heroHtml}<div style="padding:32px 26px 28px;"><div style="border-left:2.5px solid ${pal.accent}; padding-left:13px; margin-bottom:22px;"><div class="he-chrome-lock" style="color:${pal.sub}; letter-spacing:1.5px; margin-bottom:6px;">NOTE.${recNo} · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="margin-bottom:4px !important;">${title}</h3>${meta.coords ? `<div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.accent} !important;">${escapeHtml(meta.coords)}</div>` : ''}</div></div><div class="he-prose-zone">${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; color:${pal.sub};"><span>HEART ECHO</span><span>${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ④ 羊皮秘典（古典双线菱角蚀刻 + 首字下沉 + 星轨分隔）
-  if (cfg.layout === 'grimoire') {
-    const cornerSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${pal.accent}" stroke-width="1.3"><path d="M2 2h12M2 2v12M2 8a6 6 0 0 0 6-6"/><circle cx="5.5" cy="5.5" r="1.1" fill="${pal.accent}"/></svg>`;
-    const starDiv = `<svg width="116" height="16" viewBox="0 0 120 18" fill="none" style="color:${pal.accent};"><line x1="4" y1="9" x2="46" y2="9" stroke="currentColor" stroke-opacity="0.4"/><path d="M60 2l2 4.8L67 9l-5 2.2L60 16l-2-4.8L53 9l5-2.2L60 2z" stroke="currentColor" stroke-width="1.2"/><line x1="74" y1="9" x2="116" y2="9" stroke="currentColor" stroke-opacity="0.4"/></svg>`;
-    const dropCapParas = bodyParas.map((p, idx) => {
-      if (idx === 0 && p.length > 6 && !p.startsWith('[') && !p.startsWith('=')) {
-        const fc = escapeHtml(p.charAt(0));
-        const rest = formatInlineLiteraryMarks(p.slice(1), pal).replace(/\n/g, '<br/>');
-        return `<p class="he-prose-p" style="${pBaseStyle}"><span style="float:left; font-size:${(sizeObj.px * 2.3).toFixed(1)}px !important; line-height:0.92 !important; padding:3px 8px 2px 0; color:${pal.accent} !important; font-weight:700;">${fc}</span>${rest}</p>`;
-      }
-      return `<p class="he-prose-p" style="${pIndentStyle}">${formatInlineLiteraryMarks(p, pal).replace(/\n/g, '<br/>')}</p>`;
-    }).join('');
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:8px;"><div style="background:${pal.surfaceBg}; background-color:${pal.paper}; padding:9px; border-radius:4px; border:1px solid ${pal.border}; box-shadow:0 10px 28px rgba(0,0,0,0.26);">${heroHtml}<div style="position:relative; border:1px solid ${pal.border}; padding:26px 22px 22px;"><div style="position:absolute; top:4px; left:4px;">${cornerSvg}</div><div style="position:absolute; top:4px; right:4px; transform:scaleX(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; left:4px; transform:scaleY(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; right:4px; transform:scale(-1,-1);">${cornerSvg}</div><div class="he-chrome-lock" style="text-align:center; color:${pal.muted}; margin-bottom:6px;">Ⅰ · CHRONICLE OF ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important;">${title}</h3><div style="display:flex; justify-content:center; margin-bottom:14px;">${starDiv}</div>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${dropCapParas}</div></div><div class="he-chrome-lock" style="clear:both; margin-top:20px; text-align:center; color:${pal.muted};">✦ ${escapeHtml((meta.ambient || timeStr).slice(0, 22))} ✦</div></div></div></div></div>`;
+  // ④ 暮港声轨（电影独白氛围暗晕 + 细斜纹进度轨）
+  if (cfg.layout === 'harbor') {
+    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
+    const softGlow = pal.dark ? `radial-gradient(circle at 88% 8%, ${pal.mark} 0%, transparent 48%)` : 'none';
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="background-image:${softGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:6px; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,0.26);">${heroHtml}<div style="padding:32px 26px 28px;"><div class="he-chrome-lock" style="display:flex; align-items:center; gap:8px; color:${pal.sub}; margin-bottom:20px;"><span style="color:${pal.accent}; letter-spacing:-1px;">////////</span><span style="flex:1; height:1px; background:${pal.border};"></span><span>${charName} · ${timeStr}</span></div><div class="he-prose-zone"><div style="text-align:center; padding:12px 6px; margin-bottom:22px; border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border};"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:4px !important;">${title}</h3>${meta.coords ? `<div style="font-size:calc(var(--he-fs) * 0.78) !important; color:${pal.sub} !important;">${escapeHtml(meta.coords)}</div>` : ''}</div>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; display:flex; justify-content:space-between; color:${pal.sub}; letter-spacing:1.5px;"><span>SCENE // ${recNo}</span><span>● ● ○</span></div></div></div></div></div>`;
   }
 
-  // ⑤ 诡档封条（中式怪谈朱砂符签 / 无限流终端遥测自适应 + 刮开黑涂条）
-  if (cfg.layout === 'dossier') {
-    const isTalisman = pal.id === 'crimson_velvet' || pal.id === 'paper_cinnabar';
-    const badgeRight = isTalisman ? `敕封 · 隐卷 #${recNo}` : `CLASSIFIED // OBJ-${recNo}`;
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:8px;"><div style="position:relative; background:${pal.surfaceBg}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:5px; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,0.38);">${heroHtml}<div style="padding:28px 24px 24px;"><div style="position:absolute; top:9px; left:9px; width:10px; height:10px; border-top:1.5px solid ${pal.accent}; border-left:1.5px solid ${pal.accent};"></div><div style="position:absolute; top:9px; right:9px; width:10px; height:10px; border-top:1.5px solid ${pal.accent}; border-right:1.5px solid ${pal.accent};"></div><div style="position:absolute; bottom:9px; left:9px; width:10px; height:10px; border-bottom:1.5px solid ${pal.accent}; border-left:1.5px solid ${pal.accent};"></div><div style="position:absolute; bottom:9px; right:9px; width:10px; height:10px; border-bottom:1.5px solid ${pal.accent}; border-right:1.5px solid ${pal.accent};"></div><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:9px; margin-bottom:16px; border-bottom:1px solid ${pal.border}; color:${pal.muted};"><span>SUBJECT · ${charName}</span><span style="color:${pal.accent}; border:1px solid ${pal.border}; padding:2px 6px; background:${pal.mark};">${badgeRight}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(false)}</div></div><div class="he-chrome-lock" style="margin-top:22px; padding-top:10px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; color:${pal.muted};"><span>${escapeHtml((meta.ambient || '点黑涂条可刮开隐藏字句').slice(0, 22))}</span><span>${timeStr}</span></div></div></div></div></div>`;
+  // ⑤ 暗夜流光（纤细四角微标 + 底部静音律动细谱）
+  if (cfg.layout === 'noir_gold') {
+    const paras = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, false, false);
+    const bars = Array.from({ length: 22 }, (_, i) => `<span style="display:inline-block; width:1.5px; height:${4 + ((i * 5) % 10)}px; background:${pal.accent}; opacity:${i % 3 === 0 ? '0.78' : '0.28'};"></span>`).join('');
+    const softGlow = pal.dark ? `radial-gradient(ellipse at 82% 0%, ${pal.mark} 0%, transparent 50%)` : 'none';
+    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:8px;"><div style="position:relative; background-image:${softGlow}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:5px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.3);">${heroHtml}<div style="padding:32px 26px 26px;"><div style="position:absolute; top:9px; left:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; top:9px; right:9px; width:9px; height:9px; border-top:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; bottom:9px; left:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-left:1px solid ${pal.accent}; opacity:0.7;"></div><div style="position:absolute; bottom:9px; right:9px; width:9px; height:9px; border-bottom:1px solid ${pal.accent}; border-right:1px solid ${pal.accent}; opacity:0.7;"></div><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; color:${pal.sub}; padding-bottom:9px; margin-bottom:20px; border-bottom:1px solid ${pal.border};"><span>ARCHIVE // ${recNo}</span><span style="color:${pal.accent};">${charName}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:24px; padding-top:11px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; align-items:center; gap:3px;">${bars}</div><span style="color:${pal.sub};">${timeStr}</span></div></div></div></div></div>`;
   }
 
-  // ⑥ 旧声B面（纯 CSS 双轮磁带视窗 + 声景声波条）
-  if (cfg.layout === 'cassette') {
-    const waveBars = Array.from({ length: 24 }, (_, i) => `<span style="display:inline-block; width:2px; height:${5 + ((i * 5) % 11)}px; background:${pal.accent}; opacity:${i % 2 === 0 ? '0.8' : '0.32'};"></span>`).join('');
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:10px;"><div style="background:${pal.surfaceBg}; background-color:${pal.paper}; border:1px solid ${pal.border}; border-radius:8px; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,0.24);">${heroHtml}<div style="padding:26px 24px 24px;"><div class="he-chrome-lock" style="border:1px solid ${pal.border}; background:${pal.mark}; border-radius:6px; padding:8px 12px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; color:${pal.text};"><span style="display:inline-flex; align-items:center; gap:6px;"><b style="color:${pal.accent};">SIDE B</b><span>· ${escapeHtml((meta.ambient || meta.coords || charName).slice(0, 18))}</span></span><span style="display:inline-flex; align-items:center; gap:8px; color:${pal.accent};"><span>◎───◎</span><span style="color:${pal.muted};">${timeStr}</span></span></div><div class="he-prose-zone">${meta.coords && meta.ambient ? coordsHtml : ''}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(false)}</div></div><div class="he-chrome-lock" style="margin-top:22px; padding-top:10px; border-top:1px solid ${pal.border}; display:flex; justify-content:space-between; align-items:center;"><div style="display:inline-flex; align-items:center; gap:3px;">${waveBars}</div><span style="color:${pal.muted};">TRACK // ${charName}</span></div></div></div></div></div>`;
-  }
-
-  // ⑦ 网点漫格（纯 CSS 漫画网点肌理 + 2px 利落黑框反白标）
-  if (cfg.layout === 'manga') {
-    return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:6px;"><div style="background-color:${pal.paper}; background-image:radial-gradient(${pal.border} 1.2px, transparent 0); background-size:10px 10px; border:2px solid ${pal.text}; border-radius:3px; overflow:hidden; box-shadow:5px 5px 0 ${pal.border};">${heroHtml}<div style="padding:24px 22px 22px;"><div class="he-chrome-lock" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;"><span style="background:${pal.text}; color:${pal.paper}; padding:3px 9px; font-weight:700;">EPISODE // ${charName}</span><span style="color:${pal.muted};">#${recNo} · ${timeStr}</span></div><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title" style="border-bottom:2px solid ${pal.text}; padding-bottom:8px !important;">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(false)}</div></div><div class="he-chrome-lock" style="margin-top:20px; text-align:right; color:${pal.muted};">TO BE CONTINUED ▸</div></div></div></div></div>`;
-  }
-
-  // ⑧ 像素甜窗（复古像素小窗顶栏 + 虚线手账内衬 + 心情格）
-  return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:12px; border-radius:10px;"><div style="background:${pal.paper}; border:2px solid ${pal.accent}; border-radius:8px; overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,0.18);"><div class="he-chrome-lock" style="background:${pal.accent}; color:${pal.paper}; padding:7px 11px; display:flex; justify-content:space-between; align-items:center; font-weight:700;"><span>◈ ${charName}_diary.txt</span><span>[—] [□] [×]</span></div>${heroHtml}<div style="padding:22px 20px 20px; margin:8px; border:1.5px dashed ${pal.border}; border-radius:6px; background:${pal.surfaceBg};"><div class="he-prose-zone">${coordsHtml}<h3 class="he-prose-title">${title}</h3>${epigraphHtml}${midQuotesHtml}<div>${makeParas(false)}</div></div><div class="he-chrome-lock" style="margin-top:18px; padding-top:9px; border-top:1px dashed ${pal.border}; display:flex; justify-content:space-between; color:${pal.accent};"><span>♥ ♥ ♥ ♥ ♡</span><span style="color:${pal.muted};">${timeStr}</span></div></div></div></div></div>`;
+  // ⑥ 古典秘卷（双层细线内嵌框 + 四角星芒花饰 + 首字下沉）
+  const cornerSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${pal.accent}" stroke-width="1.1" style="opacity:0.8;"><path d="M2 2h11M2 2v11M2 7a5 5 0 0 0 5-5"/></svg>`;
+  const starDiv = `<svg width="108" height="15" viewBox="0 0 120 18" fill="none" style="color:${pal.accent}; opacity:0.75;"><line x1="8" y1="9" x2="48" y2="9" stroke="currentColor" stroke-opacity="0.4"/><path d="M60 3l1.8 4.2L66 9l-4.2 1.8L60 15l-1.8-4.2L54 9l4.2-1.8L60 3z" stroke="currentColor" stroke-width="1.1"/><line x1="72" y1="9" x2="112" y2="9" stroke="currentColor" stroke-opacity="0.4"/></svg>`;
+  const dropParas = renderSmartBodyParagraphs(bodyParas, pal, safeStack, sizeObj, true, true);
+  return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} background:${pal.bg}; padding:10px; border-radius:6px;"><div style="background-color:${pal.paper}; padding:8px; border-radius:4px; border:1px solid ${pal.border}; box-shadow:0 8px 26px rgba(0,0,0,0.2);">${heroHtml}<div style="position:relative; border:1px solid ${pal.border}; padding:28px 22px 24px;"><div style="position:absolute; top:4px; left:4px;">${cornerSvg}</div><div style="position:absolute; top:4px; right:4px; transform:scaleX(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; left:4px; transform:scaleY(-1);">${cornerSvg}</div><div style="position:absolute; bottom:4px; right:4px; transform:scale(-1,-1);">${cornerSvg}</div><div class="he-chrome-lock" style="text-align:center; color:${pal.sub}; letter-spacing:2px; margin-bottom:6px;">Ⅰ · ${charName}</div><div class="he-prose-zone"><h3 class="he-prose-title" style="text-align:center !important; margin-bottom:8px !important;">${title}</h3><div style="display:flex; justify-content:center; margin-bottom:16px;">${starDiv}</div>${coordsHtml ? `<div style="text-align:center;">${coordsHtml}</div>` : ''}${epigraphHtml}${midQuotesHtml}<div>${dropParas}</div></div><div class="he-chrome-lock" style="clear:both; margin-top:22px; text-align:center; color:${pal.sub}; letter-spacing:2px;">◇ ${timeStr} ◇</div></div></div></div></div>`;
 }
 
 function renderStoryStageHtml(storyObj, forceSkinOverride, tempSkinCfg) {
@@ -1738,8 +1809,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   const eff = getStoryEffectiveSkinCfg(storyObj, tempSkinCfg);
   const renderedHtml = renderStoryStageHtml(storyObj, forceSkinOverride, tempSkinCfg);
   const outerBg = (forceSkinOverride === true || !storyContainsRawHtml(storyObj)) ? eff.palObj.bg : '#141519';
-  const fontUrl = CLOUD_FONT_URLS[eff.cfg.font] || CLOUD_FONT_URLS.oldsong;
-  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title><link rel="stylesheet" href="${fontUrl}"/><style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;}.he-theater-sandbox{width:100%;max-width:680px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:11px!important;line-height:1.15!important;white-space:nowrap!important;}.he-prose-title{font-size:calc(var(--he-fs)*1.35)!important;font-weight:700;margin:0 0 10px!important;}.he-coords-tag{display:inline-block;font-size:calc(var(--he-fs)*0.82);color:var(--he-accent);background:var(--he-mark);padding:3px 9px;border-radius:3px;margin-bottom:12px;}.he-prose-epigraph{font-size:calc(var(--he-fs)*0.9);color:var(--he-muted);border-left:2.5px solid var(--he-accent);background:var(--he-mark);padding:8px 13px;margin:0 0 16px;}.he-side-note{display:inline-block;font-size:0.85em;padding:1px 7px;margin:0 4px;border-radius:4px;}.he-redact-bar{background:var(--he-ink);color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:var(--he-mark);color:var(--he-accent);}</style></head><body onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
+  const fontLinkTag = eff.fontObj?.url ? `<link rel="stylesheet" href="${escapeHtml(eff.fontObj.url)}"/>` : '';
+  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title>${fontLinkTag}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;}.he-prose-zone,.he-prose-zone *{font-family:var(--he-ff)!important;font-synthesis:none!important;}.he-prose-title{font-size:calc(var(--he-fs)*1.34)!important;font-weight:var(--he-title-fw,500)!important;letter-spacing:0.05em;color:var(--he-ink);margin:0 0 10px!important;}.he-coords-line{font-size:calc(var(--he-fs)*0.8);color:var(--he-accent);margin:0 0 14px;}.he-prose-epigraph{font-size:calc(var(--he-fs)*0.88);line-height:1.76;color:var(--he-sub);border-left:2px solid var(--he-accent);padding:4px 0 4px 13px;margin:0 0 20px;}.he-prose-p{font-size:var(--he-fs);line-height:var(--he-lh);letter-spacing:0.028em;color:var(--he-ink);margin:0 0 1.05em;text-align:justify;}.he-prose-meta-p{font-size:calc(var(--he-fs)*0.92);color:var(--he-sub);margin:0 0 0.45em;}.he-prose-sign-p{font-size:calc(var(--he-fs)*0.94);color:var(--he-ink);margin:0.8em 0 0.3em;text-align:right;letter-spacing:0.06em;}.he-side-note{display:inline-block;font-size:0.84em;padding:1px 7px;margin:0 4px;border-radius:3px;}.he-redact-bar{background:var(--he-ink);color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:var(--he-mark);color:var(--he-accent);}</style></head><body onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
   const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1748,8 +1819,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.0 第 3 段到此完整结束！请紧接下方粘贴第 4 段] ===
- // === [v1.8.0 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
+// === [v1.8.1 第 3 段到此完整结束！请紧接下方粘贴第 4 段] ===
+ // === [v1.8.1 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
@@ -1875,7 +1946,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
         hits.forEach(h => lines.push(`  * [${h.charName || '角色'} · 触发:${h.keywords}]：${h.content}`));
       }
     }
-    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS[1]));
+    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS));
     if (d.actionLock === 'substantive') {
       lines.push('- 【防口头挡刀复读机铁律】：面对矛盾或追妻赎罪情境，角色必须做出有实质代价的偏执护短或破局行动！严禁站在原地当道德复读机、严禁空喊“冲我来/杀了我/不碰你/一起死”等逃避式口号！');
     }
@@ -1887,7 +1958,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
   }
   if (mods.secret !== false) {
     lines.push('### 四、【暗线/伏笔推进器与防吃书物理铁律】');
-    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS[2]));
+    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS));
     if (d.secretGear >= 2 && d.secretLedger?.truthAndMask) lines.push('- 导演暗线底牌(未到4档严禁角色开天眼说破)：' + d.secretLedger.truthAndMask);
     if (d.secretLedger?.charClues) lines.push('- 当前已铺垫线索与进度：' + d.secretLedger.charClues);
     if (d.secretLedger?.hardFacts) lines.push('- 【不可逆物理/战力上限/已痊愈伤病黑名单(严禁违背或乱编旧伤复发卖惨)】：' + d.secretLedger.hardFacts);
@@ -2622,14 +2693,36 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e };
 }
-// === [v1.8.0 第 4 段到此完整结束！回复“继续”获取最后第 5、6 段] ===
- // === [v1.8.0 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：换装阅读器、自由工坊与番外总馆）] ===
+// === [v1.8.1 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
+ // === [v1.8.1 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：换装阅读器与番外总馆）] ===
 
 // =========================================================================
-// 七、弹窗系统、胶囊+A字色卡换装阅读器、自由工坊与双轨番外创作台
+// 七、弹窗系统、胶囊+A字纸墨换装阅读器、自由工坊与番外创作台
 // =========================================================================
 
 let mainPanelBound = false;
+
+function extractAiCustomTitle(rawText, fallbackTitle) {
+  const str = String(rawText || '');
+  const grabComment = key => {
+    const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
+    const m = str.match(reg);
+    const val = m ? m.slice(1).shift() : '';
+    return val ? String(val).replace(/[\r\n<>]/g, '').trim() : '';
+  };
+  const meta = {
+    coords: grabComment('COORDS').slice(0, 64),
+    epigraph: grabComment('EPIGRAPH').slice(0, 120)
+  };
+  const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
+  const rawCap = mTitle ? mTitle.slice(1).shift() : '';
+  if (mTitle && rawCap) {
+    const t = String(rawCap).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+    const cleanedBody = str.replace(mTitle[0], '').trim();
+    if (t) return { title: t, body: cleanedBody, meta };
+  }
+  return { title: fallbackTitle || '番外手札', body: str.trim(), meta };
+}
 
 function ensureMainPanelMounted() {
   if (!document.getElementById('he-root')) {
@@ -2748,7 +2841,102 @@ function openCustomInputModal(titleText, descHint, defaultVal, isMultiline, plac
   });
 }
 
-// ★ 顶层独立「自由工坊」模板与酒馆正则直通编辑器（不覆盖底层番外总馆）
+// ★ 自定义云端字体管理弹窗（支持手动添加单个 CSS 字体或从 JSON 文件按需挑几个导入）
+function openCustomFontManagerModal(onUpdated) {
+  ensureMainPanelMounted();
+  const alertEl = document.getElementById('he-finish-alert');
+  const bodyEl = document.getElementById('he-finish-alert-body');
+  if (!alertEl || !bodyEl) return;
+  bodyEl.classList.remove('he-is-err');
+  bodyEl.style.maxWidth = '560px';
+  const closeSelf = () => { bodyEl.style.maxWidth = ''; alertEl.classList.remove('he-open'); };
+
+  const curList = loadImportedCustomFonts();
+  bodyEl.innerHTML = `
+    <div class="he-card-head" style="flex-wrap:nowrap;">
+      <span style="flex:1;">${ICONS.feather} 自定义云端字体管理（已自添 ${curList.length} 款）</span>
+      <button type="button" class="he-btn" id="he-cfm-x">${ICONS.close}</button>
+    </div>
+    <div class="he-card" style="padding:8px 10px;">
+      <div class="he-label"><span>方式一：手动添加单款 WebFont（填 CSS 链接与 fontFamily 名称）</span></div>
+      <div class="he-grid-2">
+        <input class="he-input" id="he-cf-name" placeholder="显示简称（如：月星楷）" />
+        <input class="he-input" id="he-cf-family" placeholder="fontFamily（如：Moon Stars Kai）" />
+      </div>
+      <div class="he-row">
+        <input class="he-input" id="he-cf-url" placeholder="CSS链接（如 https://.../result.css）" style="flex:1;" />
+        <button type="button" class="he-btn he-btn-primary" id="he-cf-add-one">${ICONS.plus} <span>添加</span></button>
+      </div>
+    </div>
+    <div class="he-card" style="padding:8px 10px;">
+      <div class="he-row" style="justify-content:space-between;">
+        <span class="he-hint">方式二：从本地字库 <code>.json</code> 文件导入可用字体</span>
+        <div class="he-row">
+          <input type="file" id="he-cf-json-file" accept=".json,application/json" style="display:none !important;" />
+          <button type="button" class="he-btn" id="he-cf-imp-btn">${ICONS.download} <span>选字库JSON导入</span></button>
+          ${curList.length ? `<button type="button" class="he-btn he-btn-danger" id="he-cf-clear-all">${ICONS.trash} <span>清空自添</span></button>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+  alertEl.classList.add('he-open');
+  alertEl.onclick = e => { if (e.target === alertEl) closeSelf(); };
+  bodyEl.querySelector('#he-cfm-x')?.addEventListener('click', closeSelf);
+
+  bodyEl.querySelector('#he-cf-add-one')?.addEventListener('click', () => {
+    const nm = (bodyEl.querySelector('#he-cf-name')?.value || '').trim();
+    const fam = (bodyEl.querySelector('#he-cf-family')?.value || '').replace(/['"]/g, '').trim();
+    const url = (bodyEl.querySelector('#he-cf-url')?.value || '').trim();
+    if (!nm || !fam || !url) { showToast('请填写完整的显示名、fontFamily 与 CSS 链接', 'err'); return; }
+    const next = loadImportedCustomFonts().slice();
+    const id = 'uf_' + Date.now();
+    next.push({ id, short: nm.slice(0, 8), name: '自添 · ' + nm, url, stack: `'${fam}', serif`, titleWeight: 400 });
+    saveImportedCustomFonts(next);
+    ensureCloudFontLoaded(id);
+    closeSelf();
+    if (typeof onUpdated === 'function') onUpdated(id);
+    showToast(`已添加并启用字体「${nm}」`, 'ok');
+  });
+
+  const fInp = bodyEl.querySelector('#he-cf-json-file');
+  bodyEl.querySelector('#he-cf-imp-btn')?.addEventListener('click', () => fInp?.click());
+  fInp?.addEventListener('change', async e => {
+    const f = Array.from(e.target.files || []).shift();
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const rawArr = Array.isArray(parsed?.fonts) ? parsed.fonts : (Array.isArray(parsed) ? parsed : []);
+      const next = loadImportedCustomFonts().slice();
+      const seenFam = new Set([...BUILTIN_SS_FONTS, ...next].map(x => x.stack));
+      let added = 0;
+      rawArr.forEach((it, idx) => {
+        const fam = String(it?.fontFamily || '').replace(/['"]/g, '').trim();
+        const url = String(it?.url || '').trim();
+        const nm = String(it?.displayName || it?.name || '').trim();
+        if (!fam || fam === 'undefined' || !url || !nm) return;
+        const st = `'${fam}', serif`;
+        if (seenFam.has(st)) return;
+        seenFam.add(st);
+        next.push({ id: 'uf_' + Date.now() + '_' + idx, short: nm.slice(0, 7), name: '自添 · ' + nm, url, stack: st, titleWeight: 400 });
+        added++;
+      });
+      saveImportedCustomFonts(next);
+      closeSelf();
+      if (typeof onUpdated === 'function') onUpdated();
+      showToast(`已导入 ${added} 款有效云端字体（点选时按需加载不卡顿）`, 'ok');
+    } catch (_) { showToast('JSON 格式解析失败', 'err'); }
+  });
+
+  bodyEl.querySelector('#he-cf-clear-all')?.addEventListener('click', () => {
+    saveImportedCustomFonts([]);
+    if (!BUILTIN_SS_FONTS.some(x => x.id === globalSettings.ssSkinFont)) globalSettings.ssSkinFont = 'chuxia';
+    saveGlobalSettings();
+    closeSelf();
+    if (typeof onUpdated === 'function') onUpdated('chuxia');
+    showToast('已清空所有自添字体', 'ok');
+  });
+}
+
 function openCustomSkinWorkshopModal(onSavedCallback) {
   ensureMainPanelMounted();
   const alertEl = document.getElementById('he-finish-alert');
@@ -2756,10 +2944,7 @@ function openCustomSkinWorkshopModal(onSavedCallback) {
   if (!alertEl || !bodyEl) return;
   bodyEl.classList.remove('he-is-err');
   bodyEl.style.maxWidth = '620px';
-  const closeSelf = () => {
-    bodyEl.style.maxWidth = '';
-    alertEl.classList.remove('he-open');
-  };
+  const closeSelf = () => { bodyEl.style.maxWidth = ''; alertEl.classList.remove('he-open'); };
 
   bodyEl.innerHTML = `
     <div class="he-card-head" style="flex-wrap:nowrap;">
@@ -2770,7 +2955,7 @@ function openCustomSkinWorkshopModal(onSavedCallback) {
       <div class="he-row" style="justify-content:space-between;">
         <label class="he-row" style="font-size:12px; cursor:pointer;">
           <input type="checkbox" id="he-csw-use-regex" ${globalSettings.ssUseTavernRegex ? 'checked' : ''} />
-          <span>优先交由酒馆全局正则渲染（未命中正则时自动回退下方HTML模板）</span>
+          <span>优先交由酒馆全局正则渲染（未命中时回退下方HTML模板）</span>
         </label>
         <div class="he-row">
           <span class="he-hint">包裹标签：</span>
@@ -2778,10 +2963,10 @@ function openCustomSkinWorkshopModal(onSavedCallback) {
         </div>
       </div>
     </div>
-    <div class="he-hint">支持粘贴任意小红书/社区 HTML 美化代码，可用占位符：<code>{{title}}</code> 标题、<code>{{char}}</code> 角色名、<code>{{avatar}}</code> 角色头像、<code>{{coords}}</code> 时空天气、<code>{{epigraph}}</code> 题记、<code>{{ambient}}</code> 声景、<code>{{date}}</code> 日期、<code>{{body}}</code> 正文段落。还可直接用 <code>var(--he-paper)</code> / <code>var(--he-ink)</code> / <code>var(--he-accent)</code> 吃上色卡换肤！</div>
+    <div class="he-hint">支持粘贴任意 HTML 美化代码，可用占位符：<code>{{title}}</code> 标题、<code>assistant</code> 角色名、<code>{{avatar}}</code> 角色头像、<code>{{coords}}</code> 时空天气、<code>{{date}}</code> 日期、<code>{{body}}</code> 正文段落（含题记）。可用 <code>var(--he-paper)</code> / <code>var(--he-ink)</code> / <code>var(--he-accent)</code> 自动吃上纸墨换色！</div>
     <textarea class="he-textarea" id="he-csw-tpl-ta" style="min-height:190px; font-family:monospace; font-size:12px !important; line-height:1.5 !important;">${escapeHtml(globalSettings.ssCustomHtmlTpl || DEFAULT_CUSTOM_SKIN_TPL)}</textarea>
     <div class="he-row" style="justify-content:space-between; margin-top:4px;">
-      <button type="button" class="he-btn" id="he-csw-reset">${ICONS.undo} <span>恢复默认示例模板</span></button>
+      <button type="button" class="he-btn" id="he-csw-reset">${ICONS.undo} <span>恢复默认模板</span></button>
       <div class="he-row">
         <button type="button" class="he-btn" id="he-csw-cancel"><span>取消</span></button>
         <button type="button" class="he-btn he-btn-primary" id="he-csw-save">${ICONS.check} <span>保存并启用自由工坊</span></button>
@@ -2795,7 +2980,7 @@ function openCustomSkinWorkshopModal(onSavedCallback) {
   bodyEl.querySelector('#he-csw-reset')?.addEventListener('click', () => {
     const ta = bodyEl.querySelector('#he-csw-tpl-ta');
     if (ta) ta.value = DEFAULT_CUSTOM_SKIN_TPL;
-    showToast('已填入默认示例模板，点保存生效', 'ok');
+    showToast('已填入默认模板，点保存生效', 'ok');
   });
   bodyEl.querySelector('#he-csw-save')?.addEventListener('click', () => {
     globalSettings.ssUseTavernRegex = !!bodyEl.querySelector('#he-csw-use-regex')?.checked;
@@ -2959,7 +3144,7 @@ function openMindTimelineModal(d) {
   openSubModal(`心路回响演进轴 · 自动生成慢热演变微缩轨`, `<div></div>`, false, body => renderView(body));
 }
 
-// ★ v1.8 全新沉浸式换装阅读器：横向胶囊 + A字纸墨色卡 + 角色头像顶图开关（默认关）+ 原版HTML无损互切
+// ★ v1.8.1 沉浸全屏阅读器：胶囊版式 + 哑光 A 字色块 + 真云端明朝体秒切
 function openTheaterViewerModal(storyObj) {
   ensureMainPanelMounted();
   const viewer = document.getElementById('he-theater-viewer');
@@ -3012,8 +3197,8 @@ function openTheaterViewerModal(storyObj) {
     if (!forceSkinView && hasRawHtml) {
       drawerEl.innerHTML = `
         <div class="he-row" style="justify-content:space-between; width:100%;">
-          <span class="he-hint">当前正在浏览「原版现代 UI 卡片」（原始代码 100% 完好保留）</span>
-          <button type="button" class="he-btn he-btn-primary" id="he-tv-try-skin">${ICONS.palette} <span>试穿 v1.8 媒介装帧皮肤</span></button>
+          <span class="he-hint">当前正在浏览「AI 原版网页排版」（原始代码完好保留）</span>
+          <button type="button" class="he-btn he-btn-primary" id="he-tv-try-skin">${ICONS.palette} <span>试穿换肤书页卡片</span></button>
         </div>`;
       drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
         e.stopPropagation();
@@ -3024,9 +3209,10 @@ function openTheaterViewerModal(storyObj) {
       return;
     }
 
+    const allFonts = getAllAvailableSkinFonts();
     const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
     const swatches = SS_PALETTES.map(p => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
-    const fntPills = SS_FONTS.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${f.id}">${escapeHtml(f.short)}</button>`).join('');
+    const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
     const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
 
     drawerEl.innerHTML = `
@@ -3042,6 +3228,7 @@ function openTheaterViewerModal(storyObj) {
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">字体</span>
         <div class="he-chip-scroll">${fntPills}</div>
+        <button type="button" class="he-btn" id="he-tv-add-font" title="添加或导入外部字体JSON" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.plus} <span>字库</span></button>
       </div>
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">字号</span>
@@ -3078,6 +3265,13 @@ function openTheaterViewerModal(storyObj) {
       curCfg.showAvatar = !curCfg.showAvatar;
       persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
     });
+    drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
+      e.stopPropagation();
+      openCustomFontManagerModal(newId => {
+        if (newId) curCfg.font = newId;
+        persistSkinToVault(); renderDrawerControls(); refreshStageOnly();
+      });
+    });
     drawerEl.querySelector('#he-tv-edit-tpl')?.addEventListener('click', e => {
       e.stopPropagation();
       openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(); refreshStageOnly(); });
@@ -3085,14 +3279,14 @@ function openTheaterViewerModal(storyObj) {
     drawerEl.querySelector('#he-tv-back-raw')?.addEventListener('click', e => {
       e.stopPropagation();
       forceSkinView = false; renderDrawerControls(); refreshStageOnly();
-      showToast('已无损切回原版 HTML 卡片！', 'ok');
+      showToast('已无损切回原版 HTML！', 'ok');
     });
   }
 
   function refreshStageOnly() {
     ensureCloudFontLoaded(curCfg.font);
     bodyEl.innerHTML = `
-      <div id="he-tv-img-result" style="display:none; width:100%; max-width:680px; margin-bottom:12px;" class="he-card"></div>
+      <div id="he-tv-img-result" style="display:none; width:100%; max-width:650px; margin-bottom:12px;" class="he-card"></div>
       <div id="he-tv-stage" style="width:100%; display:flex; justify-content:center;">${renderStoryStageHtml(storyObj, forceSkinView, curCfg)}</div>`;
   }
 
@@ -3314,9 +3508,9 @@ async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext
   const stripped = stripModelReasoningBlocks(res.text);
   const { title: aiTitle, body: cleanBody, meta: aiMeta } = extractAiCustomTitle(stripped, extraNote ? extraNote.slice(0, 18) : tplShortName);
   const initSkinCfg = {
-    layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'bookpage',
-    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'paper_cinnabar',
-    font: globalSettings.ssSkinFont || 'oldsong',
+    layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'literary_page',
+    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'lamb_parchment',
+    font: globalSettings.ssSkinFont || 'chuxia',
     size: globalSettings.ssSkinSize || 'md',
     showAvatar: !!globalSettings.ssShowHeroAvatar
   };
@@ -3361,6 +3555,7 @@ function openSideStoryModal(d) {
     if (prevNoteEl) ssDraftExtraNote = prevNoteEl.value;
 
     const allPresets = getAllSideStoryPresets();
+    const allFonts = getAllAvailableSkinFonts();
     const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
     const promptText = curPrm.builtin ? curPrm.content : (globalSettings.customSideStoryPrompt || curPrm.content);
     const curRenderMode = globalSettings.customSideStoryRenderMode || curPrm.renderMode || 'skin';
@@ -3390,7 +3585,7 @@ function openSideStoryModal(d) {
     const selHtml = allPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const layOpts = SS_LAYOUTS.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinLayout ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
     const palOpts = SS_PALETTES.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinPalette ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-    const fntOpts = SS_FONTS.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinFont ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+    const fntOpts = allFonts.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinFont ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
 
     const blindSet = new Set(Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? globalSettings.ssBlindPool : allPresets.map(p => p.id));
     const blindPoolChecksHtml = allPresets.map(p => `
@@ -3403,7 +3598,7 @@ function openSideStoryModal(d) {
       allCharsInVault.map(cn => `<option value="${escapeHtml(cn)}" ${charFilter === cn ? 'selected' : ''}>角色：${escapeHtml(cn)} (${vault.filter(s => s.charName === cn).length})</option>`).join('');
 
     const archiveHtml = !visibleSlice.length
-      ? `<div class="he-hint">当前筛选条件下暂无番外。所有小剧场均保存在独立跨窗总馆中，点「全屏阅读 / 换装存图」可随时切换 8 款媒介版式、A字色卡与京华老宋/霞鹜文楷！</div>`
+      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 换装存图」可随时切换哑光纸墨色卡、初夏明朝/新致宋字体与字号！</div>`
       : visibleSlice.map((st, idx) => {
         const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
         const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
@@ -3440,28 +3635,29 @@ function openSideStoryModal(d) {
     body.innerHTML = `
       <div class="he-card">
         <div class="he-card-head">
-          <span>v1.8 媒介拟物番外工坊（8大原创版式 + 云端老宋/文楷 + 自由工坊槽）</span>
+          <span>心动番外创作台（出版级哑光纸墨换肤 + 社区界面生成）</span>
           <div class="he-row">
-            <button type="button" class="he-btn" id="he-ss-open-workshop">${ICONS.code} <span>自由工坊/正则</span></button>
+            <button type="button" class="he-btn" id="he-ss-open-fonts">${ICONS.feather} <span>字库</span></button>
+            <button type="button" class="he-btn" id="he-ss-open-workshop">${ICONS.code} <span>工坊/正则</span></button>
             <button type="button" class="he-btn he-btn-primary" id="he-ss-save-prm"><span>保存指令</span></button>
-            <button type="button" class="he-btn" id="he-ss-new-prm">${ICONS.plus} <span>新建玩法</span></button>
+            <button type="button" class="he-btn" id="he-ss-new-prm">${ICONS.plus} <span>新建</span></button>
             <button type="button" class="he-btn he-btn-danger" id="he-ss-del-prm">${ICONS.trash}</button>
           </div>
         </div>
         <select class="he-select" id="he-ss-preset-sel">${selHtml}</select>
         <div class="he-row" style="justify-content:space-between; background:var(--he-input-bg); padding:7px 9px; border-radius:6px; border:1px solid var(--he-border);">
           <div class="he-row">
-            <span class="he-label" style="margin:0;">渲染引擎：</span>
-            <select class="he-select he-inline-sel" id="he-ss-render-mode" style="padding:4px 8px !important;">
-              <option value="skin" ${isSkinMode ? 'selected' : ''}>高定媒介装帧引擎 (动态坐标题记·随时换肤改字号)</option>
-              <option value="html" ${!isSkinMode ? 'selected' : ''}>AI 现代结构卡片 (适合论坛盖楼/备忘录/解密档案)</option>
+            <span class="he-label" style="margin:0;">生成样式：</span>
+            <select class="he-select he-inline-sel" id="he-ss-render-mode" style="padding:4px 8px !important; max-width:290px !important;">
+              <option value="skin" ${isSkinMode ? 'selected' : ''}>换肤书页卡片 (推荐 · 出字快，随时换纸色/字体/版式)</option>
+              <option value="html" ${!isSkinMode ? 'selected' : ''}>AI 自由画网页 (跑匿名论坛盖楼 / 手机备忘录专用)</option>
             </select>
           </div>
           ${isSkinMode ? `
           <div class="he-row">
-            <select class="he-select he-inline-sel" id="he-ss-def-lay" style="padding:4px 8px !important; max-width:155px !important;">${layOpts}</select>
-            <select class="he-select he-inline-sel" id="he-ss-def-pal" style="padding:4px 8px !important; max-width:155px !important;">${palOpts}</select>
-            <select class="he-select he-inline-sel" id="he-ss-def-fnt" style="padding:4px 8px !important; max-width:145px !important;">${fntOpts}</select>
+            <select class="he-select he-inline-sel" id="he-ss-def-lay" style="padding:4px 8px !important; max-width:148px !important;">${layOpts}</select>
+            <select class="he-select he-inline-sel" id="he-ss-def-pal" style="padding:4px 8px !important; max-width:148px !important;">${palOpts}</select>
+            <select class="he-select he-inline-sel" id="he-ss-def-fnt" style="padding:4px 8px !important; max-width:148px !important;">${fntOpts}</select>
           </div>` : ''}
         </div>
         <div class="he-label">
@@ -3557,6 +3753,13 @@ function openSideStoryModal(d) {
 
     activeSideStoryRefreshHook = () => { if (document.body.contains(body)) renderBox(body); };
 
+    body.querySelector('#he-ss-open-fonts')?.addEventListener('click', () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      openCustomFontManagerModal(newId => {
+        if (newId) { globalSettings.ssSkinFont = newId; saveGlobalSettings(); }
+        renderBox(body);
+      });
+    });
     body.querySelector('#he-ss-open-workshop')?.addEventListener('click', () => {
       ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
       openCustomSkinWorkshopModal(() => renderBox(body));
@@ -3657,7 +3860,7 @@ function openSideStoryModal(d) {
     const impFile = body.querySelector('#he-vt-imp-file');
     body.querySelector('#he-vt-imp-btn')?.addEventListener('click', () => impFile?.click());
     impFile?.addEventListener('change', async e => {
-      const f = e.target.files?.[0];
+      const f = Array.from(e.target.files || []).shift();
       if (!f) return;
       try {
         const parsed = JSON.parse(await f.text());
@@ -3876,7 +4079,7 @@ function openSideStoryModal(d) {
         isSummarizing = true; updateFabBusyBadge(true, '续写彩蛋'); b.innerHTML = `<span>续写中...</span>`;
         const isStSkin = !storyContainsRawHtml(st);
         const sys = isStSkin
-          ? `你是细腻的文学番外主笔。请针对用户的追问，续写一段 250~550 字的纯文本彩蛋补遗（可用 ~~划掉的字~~、[批：心理批注] 与 [[黑涂机密词]]，严禁输出任何 HTML 标签！）。`
+          ? `你是细腻的文学番外主笔。请针对用户的追问，续写一段 250~550 字的纯文本彩蛋补遗（可用 ~~划掉的字~~ 与 [批：心理批注]，严禁输出任何 HTML 标签！）。`
           : `你是细腻的现代UI番外主笔。请针对用户的追问，设计一段独立精美的内联 style HTML 彩蛋补遗小卡片（显式写明高对比度 background 与 color，250~550字，严禁 <script>），直接输出 <div> 代码块。`;
         const prevPlain = isStSkin ? normalizeTextForSkinEngine(st.content) : extractPlainTextFromHtml(st.content);
         const usr = `【当前角色(${st.charName || ''})心智】\n${buildDynamicControlBlock(d, false, false)}\n\n【原番外内容摘要】\n${prevPlain.slice(0, 1200)}\n\n【追问/掀开彩蛋要求】\n${ask.trim()}`;
@@ -3899,7 +4102,7 @@ function openSideStoryModal(d) {
       });
     });
   }
-  openSubModal(`心动番外总馆 · v1.8 原创媒介换肤与现代社区工坊`, `<div></div>`, false, body => {
+  openSubModal(`心动番外总馆 · 哑光纸墨换肤与现代卡片工坊`, `<div></div>`, false, body => {
     body.addEventListener('click', e => {
       const red = e.target.closest('.he-redact-bar');
       if (red) { e.stopPropagation(); red.classList.toggle('is-open'); }
@@ -3907,8 +4110,8 @@ function openSideStoryModal(d) {
     renderBox(body);
   });
 }
-// === [v1.8.0 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
- // === [v1.8.0 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节下篇 ~ 第 8 节主面板挂载）] ===
+// === [v1.8.1 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
+ // === [v1.8.1 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节下篇 ~ 第 8 节主面板挂载）] ===
 
 function openThemePickerModal() {
   const cur = globalSettings.theme || 'auto';
@@ -4442,7 +4645,7 @@ function openBackupModal(d) {
     }
     return {
       backupType: 'heart_echo_full_v1', version: PLUGIN_VERSION, exportedAt: new Date().toLocaleString(),
-      globalSettings: clonedSet, shelf: loadShelf(), sideStoryVault: loadSideStoryVault(),
+      globalSettings: clonedSet, customFonts: loadImportedCustomFonts(), shelf: loadShelf(), sideStoryVault: loadSideStoryVault(),
       currentChatData: isValidActiveChat() ? getWorkingData() : null
     };
   };
@@ -4482,11 +4685,17 @@ function openBackupModal(d) {
     }
 
     const desc = isFull
-      ? `检测到<b>全量整机备份</b>（导出于 ${escapeHtml(parsed.exportedAt || '未知时间')}），将合并恢复【角色书架 + 全局番外总馆 + 提示词预设 + 全局设置】。确定恢复吗？`
+      ? `检测到<b>全量整机备份</b>（导出于 ${escapeHtml(parsed.exportedAt || '未知时间')}），将合并恢复【角色书架 + 全局番外总馆 + 自添字库 + 全局设置】。确定恢复吗？`
       : `检测到<b>单窗口记忆备份</b>，将导入到当前窗口（原记忆自动留存至历史时光机）。确定导入吗？`;
 
     openConfirmDialog('恢复备份数据', desc, '确认导入恢复', async () => {
       if (isFull) {
+        if (Array.isArray(parsed.customFonts) && parsed.customFonts.length) {
+          const curF = loadImportedCustomFonts().slice();
+          const seenSt = new Set(curF.map(x => x.stack));
+          parsed.customFonts.forEach(f => { if (f && f.stack && !seenSt.has(f.stack)) { seenSt.add(f.stack); curF.push(f); } });
+          saveImportedCustomFonts(curF);
+        }
         if (parsed.globalSettings) {
           const keepOldKey = globalSettings.apiKey;
           const keepOldPresets = globalSettings.apiPresets;
@@ -4550,7 +4759,7 @@ function openBackupModal(d) {
     });
     const fileInp = body.querySelector('#he-bak-file');
     body.querySelector('#he-bak-pick-file')?.addEventListener('click', () => fileInp?.click());
-    fileInp?.addEventListener('change', async e => { const f = e.target.files?.[0]; if (f) applyImportedJson(await f.text()); });
+    fileInp?.addEventListener('change', async e => { const f = Array.from(e.target.files || []).shift(); if (f) applyImportedJson(await f.text()); });
     body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => { const txt = body.querySelector('#he-bak-paste-ta')?.value || ''; if (!txt.trim()) { showToast('请先粘贴备份文本', 'err'); return; } applyImportedJson(txt); });
   });
 }
@@ -4605,7 +4814,7 @@ function mountFullPanelDOM() {
         <div class="he-sub-header">
           <div class="he-sub-title" id="he-tv-title">番外阅读</div>
           <div class="he-row" style="flex-wrap:nowrap !important; gap:5px !important;">
-            <button type="button" class="he-btn" id="he-tv-toggle-skin" title="展开/收起版式、A字色卡、云端字体与字号">${ICONS.palette} <span>装帧</span></button>
+            <button type="button" class="he-btn" id="he-tv-toggle-skin" title="展开/收起版式、哑光纸墨、字体与字号">${ICONS.palette} <span>装帧</span></button>
             <button type="button" class="he-btn he-btn-primary" id="he-tv-save-img" title="保存高清长图">${ICONS.image} <span>长图</span></button>
             <button type="button" class="he-btn" id="he-tv-save-html" title="导出独立HTML">${ICONS.download} <span>HTML</span></button>
             <button type="button" class="he-btn" id="he-tv-copy-txt" title="复制纯文本"><span>复制</span></button>
@@ -4981,10 +5190,10 @@ function mountFullPanelDOM() {
             </div>
             <div class="he-card">
               <div class="he-card-head">
-                <span>数据备份与迁移（换机防丢档 / 含全局番外总馆）</span>
+                <span>数据备份与迁移（换机防丢档 / 含全局番外总馆与字库）</span>
                 <button type="button" class="he-btn he-btn-primary" data-act="open-backup-mgr">${ICONS.shelf} <span>打开一键导出 / 导入备份中心</span></button>
               </div>
-              <div class="he-hint">支持一键导出/恢复全部角色书架存档、全局番外总馆、提示词与番外预设、自由工坊模板及当前窗口记忆。</div>
+              <div class="he-hint">支持一键导出/恢复全部角色书架存档、全局番外总馆、提示词与番外预设、自添字库及当前窗口记忆。</div>
             </div>
           </div>
         </div>
@@ -5028,8 +5237,8 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.8.0 第 6 段到此完整结束！回复“继续”获取最后第 7 段收尾] ===
- // === [v1.8.0 第 7 段起点：紧接第 6 段末尾粘贴（第 8 节尾 ~ 第 11 节，直至文件闭合）] ===
+// === [v1.8.1 第 6 段到此完整结束！回复“继续”获取最后第 7 段收官] ===
+ // === [v1.8.1 第 7 段起点：紧接第 6 段末尾粘贴（第 8 节尾 ~ 第 11 节，直至文件闭合）] ===
 
 function mountExtensionMenuEntries() {
   try {
@@ -5823,7 +6032,7 @@ async function handleGenerateOpeningToZero(d) {
   const op = d.openingDraft || {};
   const userName = ctx.name1 || 'User';
   const charName = ctx.name2 || 'Char';
-  const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES[2];
+  const scaleRule = OPENING_USER_MODES[op.userScale || 2] || OPENING_USER_MODES;
   const statusLine = op.keepStatusTheater
     ? '- 组件规范：请按当前预设或世界书的原有格式，正常保留思维链、角色心声弹幕、状态栏或尾声小剧场等附加模块。'
     : '- 纯净画面：本次仅需呈现开篇正文（可保留预设内嵌的行间小彩蛋，但省略底部的状态面板或尾声小剧场）。';
@@ -6917,6 +7126,7 @@ function fireInit() {
           localStorage.setItem(STORAGE_MIGRATED_KEY, '1');
         }
         mountExtensionMenuEntries();
+        preloadCoreBuiltInFonts();
       } catch (_) {}
     };
 
