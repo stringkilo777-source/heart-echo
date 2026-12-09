@@ -960,12 +960,14 @@ function extractAiCustomTitle(rawText, fallbackTitle) {
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    return (m && m) ? String(m).replace(/[\r\n<>]/g, '').trim() : '';
+    const hit = m ? m.at(1) : '';
+    return hit ? String(hit).replace(/[\r\n<>]/g, '').trim() : '';
   };
   const meta = { coords: grabComment('COORDS').slice(0, 64), epigraph: grabComment('EPIGRAPH').slice(0, 120) };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  if (mTitle && mTitle) {
-    const t = String(mTitle).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+  const rawHitTitle = mTitle ? mTitle.at(1) : '';
+  if (rawHitTitle) {
+    const t = String(rawHitTitle).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
     const cleanedBody = str.replace(mTitle[0], '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
@@ -1688,11 +1690,11 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
 
   ensureArtisticWebFontsLoaded(merged.font, merged.titleFont, merged.spanRules);
 
-  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
-  const palObj = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES;
-  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
+  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS.at(0);
+  const palObj = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES.at(1);
+  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS.at(0);
   const titleFontObj = (merged.titleFont && merged.titleFont !== 'same') ? (allFonts.find(x => x.id === merged.titleFont) || fontObj) : fontObj;
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES;
+  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES.at(2);
   return { cfg: merged, layoutObj, palObj, fontObj, titleFontObj, sizeObj };
 }
 
@@ -1740,7 +1742,6 @@ function tryRenderViaTavernRegex(storyObj, plainBody) {
   return '';
 }
 
-// ★ 6 阶余弦 S 曲线真 Alpha 羽化遮罩生成（消除人眼马赫带折痕，深色底与透底图都能无痕融化！）
 function buildSmoothFeatherMaskCss(featherPct) {
   const f = Math.max(0, Math.min(95, Number(featherPct ?? 55)));
   if (f <= 1) return '';
@@ -1770,7 +1771,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.heroMode === 'avatar') heroUrl = getActiveCharacterAvatarUrl(rawChar);
   else if (cfg.heroMode === 'custom') {
     const hList = loadHeroAssets();
-    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList[0];
+    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList.at(0);
     if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl;
   }
 
@@ -1778,7 +1779,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.bgMode === 'tavern') bgUrl = getActiveTavernBgUrl();
   else if (cfg.bgMode === 'custom') {
     const bList = loadBgAssets();
-    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
+    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList.at(0);
     if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl;
   }
   const hasBgImg = !!bgUrl;
@@ -1922,7 +1923,6 @@ function extractPlainTextFromHtml(rawContent) {
   return (tmp.innerText || tmp.textContent || '').trim();
 }
 
-// ★ 原生 Canvas 2D 矢量直绘长图引擎（100% 共享页面 document.fonts，0.5 秒秒出、全字齐全、2.5 倍超清不发糊！）
 function loadImageForCanvas(urlStr) {
   return new Promise(async (resolve, reject) => {
     if (!urlStr) { reject(new Error('empty url')); return; }
@@ -1971,6 +1971,8 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
   const totalW = w + pad * 2;
   const totalH = h + pad * 2;
   const scale = Math.max(1.5, Math.min(2.5, Math.floor((14500 / Math.max(totalW, totalH)) * 10) / 10));
+  const dashPair = Array.of(3, 3);
+  const solidLine = [];
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(totalW * scale);
@@ -1994,7 +1996,6 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
     const bRad = parseFloat(cs.borderTopLeftRadius) || 0;
     const tag = el.tagName.toLowerCase();
 
-    // 1. 全卡透底背景壳
     if (el.hasAttribute('data-bg-url')) {
       c2d.save();
       traceRoundedRect(c2d, bx, by, bw, bh, bRad);
@@ -2025,9 +2026,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
       c2d.fillStyle = hexToRgbaStr(paperHex, opPct);
       c2d.fillRect(bx, by, bw, bh);
       c2d.restore();
-    }
-    // 2. 6 阶真透明羽化 + 柔焦顶图
-    else if (el.classList.contains('he-hero-box') && el.hasAttribute('data-hero-url')) {
+    } else if (el.classList.contains('he-hero-box') && el.hasAttribute('data-hero-url')) {
       try {
         const hIm = await loadImageForCanvas(el.getAttribute('data-hero-url'));
         const off = document.createElement('canvas');
@@ -2066,9 +2065,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
         c2d.drawImage(off, 0, 0, off.width, off.height, bx, by, bw, bh);
       } catch (_) {}
       continue;
-    }
-    // 3. 装饰微矢量 SVG / 普通 img
-    else if (tag === 'svg') {
+    } else if (tag === 'svg') {
       try {
         const svgClone = el.cloneNode(true);
         svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -2086,9 +2083,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
         c2d.drawImage(im, bx, by, bw, bh);
       } catch (_) {}
       continue;
-    }
-    // 4. 荧光笔半高划亮与普通底色块
-    else if (el.hasAttribute('data-he-mark')) {
+    } else if (el.hasAttribute('data-he-mark')) {
       c2d.fillStyle = el.getAttribute('data-he-mark') || 'rgba(180,90,60,0.18)';
       for (const cr of Array.from(el.getClientRects())) {
         c2d.fillRect(cr.left - rootRect.left + pad, cr.top - rootRect.top + pad + cr.height * 0.56, cr.width, cr.height * 0.44);
@@ -2112,7 +2107,6 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
       }
     }
 
-    // 5. 四周边框（完整保留双细线、虚线、侧批框与左侧引用竖线）
     const bt = parseFloat(cs.borderTopWidth) || 0;
     const bb = parseFloat(cs.borderBottomWidth) || 0;
     const bl = parseFloat(cs.borderLeftWidth) || 0;
@@ -2123,14 +2117,14 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
       if (bt > 0 && bt === bb && bt === bl && bt === brw) {
         c2d.strokeStyle = cs.borderTopColor;
         c2d.lineWidth = bt;
-        if (cs.borderTopStyle === 'dashed') c2d.setLineDash();
+        c2d.setLineDash(cs.borderTopStyle === 'dashed' ? dashPair : solidLine);
         traceRoundedRect(c2d, bx + bt / 2, by + bt / 2, bw - bt, bh - bt, bRad);
         c2d.stroke();
       } else {
         const strokeEdge = (x1, y1, x2, y2, wLine, col, sty) => {
           if (wLine <= 0) return;
           c2d.beginPath(); c2d.strokeStyle = col; c2d.lineWidth = wLine;
-          c2d.setLineDash(sty === 'dashed' ? : []);
+          c2d.setLineDash(sty === 'dashed' ? dashPair : solidLine);
           c2d.moveTo(x1, y1); c2d.lineTo(x2, y2); c2d.stroke();
         };
         strokeEdge(bx, by + bt / 2, bx + bw, by + bt / 2, bt, cs.borderTopColor, cs.borderTopStyle);
@@ -2142,7 +2136,6 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
     }
   }
 
-  // 6. 矢量真字体逐词/逐字精准坐标直绘（100% 保留行楷/江湖体/英文连笔与局部混排大小！）
   const walker = document.createTreeWalker(sourceEl, NodeFilter.SHOW_TEXT, null);
   const rng = document.createRange();
   let tNode;
@@ -2177,7 +2170,6 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
     c2d.restore();
   }
 
-  // 7. 双波浪划痕删除线补绘
   for (const sEl of Array.from(sourceEl.querySelectorAll('[data-he-strike]'))) {
     c2d.save();
     c2d.strokeStyle = sEl.getAttribute('data-he-strike') || '#984b3e';
@@ -2224,7 +2216,7 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.6 第 3 段到此完整结束！回复“继续”获取第 4 段] ===
+// === [v1.8.6 第 3 段到此完整结束！下方紧接第 4 段] ===
  // === [v1.8.6 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
