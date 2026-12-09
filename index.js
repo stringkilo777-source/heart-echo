@@ -2,12 +2,12 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、防挤丢关闭键护甲、17款中英书法字库与双画库底座 (HeartEcho v1.8.6)
+// 一、常量、色环/分类网格/直删角标护甲、17款分类字库与双画库底座 (HeartEcho v1.8.7)
 // =========================================================================
 
 const PLUGIN_ID = 'heart-echo';
 const PLUGIN_NAME = '心语回响';
-const PLUGIN_VERSION = '1.8.6';
+const PLUGIN_VERSION = '1.8.7';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -15,6 +15,7 @@ const STORAGE_VAULT_KEY = 'he_side_story_vault_v1';
 const STORAGE_MIGRATED_KEY = 'he_vault_migrated_v166';
 const STORAGE_EMERGENCY_KEY = 'he_emergency_floor_backup_v1';
 const STORAGE_CUSTOM_FONTS_KEY = 'he_imported_fonts_v1';
+const STORAGE_CUSTOM_PALETTES_KEY = 'he_custom_palettes_v1';
 const STORAGE_HERO_ASSETS_KEY = 'he_hero_assets_v1';
 const STORAGE_BG_ASSETS_KEY = 'he_bg_assets_v1';
 const FLOOR_MARK = '<!-- HEART_ECHO_SUMMARY_BLOCK -->';
@@ -39,7 +40,7 @@ const CORE_FAILSAFE_CSS = `
 #he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
 #he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
 #he-root *, #he-root *::before, #he-root *::after { box-sizing:border-box !important; border-image:none !important; -webkit-border-image:none !important; clip-path:none !important; -webkit-clip-path:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
-#he-root :not(.he-hero-box) { mask-image:none !important; -webkit-mask-image:none !important; }
+#he-root :not(.he-hero-box):not(.he-hero-clip) { mask-image:none !important; -webkit-mask-image:none !important; }
 #he-root button.he-btn, #he-root .he-fbtn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:29px !important; min-height:29px !important; padding:0 10px !important; margin:0 !important; border-radius:6px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; transform:none !important; transition:opacity 0.12s ease !important; white-space:nowrap !important; line-height:1 !important; cursor:pointer !important; }
 #he-root button.he-btn:active, #he-root .he-fbtn:active { transform:none !important; opacity:0.78 !important; }
 #he-root button.he-btn-primary, #he-root .he-fbtn.he-fbtn-pri { background-color:var(--he-accent) !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; box-shadow:inset 0 0 0 1px var(--he-accent) !important; font-weight:600 !important; }
@@ -50,7 +51,7 @@ const CORE_FAILSAFE_CSS = `
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== ★ 防挤丢右上角关闭键铁锁：所有弹窗与阅读器顶栏严格省略号收缩 ===== */
+/* ===== 防挤丢顶栏 + 缩略图直删角标 + 分类展开网格 + 自绘下拉框 + 智能色环 ===== */
 #he-root .he-header-top { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-root .he-title-wrap { min-width:0 !important; flex:1 1 0% !important; display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:5px !important; overflow:hidden !important; }
 #he-root .he-win-btns { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:5px !important; }
@@ -60,74 +61,39 @@ const CORE_FAILSAFE_CSS = `
 #he-theater-viewer .he-sub-header button.he-btn { padding:0 7px !important; height:27px !important; min-height:27px !important; font-size:11.5px !important; gap:3px !important; }
 #he-root #he-submodal-close, #he-root #he-tv-close, #he-root #he-fin-x, #he-root #he-err-x, #he-root #he-cfm-x, #he-root #he-sbm-x, #he-root #he-csw-x { flex:0 0 28px !important; width:28px !important; min-width:28px !important; max-width:28px !important; height:28px !important; min-height:28px !important; padding:0 !important; justify-content:center !important; }
 #he-theater-viewer .he-theater-viewer-body { padding:14px 8px 30px !important; }
-#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:7px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:52vh; overflow-y:auto; touch-action:pan-y !important; }
+#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:7px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:56vh; overflow-y:auto; touch-action:pan-y !important; }
 #he-tv-skin-drawer.he-open { display:flex !important; }
-#he-root .he-drawer-row { display:flex; align-items:center; gap:7px; width:100%; }
-#he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:38px !important; font-weight:600 !important; }
-#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:2px 2px; scroll-behavior:auto !important; }
+#he-root .he-drawer-row { display:flex; align-items:center; gap:6px; width:100%; }
+#he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:36px !important; font-weight:600 !important; }
+#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:3px 2px; scroll-behavior:auto !important; }
 #he-root .he-chip-scroll::-webkit-scrollbar { display:none; }
 #he-root button.he-pill-chip { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; padding:5px 10px !important; height:27px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; box-shadow:none !important; }
 #he-root button.he-pill-chip.is-on { border:1.5px solid var(--he-accent) !important; background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
-#he-root .he-num-chip { display:inline-flex !important; align-items:center !important; gap:3px !important; flex:0 0 auto !important; height:27px !important; padding:0 7px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; }
-#he-root .he-num-chip input { width:42px !important; height:21px !important; padding:0 2px !important; margin:0 !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-panel) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; text-align:center !important; outline:none !important; }
+#he-root .he-num-chip { display:inline-flex !important; align-items:center !important; gap:3px !important; flex:0 0 auto !important; height:27px !important; padding:0 6px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; }
+#he-root .he-num-chip input { width:40px !important; height:21px !important; padding:0 2px !important; margin:0 !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-panel) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; text-align:center !important; outline:none !important; }
+#he-root .he-asset-wrap { position:relative !important; display:inline-flex !important; flex:0 0 auto !important; }
+#he-root .he-mini-del { position:absolute !important; top:-4px !important; right:-4px !important; width:15px !important; height:15px !important; border-radius:50% !important; background:rgba(28,24,26,0.92) !important; color:#ff8080 !important; -webkit-text-fill-color:#ff8080 !important; border:1px solid rgba(255,128,128,0.65) !important; font-size:11px !important; font-weight:700 !important; line-height:1 !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; z-index:4 !important; padding:0 !important; }
 #he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:38px !important; min-width:38px !important; height:32px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:700 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.35) !important; box-shadow:0 1px 4px rgba(0,0,0,0.22) !important; padding:0 !important; }
 #he-root button.he-swatch-a.is-on { outline:2px solid var(--he-accent) !important; outline-offset:1px !important; transform:translateY(-1px) !important; }
 #he-root button.he-swatch-a i { display:block !important; width:15px !important; height:2.5px !important; border-radius:2px !important; margin-top:2px !important; }
-#he-root button.he-asset-thumb { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:32px !important; min-width:32px !important; height:27px !important; border-radius:6px !important; padding:1px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; overflow:hidden !important; }
+#he-root button.he-asset-thumb { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:34px !important; min-width:34px !important; height:28px !important; border-radius:6px !important; padding:1px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; overflow:hidden !important; }
 #he-root button.he-asset-thumb.is-on { border:1.5px solid var(--he-accent) !important; box-shadow:0 0 0 1px var(--he-accent) !important; }
 #he-root button.he-asset-thumb img { width:100% !important; height:100% !important; object-fit:cover !important; border-radius:4px !important; pointer-events:none !important; }
+#he-root .he-expand-box { background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; border-radius:8px !important; padding:8px 10px !important; display:flex; flex-direction:column; gap:6px; }
+#he-root .he-expand-grid { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)) !important; gap:6px !important; }
+#he-root .he-custom-dd { position:relative !important; width:100% !important; }
+#he-root .he-custom-dd-btn { width:100% !important; height:32px !important; padding:0 10px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12.5px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; cursor:pointer !important; }
+#he-root .he-custom-dd-list { margin-top:4px !important; max-height:185px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:7px !important; padding:4px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,0.55) !important; }
+#he-root .he-custom-dd-opt { padding:6px 9px !important; border-radius:5px !important; font-size:12px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; }
+#he-root .he-custom-dd-opt.is-on { background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
 
 /* ===== 书页排版与局部混排标记保护 ===== */
-#he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap {
-  width: 100%;
-  max-width: 636px;
-  margin: 0 auto;
-  box-sizing: border-box !important;
-  -webkit-font-smoothing: antialiased !important;
-  -moz-osx-font-smoothing: grayscale !important;
-  text-rendering: optimizeLegibility !important;
-  font-synthesis: none !important;
-}
-#he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock,
-#he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important;
-  font-size: 10.5px !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  flex-shrink: 0 !important;
-  font-weight: 400 !important;
-}
-#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone,
-#he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p,
-#he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock),
-#he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote,
-#he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-drop-cap):not(.he-custom-span), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-drop-cap):not(.he-custom-span),
-#he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em,
-#he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong {
-  font-family: var(--he-ff) !important;
-  font-synthesis: none !important;
-}
-#he-root .he-stage-wrap .he-prose-zone .he-prose-title, .he-theater-sandbox .he-prose-zone .he-prose-title,
-#he-root .he-stage-wrap .he-prose-zone .he-prose-title span:not(.he-custom-span), .he-theater-sandbox .he-prose-zone .he-prose-title span:not(.he-custom-span),
-#he-root .he-stage-wrap .he-prose-zone .he-drop-cap, .he-theater-sandbox .he-prose-zone .he-drop-cap {
-  font-family: var(--he-title-ff, var(--he-ff)) !important;
-  font-synthesis: none !important;
-}
-#he-root .he-stage-wrap .he-redact-bar, .he-theater-sandbox .he-redact-bar {
-  background: var(--he-ink) !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  padding: 0 5px !important;
-  margin: 0 2px !important;
-  border-radius: 2px !important;
-  cursor: pointer !important;
-  user-select: none !important;
-}
-#he-root .he-stage-wrap .he-redact-bar.is-open, .he-theater-sandbox .he-redact-bar.is-open {
-  background: var(--he-mark) !important;
-  color: var(--he-accent) !important;
-  -webkit-text-fill-color: var(--he-accent) !important;
-}
+#he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:636px; margin:0 auto; box-sizing:border-box !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock, #he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * { font-family:ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important; font-size:10.5px !important; line-height:1.2 !important; white-space:nowrap !important; flex-shrink:0 !important; font-weight:400 !important; }
+#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock), #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote, #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-drop-cap):not(.he-custom-span), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-drop-cap):not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em, #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong { font-family:var(--he-ff) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-prose-zone .he-prose-title, .he-theater-sandbox .he-prose-zone .he-prose-title, #he-root .he-stage-wrap .he-prose-zone .he-prose-title span:not(.he-custom-span), .he-theater-sandbox .he-prose-zone .he-prose-title span:not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone .he-drop-cap, .he-theater-sandbox .he-prose-zone .he-drop-cap { font-family:var(--he-title-ff, var(--he-ff)) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-redact-bar, .he-theater-sandbox .he-redact-bar { background:var(--he-ink) !important; color:transparent !important; -webkit-text-fill-color:transparent !important; padding:0 5px !important; margin:0 2px !important; border-radius:2px !important; cursor:pointer !important; user-select:none !important; }
+#he-root .he-stage-wrap .he-redact-bar.is-open, .he-theater-sandbox .he-redact-bar.is-open { background:var(--he-mark) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; }
 `;
 
 function injectFailsafeCoreStyles() {
@@ -138,27 +104,106 @@ function injectFailsafeCoreStyles() {
   (document.head || document.documentElement).appendChild(st);
 }
 
+// ★ HSL 色环与智能对比度纸墨联动算法（选任意纸底自动生成清晰可读的深浅字色与强调色）
 function hexToRgbaStr(hex, alpha) {
   const clean = String(hex || '#f3efe6').replace('#', '').trim();
-  const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
-  const r = (num >> 16) & 255;
-  const g = (num >> 8) & 255;
-  const b = num & 255;
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const num = parseInt(full, 16) || 0xf3efe6;
   const a = typeof alpha === 'number' ? Math.max(0, Math.min(1, alpha)) : 0.85;
-  return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${a.toFixed(2)})`;
 }
 
+function hslToHex(h, s, l) {
+  const hh = ((Number(h) % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, Number(s))) / 100;
+  const ll = Math.max(0, Math.min(100, Number(l))) / 100;
+  const c = (1 - Math.abs(2 * ll - 1)) * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = ll - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hh < 60) { r = c; g = x; }
+  else if (hh < 120) { r = x; g = c; }
+  else if (hh < 180) { g = c; b = x; }
+  else if (hh < 240) { g = x; b = c; }
+  else if (hh < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const toH = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toH(r)}${toH(g)}${toH(b)}`;
+}
+
+function hexToHsl(hex) {
+  const clean = String(hex || '#f3efe6').replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const num = parseInt(full, 16) || 0xf3efe6;
+  const r = ((num >> 16) & 255) / 255;
+  const g = ((num >> 8) & 255) / 255;
+  const b = (num & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100), lum: 0.299 * r + 0.587 * g + 0.114 * b };
+}
+
+function buildSmartPaletteFromPaperHex(paperHex, prevCustom, overrideField, overrideHex) {
+  const basePaper = (overrideField === 'paper' && overrideHex) ? overrideHex : (paperHex || prevCustom?.paper || '#f3efe6');
+  const info = hexToHsl(basePaper);
+  const isDark = info.lum <= 0.46;
+  let textHex = isDark ? hslToHex(info.h, Math.min(30, info.s * 0.5), 91) : hslToHex(info.h, Math.min(35, info.s * 0.6), 14);
+  let accentHex = isDark ? hslToHex(info.h, Math.max(46, Math.min(82, info.s + 26)), 70) : hslToHex((info.h + 8) % 360, Math.max(42, Math.min(76, info.s + 24)), 37);
+
+  if (prevCustom && overrideField && overrideField !== 'paper') {
+    textHex = prevCustom.text || textHex;
+    accentHex = prevCustom.accent || accentHex;
+  }
+  if (overrideField === 'text' && overrideHex) textHex = overrideHex;
+  if (overrideField === 'accent' && overrideHex) accentHex = overrideHex;
+
+  const tHsl = hexToHsl(textHex);
+  const subHex = hslToHex(tHsl.h, Math.min(28, tHsl.s * 0.7), isDark ? Math.max(52, tHsl.l - 23) : Math.min(54, tHsl.l + 28));
+  const bgHex = hslToHex(info.h, Math.min(95, info.s * 0.92), isDark ? Math.max(3, info.l - 6) : Math.max(8, info.l - 9));
+
+  return {
+    id: prevCustom?.id || 'custom_live',
+    short: prevCustom?.short || '自定色',
+    name: prevCustom?.name || '色环自定纸墨',
+    bg: bgHex, paper: basePaper, text: textHex, sub: subHex, accent: accentHex,
+    border: hexToRgbaStr(accentHex, isDark ? 0.29 : 0.24),
+    mark: hexToRgbaStr(accentHex, isDark ? 0.20 : 0.15),
+    dark: isDark, isCustom: true
+  };
+}
+
+let customPalettesCache = null;
 let heroAssetsCache = null;
 let bgAssetsCache = null;
+
+function loadCustomPalettes() {
+  if (Array.isArray(customPalettesCache)) return customPalettesCache;
+  try {
+    const raw = localStorage.getItem(STORAGE_CUSTOM_PALETTES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    customPalettesCache = Array.isArray(arr) ? arr : [];
+  } catch (_) { customPalettesCache = []; }
+  return customPalettesCache;
+}
+
+function saveCustomPalettes(list) {
+  customPalettesCache = (Array.isArray(list) ? list : []).slice(0, 16);
+  try { localStorage.setItem(STORAGE_CUSTOM_PALETTES_KEY, JSON.stringify(customPalettesCache)); } catch (_) {}
+}
 
 function loadHeroAssets() {
   if (Array.isArray(heroAssetsCache)) return heroAssetsCache;
   try {
     const raw = localStorage.getItem(STORAGE_HERO_ASSETS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) { heroAssetsCache = parsed; return heroAssetsCache; }
-    }
+    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) { heroAssetsCache = p; return heroAssetsCache; } }
   } catch (_) {}
   heroAssetsCache = [];
   return heroAssetsCache;
@@ -173,10 +218,7 @@ function loadBgAssets() {
   if (Array.isArray(bgAssetsCache)) return bgAssetsCache;
   try {
     const raw = localStorage.getItem(STORAGE_BG_ASSETS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) { bgAssetsCache = parsed; return bgAssetsCache; }
-    }
+    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) { bgAssetsCache = p; return bgAssetsCache; } }
   } catch (_) {}
   bgAssetsCache = [];
   return bgAssetsCache;
@@ -221,105 +263,31 @@ function getActiveTavernBgUrl() {
       if (!el) continue;
       const bgImg = window.getComputedStyle(el).backgroundImage || '';
       const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      if (m && m[1] && !m[1].includes('transparent') && m[1] !== 'none') return m[1];
+      if (m && m && !m.includes('transparent') && m !== 'none') return m;
     }
   } catch (_) {}
   return '';
 }
 
+// ★ 17 款带分类标识（song 清瘦宋明 / calli 江湖手写 / en 西文花体）的高颜值字库
 const BUILTIN_SS_FONTS = [
-  {
-    id: 'chuxia', short: '初夏明朝', name: '正文宋 · 初夏明朝体 (清冷纤细文学宋)',
-    url: 'https://fontsapi.zeoseven.com/272/main/result.css',
-    stack: "'Early Summer Serif VF', 'Noto Serif CJK', serif", titleWeight: 500
-  },
-  {
-    id: 'zhisong', short: '霞鹜新致宋', name: '正文宋 · 霞鹜新致宋 (秀逸清瘦古籍宋)',
-    url: 'https://fontsapi.zeoseven.com/22/main/result.css',
-    stack: "'LXGW Neo ZhiSong', 'LXGW ZhiSong CL', serif", titleWeight: 400
-  },
-  {
-    id: 'fangsong', short: '朱雀仿宋', name: '正文宋 · 朱雀仿宋 (清隽古风雕版仿宋)',
-    url: 'https://fontsapi.zeoseven.com/7/main/result.css',
-    stack: "'Zhuque Fangsong (technical preview)', serif", titleWeight: 400
-  },
-  {
-    id: 'oldsong', short: '京华老宋', name: '古籍宋 · 京华老宋体 (复古铅字印书感)',
-    url: 'https://fontsapi.zeoseven.com/309/main/result.css',
-    stack: "'KingHwaOldSong', serif", titleWeight: 400
-  },
-  {
-    id: 'kaiti', short: '霞鹜文楷', name: '清雅楷 · 霞鹜文楷 (温润日常行楷感)',
-    url: 'https://fontsapi.zeoseven.com/292/main/result.css',
-    stack: "'LXGW WenKai', serif", titleWeight: 500
-  },
-  {
-    id: 'zhimang', short: '志莽行书', name: '江湖书 · 钟齐志莽行书 (潇洒锋芒江湖连笔)',
-    url: 'https://fonts.loli.net/css2?family=Zhi+Mang+Xing&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap',
-    stack: "'Zhi Mang Xing', 'LXGW WenKai', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'mashan', short: '马善政楷行', name: '江湖书 · 马善政毛笔楷行 (苍劲饱满侠气书法)',
-    url: 'https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap',
-    stack: "'Ma Shan Zheng', 'LXGW WenKai', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'longcang', short: '龙藏手写', name: '江湖书 · 龙藏清瘦行书 (随性钢笔/秀丽笔手写)',
-    url: 'https://fonts.loli.net/css2?family=Long+Cang&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Long+Cang&display=swap',
-    stack: "'Long Cang', 'LXGW WenKai', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'liujian', short: '流江毛草', name: '江湖书 · 流江狂放毛草 (恣意醉墨宿命感标题)',
-    url: 'https://fonts.loli.net/css2?family=Liu+Jian+Mao+Cao&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&display=swap',
-    stack: "'Liu Jian Mao Cao', 'Zhi Mang Xing', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'xieyi', short: '写意手书', name: '手写体 · 写意手书体 (灵动私密信笺手写)',
-    url: 'https://fontsapi.zeoseven.com/802/main/result.css',
-    stack: "'YShi-Written', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'en_cormorant', short: 'EN·画报衬线', name: '英文混排 · Cormorant 高定画报细衬线',
-    url: 'https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap',
-    stack: "'Cormorant Garamond', 'Early Summer Serif VF', serif", titleWeight: 500
-  },
-  {
-    id: 'en_cinzel', short: 'EN·罗马碑铭', name: '英文混排 · Cinzel 古典电影碑铭大写体',
-    url: 'https://fonts.loli.net/css2?family=Cinzel:wght@500;600&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&display=swap',
-    stack: "'Cinzel', 'Early Summer Serif VF', serif", titleWeight: 500
-  },
-  {
-    id: 'en_vibes', short: 'EN·钢笔花体', name: '英文混排 · Great Vibes 优雅羽毛笔连笔花体',
-    url: 'https://fonts.loli.net/css2?family=Great+Vibes&display=swap',
-    altUrl: 'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap',
-    stack: "'Great Vibes', 'LXGW WenKai', cursive, serif", titleWeight: 400
-  },
-  {
-    id: 'clearhan', short: '屏显臻宋', name: '出版宋 · 屏显臻宋 (现代文库书宋)',
-    url: 'https://fontsapi.zeoseven.com/79/main/result.css',
-    stack: "'Clear Han Serif', 'Noto Serif CJK', serif", titleWeight: 600
-  },
-  {
-    id: 'mingchao', short: '汇文明朝', name: '复古宋 · 汇文明朝体 (复古报刊铅字)',
-    url: 'https://fontsapi.zeoseven.com/256/main/result.css',
-    stack: "'Huiwen-mincho', serif", titleWeight: 400
-  },
-  {
-    id: 'sans', short: '清雅黑体', name: '无衬线 · 更纱现代细黑 (冷冽现代黑体)',
-    url: 'https://fontsapi.zeoseven.com/161/main/result.css',
-    stack: "'Sarasa Gothic SC', 'PingFang SC', sans-serif", titleWeight: 600
-  },
-  {
-    id: 'inherit_st', short: '跟随酒馆', name: '全局 · 跟随酒馆当前美化字体',
-    url: '',
-    stack: 'inherit', titleWeight: 600
-  }
+  { id: 'chuxia', cat: 'song', short: '初夏明朝', name: '清瘦宋 · 初夏明朝体 (纤细文学宋·首选)', url: 'https://fontsapi.zeoseven.com/272/main/result.css', stack: "'Early Summer Serif VF', 'Noto Serif CJK', serif", titleWeight: 500 },
+  { id: 'zhisong', cat: 'song', short: '霞鹜新致宋', name: '清瘦宋 · 霞鹜新致宋 (秀逸古籍宋)', url: 'https://fontsapi.zeoseven.com/22/main/result.css', stack: "'LXGW Neo ZhiSong', 'LXGW ZhiSong CL', serif", titleWeight: 400 },
+  { id: 'fangsong', cat: 'song', short: '朱雀仿宋', name: '清瘦宋 · 朱雀仿宋 (清隽雕版仿宋)', url: 'https://fontsapi.zeoseven.com/7/main/result.css', stack: "'Zhuque Fangsong (technical preview)', serif", titleWeight: 400 },
+  { id: 'oldsong', cat: 'song', short: '京华老宋', name: '复古宋 · 京华老宋体 (铅字印书感)', url: 'https://fontsapi.zeoseven.com/309/main/result.css', stack: "'KingHwaOldSong', serif", titleWeight: 400 },
+  { id: 'mingchao', cat: 'song', short: '汇文明朝', name: '复古宋 · 汇文明朝体 (旧报刊铅字)', url: 'https://fontsapi.zeoseven.com/256/main/result.css', stack: "'Huiwen-mincho', serif", titleWeight: 400 },
+  { id: 'clearhan', cat: 'song', short: '屏显臻宋', name: '出版宋 · 屏显臻宋 (现代文库书宋)', url: 'https://fontsapi.zeoseven.com/79/main/result.css', stack: "'Clear Han Serif', 'Noto Serif CJK', serif", titleWeight: 600 },
+  { id: 'zhimang', cat: 'calli', short: '志莽行书', name: '江湖书 · 钟齐志莽行书 (潇洒锋芒连笔)', url: 'https://fonts.loli.net/css2?family=Zhi+Mang+Xing&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&display=swap', stack: "'Zhi Mang Xing', 'LXGW WenKai', cursive, serif", titleWeight: 400 },
+  { id: 'mashan', cat: 'calli', short: '马善政楷行', name: '江湖书 · 马善政毛笔楷行 (苍劲饱满书法)', url: 'https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap', stack: "'Ma Shan Zheng', 'LXGW WenKai', cursive, serif", titleWeight: 400 },
+  { id: 'longcang', cat: 'calli', short: '龙藏手写', name: '江湖书 · 龙藏清瘦行书 (随性钢笔手写)', url: 'https://fonts.loli.net/css2?family=Long+Cang&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Long+Cang&display=swap', stack: "'Long Cang', 'LXGW WenKai', cursive, serif", titleWeight: 400 },
+  { id: 'liujian', cat: 'calli', short: '流江毛草', name: '江湖书 · 流江狂放毛草 (恣意醉墨草书)', url: 'https://fonts.loli.net/css2?family=Liu+Jian+Mao+Cao&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&display=swap', stack: "'Liu Jian Mao Cao', 'Zhi Mang Xing', cursive, serif", titleWeight: 400 },
+  { id: 'kaiti', cat: 'calli', short: '霞鹜文楷', name: '清雅楷 · 霞鹜文楷 (温润日常行楷)', url: 'https://fontsapi.zeoseven.com/292/main/result.css', stack: "'LXGW WenKai', serif", titleWeight: 500 },
+  { id: 'xieyi', cat: 'calli', short: '写意手书', name: '手写体 · 写意手书体 (灵动信笺手写)', url: 'https://fontsapi.zeoseven.com/802/main/result.css', stack: "'YShi-Written', cursive, serif", titleWeight: 400 },
+  { id: 'en_cormorant', cat: 'en', short: 'EN·画报衬线', name: '西文混排 · Cormorant 高定画报细衬线', url: 'https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap', stack: "'Cormorant Garamond', 'Early Summer Serif VF', serif", titleWeight: 500 },
+  { id: 'en_cinzel', cat: 'en', short: 'EN·罗马碑铭', name: '西文混排 · Cinzel 古典电影碑铭大写体', url: 'https://fonts.loli.net/css2?family=Cinzel:wght@500;600&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&display=swap', stack: "'Cinzel', 'Early Summer Serif VF', serif", titleWeight: 500 },
+  { id: 'en_vibes', cat: 'en', short: 'EN·钢笔花体', name: '西文混排 · Great Vibes 优雅连笔花体', url: 'https://fonts.loli.net/css2?family=Great+Vibes&display=swap', altUrl: 'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap', stack: "'Great Vibes', 'LXGW WenKai', cursive, serif", titleWeight: 400 },
+  { id: 'sans', cat: 'other', short: '清雅黑体', name: '无衬线 · 更纱现代细黑 (冷冽现代黑体)', url: 'https://fontsapi.zeoseven.com/161/main/result.css', stack: "'Sarasa Gothic SC', 'PingFang SC', sans-serif", titleWeight: 600 },
+  { id: 'inherit_st', cat: 'other', short: '跟随酒馆', name: '全局 · 跟随酒馆当前美化字体', url: '', stack: 'inherit', titleWeight: 600 }
 ];
 
 let importedFontsCache = null;
@@ -329,7 +297,7 @@ function loadImportedCustomFonts() {
   try {
     const raw = localStorage.getItem(STORAGE_CUSTOM_FONTS_KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    importedFontsCache = Array.isArray(arr) ? arr : [];
+    importedFontsCache = Array.isArray(arr) ? arr.map(f => Object.assign({ cat: 'custom' }, f)) : [];
   } catch (_) { importedFontsCache = []; }
   return importedFontsCache;
 }
@@ -346,14 +314,11 @@ function ensureCloudFontLoaded(fontId) {
   try {
     const f = getAllAvailableSkinFonts().find(x => x.id === fontId);
     if (!f || !f.url) return;
-    const safeId = String(f.id).replace(/[^a-zA-Z0-9_-]/g, '');
-    const linkId = 'he-webfont-' + safeId;
+    const linkId = 'he-webfont-' + String(f.id).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!document.getElementById(linkId)) {
       const link = document.createElement('link');
       link.id = linkId; link.rel = 'stylesheet'; link.crossOrigin = 'anonymous'; link.href = f.url;
-      if (f.altUrl) {
-        link.onerror = () => { if (link.href !== f.altUrl) link.href = f.altUrl; };
-      }
+      if (f.altUrl) link.onerror = () => { if (link.href !== f.altUrl) link.href = f.altUrl; };
       (document.head || document.documentElement).appendChild(link);
     }
   } catch (_) {}
@@ -362,12 +327,9 @@ function ensureCloudFontLoaded(fontId) {
 function ensureArtisticWebFontsLoaded(preferredFontId, titleFontId, spanRules) {
   if (preferredFontId) ensureCloudFontLoaded(preferredFontId);
   if (titleFontId && titleFontId !== 'same') ensureCloudFontLoaded(titleFontId);
-  if (Array.isArray(spanRules)) {
-    spanRules.forEach(r => { if (r?.font && r.font !== 'same') ensureCloudFontLoaded(r.font); });
-  }
+  if (Array.isArray(spanRules)) spanRules.forEach(r => { if (r?.font && r.font !== 'same') ensureCloudFontLoaded(r.font); });
 }
 
-// ★ 导图前唤醒本篇全部汉字的 unicode-range 切片入浏览器缓存，确保 100% 字迹齐全不漏字！
 async function activateAllStageFontGlyphs(stageEl, fontIds) {
   try {
     if (!document.fonts || typeof document.fonts.load !== 'function') return;
@@ -403,14 +365,10 @@ const THEME_LIST = [
 ];
 
 const FAB_THEME_PALETTE = {
-  qingdai: { bg: '#192826', fg: '#c85a5e' },
-  nightwing: { bg: '#0f1624', fg: '#7aa2f7' },
-  nocturne: { bg: '#221c1c', fg: '#cfa39b' },
-  pomegranate: { bg: '#222222', fg: '#e05a3a' },
-  xuanpaper: { bg: '#e4ddd4', fg: '#a64b53' },
-  peach: { bg: '#fbecef', fg: '#d46b7f' },
-  sakura: { bg: '#f0e1d1', fg: '#946368' },
-  celadon: { bg: '#ece5ca', fg: '#3d8c81' },
+  qingdai: { bg: '#192826', fg: '#c85a5e' }, nightwing: { bg: '#0f1624', fg: '#7aa2f7' },
+  nocturne: { bg: '#221c1c', fg: '#cfa39b' }, pomegranate: { bg: '#222222', fg: '#e05a3a' },
+  xuanpaper: { bg: '#e4ddd4', fg: '#a64b53' }, peach: { bg: '#fbecef', fg: '#d46b7f' },
+  sakura: { bg: '#f0e1d1', fg: '#946368' }, celadon: { bg: '#ece5ca', fg: '#3d8c81' },
   moon: { bg: '#e9ddd1', fg: '#72749c' }
 };
 
@@ -431,10 +389,7 @@ function getActiveCharacterAvatarUrl(targetCharName) {
     if (!ch && ctx.characterId !== undefined && ctx.characterId !== null && ctx.characterId !== '') ch = chars[ctx.characterId];
     if (ch?.avatar && !String(ch.avatar).includes('ai4.png')) {
       const thumbFn = ctx.getThumbnailUrl || window.getThumbnailUrl;
-      if (typeof thumbFn === 'function') {
-        const u = thumbFn('avatar', ch.avatar);
-        if (u) return u;
-      }
+      if (typeof thumbFn === 'function') { const u = thumbFn('avatar', ch.avatar); if (u) return u; }
       return '/characters/' + encodeURIComponent(ch.avatar);
     }
     const domImgs = document.querySelectorAll('#chat .mes[is_user="false"] .avatar img, #avatar_load_preview');
@@ -448,8 +403,7 @@ function getActiveCharacterAvatarUrl(targetCharName) {
 
 function isTavernGeneratingMainChat() {
   try {
-    if (window.is_send_press === true) return true;
-    if (document.body?.classList?.contains('send_process')) return true;
+    if (window.is_send_press === true || document.body?.classList?.contains('send_process')) return true;
     const stopBtn = document.getElementById('mes_stop');
     if (stopBtn) {
       const cs = window.getComputedStyle(stopBtn);
@@ -513,11 +467,26 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
-// === [v1.8.6 第 1 段到此完整结束！回复“继续”获取第 2 段] ===
- // === [v1.8.6 第 2 段起点：紧接第 1 段末尾粘贴] ===
+// === [v1.8.7 第 1 段到此完整结束！] ===
+ // === [v1.8.7 第 2 段起点：紧接第 1 段末尾粘贴] ===
+
+// ★ 校准酒馆背景地址提取为纯净字符串
+getActiveTavernBgUrl = function () {
+  try {
+    const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const bgImg = window.getComputedStyle(el).backgroundImage || '';
+      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+      if (m && m && !m.includes('transparent') && m !== 'none') return m;
+    }
+  } catch (_) {}
+  return '';
+};
 
 // =========================================================================
-// 二、好感数值继承提示词 & 8 款版式 + 12 色低饱和纸墨与顶图羽化默认矩阵
+// 二、好感数值继承提示词 & 8 款版式 + 自定色卡合并接口与顶图缩放/双轴默认矩阵
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -625,67 +594,23 @@ const LEGACY_LAYOUT_MAP = {
 };
 
 const SS_PALETTES = [
-  {
-    id: 'kraft_almond', short: '杏仁牛皮', name: '纸墨 · 杏仁牛皮 (复古暖驼手账/#EDDCC4)',
-    bg: '#d8c4a8', paper: '#eddcc4', text: '#382417', sub: '#7d5a44', accent: '#b85228',
-    border: 'rgba(138, 92, 62, 0.28)', mark: 'rgba(184, 82, 40, 0.16)', dark: false
-  },
-  {
-    id: 'warm_book', short: '旧书米白', name: '纸墨 · 旧书米白 (温润实体书页/#F3EFE6)',
-    bg: '#e2ddd2', paper: '#f3efe6', text: '#262422', sub: '#756e66', accent: '#984b3e',
-    border: 'rgba(117, 110, 102, 0.24)', mark: 'rgba(152, 75, 62, 0.15)', dark: false
-  },
-  {
-    id: 'pure_porcelain', short: '冷白瓷宣', name: '纸墨 · 冷白瓷宣 (纯净现代文库/#F8F9FA)',
-    bg: '#dfe4ea', paper: '#f8f9fa', text: '#1f2328', sub: '#687382', accent: '#3b6284',
-    border: 'rgba(59, 98, 132, 0.22)', mark: 'rgba(59, 98, 132, 0.14)', dark: false
-  },
-  {
-    id: 'celadon_fog', short: '宋瓷烟青', name: '纸墨 · 宋瓷烟青 (清透汝窑微青/#DFECE8)',
-    bg: '#cbe0da', paper: '#dfece8', text: '#182b27', sub: '#4d736b', accent: '#2a7567',
-    border: 'rgba(42, 117, 103, 0.25)', mark: 'rgba(42, 117, 103, 0.15)', dark: false
-  },
-  {
-    id: 'blush_powder', short: '樱雾玫瑰', name: '纸墨 · 樱雾玫瑰 (清透粉白莓果/#F9E6EB)',
-    bg: '#ecd0d8', paper: '#f9e6eb', text: '#361d23', sub: '#8c5564', accent: '#c44967',
-    border: 'rgba(196, 73, 103, 0.25)', mark: 'rgba(196, 73, 103, 0.15)', dark: false
-  },
-  {
-    id: 'glacier_salt', short: '冰川海盐', name: '纸墨 · 冰川海盐 (海盐微蓝底+雾霭钢笔灰蓝)',
-    bg: '#cadbe9', paper: '#e0ecf5', text: '#1c2b38', sub: '#5c748a', accent: '#486b8a',
-    border: 'rgba(72, 107, 138, 0.24)', mark: 'rgba(72, 107, 138, 0.14)', dark: false
-  },
-  {
-    id: 'ink_night', short: '哑光墨黑', name: '纸墨 · 哑光墨黑 (深夜柔和炭黑/#1A1A1D)',
-    bg: '#101012', paper: '#1a1a1d', text: '#e6e2d8', sub: '#969086', accent: '#cfa670',
-    border: 'rgba(207, 166, 112, 0.26)', mark: 'rgba(207, 166, 112, 0.18)', dark: true
-  },
-  {
-    id: 'titanium_night', short: '钛银幻夜', name: '纸墨 · 钛银幻夜 (黑曜石冷银/雾霾克莱因蓝)',
-    bg: '#0b0d13', paper: '#14171f', text: '#e4ebf5', sub: '#8fa1bd', accent: '#7c9eff',
-    border: 'rgba(124, 158, 255, 0.26)', mark: 'rgba(124, 158, 255, 0.18)', dark: true
-  },
-  {
-    id: 'abyss_navy', short: '深海夜蓝', name: '纸墨 · 深海夜蓝 (普鲁士午夜蓝/#0D1B30)',
-    bg: '#07101e', paper: '#0d1b30', text: '#e4f0fb', sub: '#7fa6cf', accent: '#60a5fa',
-    border: 'rgba(96, 165, 250, 0.28)', mark: 'rgba(96, 165, 250, 0.20)', dark: true
-  },
-  {
-    id: 'pine_smoke', short: '森屿松烟', name: '纸墨 · 森屿松烟 (祖母暗森绿/#0F241D)',
-    bg: '#081511', paper: '#0f241d', text: '#e3f4ee', sub: '#7cb8a4', accent: '#4cc39a',
-    border: 'rgba(76, 195, 154, 0.28)', mark: 'rgba(76, 195, 154, 0.19)', dark: true
-  },
-  {
-    id: 'deep_plum', short: '暮灰淡紫', name: '纸墨 · 暮灰淡紫 (低饱和乌木烟灰底+月光淡紫字)',
-    bg: '#100e15', paper: '#191720', text: '#eadcff', sub: '#a69bbc', accent: '#b8a4dc',
-    border: 'rgba(184, 164, 220, 0.26)', mark: 'rgba(184, 164, 220, 0.17)', dark: true
-  },
-  {
-    id: 'vintage_crimson', short: '复古藏红', name: '纸墨 · 复古藏红 (精装旧书暗绯红+暖象牙金线)',
-    bg: '#2b0c0e', paper: '#4a181b', text: '#f3eae0', sub: '#cbb4a2', accent: '#d6b27c',
-    border: 'rgba(214, 178, 124, 0.30)', mark: 'rgba(214, 178, 124, 0.19)', dark: true
-  }
+  { id: 'kraft_almond', short: '杏仁牛皮', name: '纸墨 · 杏仁牛皮 (复古暖驼手账/#EDDCC4)', bg: '#d8c4a8', paper: '#eddcc4', text: '#382417', sub: '#7d5a44', accent: '#b85228', border: 'rgba(138, 92, 62, 0.28)', mark: 'rgba(184, 82, 40, 0.16)', dark: false },
+  { id: 'warm_book', short: '旧书米白', name: '纸墨 · 旧书米白 (温润实体书页/#F3EFE6)', bg: '#e2ddd2', paper: '#f3efe6', text: '#262422', sub: '#756e66', accent: '#984b3e', border: 'rgba(117, 110, 102, 0.24)', mark: 'rgba(152, 75, 62, 0.15)', dark: false },
+  { id: 'pure_porcelain', short: '冷白瓷宣', name: '纸墨 · 冷白瓷宣 (纯净现代文库/#F8F9FA)', bg: '#dfe4ea', paper: '#f8f9fa', text: '#1f2328', sub: '#687382', accent: '#3b6284', border: 'rgba(59, 98, 132, 0.22)', mark: 'rgba(59, 98, 132, 0.14)', dark: false },
+  { id: 'celadon_fog', short: '宋瓷烟青', name: '纸墨 · 宋瓷烟青 (清透汝窑微青/#DFECE8)', bg: '#cbe0da', paper: '#dfece8', text: '#182b27', sub: '#4d736b', accent: '#2a7567', border: 'rgba(42, 117, 103, 0.25)', mark: 'rgba(42, 117, 103, 0.15)', dark: false },
+  { id: 'blush_powder', short: '樱雾玫瑰', name: '纸墨 · 樱雾玫瑰 (清透粉白莓果/#F9E6EB)', bg: '#ecd0d8', paper: '#f9e6eb', text: '#361d23', sub: '#8c5564', accent: '#c44967', border: 'rgba(196, 73, 103, 0.25)', mark: 'rgba(196, 73, 103, 0.15)', dark: false },
+  { id: 'glacier_salt', short: '冰川海盐', name: '纸墨 · 冰川海盐 (海盐微蓝底+雾霭钢笔灰蓝)', bg: '#cadbe9', paper: '#e0ecf5', text: '#1c2b38', sub: '#5c748a', accent: '#486b8a', border: 'rgba(72, 107, 138, 0.24)', mark: 'rgba(72, 107, 138, 0.14)', dark: false },
+  { id: 'ink_night', short: '哑光墨黑', name: '纸墨 · 哑光墨黑 (深夜柔和炭黑/#1A1A1D)', bg: '#101012', paper: '#1a1a1d', text: '#e6e2d8', sub: '#969086', accent: '#cfa670', border: 'rgba(207, 166, 112, 0.26)', mark: 'rgba(207, 166, 112, 0.18)', dark: true },
+  { id: 'titanium_night', short: '钛银幻夜', name: '纸墨 · 钛银幻夜 (黑曜石冷银/雾霾克莱因蓝)', bg: '#0b0d13', paper: '#14171f', text: '#e4ebf5', sub: '#8fa1bd', accent: '#7c9eff', border: 'rgba(124, 158, 255, 0.26)', mark: 'rgba(124, 158, 255, 0.18)', dark: true },
+  { id: 'abyss_navy', short: '深海夜蓝', name: '纸墨 · 深海夜蓝 (普鲁士午夜蓝/#0D1B30)', bg: '#07101e', paper: '#0d1b30', text: '#e4f0fb', sub: '#7fa6cf', accent: '#60a5fa', border: 'rgba(96, 165, 250, 0.28)', mark: 'rgba(96, 165, 250, 0.20)', dark: true },
+  { id: 'pine_smoke', short: '森屿松烟', name: '纸墨 · 森屿松烟 (祖母暗森绿/#0F241D)', bg: '#081511', paper: '#0f241d', text: '#e3f4ee', sub: '#7cb8a4', accent: '#4cc39a', border: 'rgba(76, 195, 154, 0.28)', mark: 'rgba(76, 195, 154, 0.19)', dark: true },
+  { id: 'deep_plum', short: '暮灰淡紫', name: '纸墨 · 暮灰淡紫 (低饱和乌木烟灰底+月光淡紫字)', bg: '#100e15', paper: '#191720', text: '#eadcff', sub: '#a69bbc', accent: '#b8a4dc', border: 'rgba(184, 164, 220, 0.26)', mark: 'rgba(184, 164, 220, 0.17)', dark: true },
+  { id: 'vintage_crimson', short: '复古藏红', name: '纸墨 · 复古藏红 (精装旧书暗绯红+暖象牙金线)', bg: '#2b0c0e', paper: '#4a181b', text: '#f3eae0', sub: '#cbb4a2', accent: '#d6b27c', border: 'rgba(214, 178, 124, 0.30)', mark: 'rgba(214, 178, 124, 0.19)', dark: true }
 ];
+
+function getAllAvailablePalettes() {
+  return [...SS_PALETTES, ...loadCustomPalettes()];
+}
 
 const LEGACY_PALETTE_MAP = {
   lamb_parchment: 'kraft_almond', paper_cinnabar: 'warm_book', parchment_gold: 'kraft_almond',
@@ -739,51 +664,15 @@ const MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师�
 3. 摒弃老套米黄横线稿纸与红圆圈假手印！根容器与子卡片必须显式写明高对比度 \`background\` 与 \`color\`，内容饱满（700~1300字），严禁输出状态栏或选项。`;
 
 const BUILTIN_SIDE_STORIES = [
-  {
-    id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'warm_book',
-    name: '[换肤书页] 深夜未寄出的隐秘信 / 藏匿手札',
-    content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==重点字句==。'
-  },
-  {
-    id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond',
-    name: '[换肤书页] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）',
-    content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《检讨与自我剖析书》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。'
-  },
-  {
-    id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_editorial', defPalette: 'titanium_night',
-    name: '[换肤书页] 错位频谱 · 意识潜入与异常心跳记录',
-    content: '请以暗夜意识信号截获或私密精神频率同步的视角，描摹主控角色在冷静表象下因User而失控的信号波澜、执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 1~2 处 [[加密涂抹软肋]]。'
-  },
-  {
-    id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson',
-    name: '[换肤书页] 藏红拱廊告解 · 午夜偏执与未宣誓言',
-    content: '请以午夜私密告解或古典浪漫独白的口吻，写出主控角色面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻刻画眼神、呼吸、指尖温度与未宣之于口的誓言。'
-  },
-  {
-    id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book',
-    name: '[换肤书页] 暗格密卷 / 观察手记 · 亲笔朱砂侧批',
-    content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻撰写正文，并在关键段落后用 `[批：主控角色的亲笔私密批语]` 插入多条主控角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！'
-  },
-  {
-    id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy',
-    name: '[换肤书页] 暮港电影切片 · TA视角偷藏的某瞬慢镜头',
-    content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA暗自压抑的心跳。'
-  },
-  {
-    id: 'ss_forum', builtin: true, renderMode: 'html',
-    name: '[AI画网页] 匿名树洞社区热帖 + 阶梯楼中楼扒马',
-    content: '请脑洞主控角色（或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的热帖！采用现代高颜值黑金/深灰圆角卡片瀑布流设计：包含带胶囊标签的主楼、带左侧阶梯缩进引导线的楼中楼犀利热评、以及顶着 `[OP]` 徽章嘴硬回复的楼主，贴合真实性格反差。'
-  },
-  {
-    id: 'ss_phone', builtin: true, renderMode: 'html',
-    name: '[AI画网页] 手机清爽备忘录清单 & 未发送草稿箱',
-    content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代清爽卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。'
-  },
-  {
-    id: 'ss_cp', builtin: true, renderMode: 'html',
-    name: '[AI画网页] 调查局黑条涂抹解密档案 · 双人博弈鉴定',
-    content: '请设计一份高定冷灰蓝/暗黑机密档案袋风格的《双人心理博弈与宿命相性解密报告》：使用现代网格信息卡、等宽编号、`[EYES ONLY]` 角标、「角色嘴硬表象 vs 潜台词真相」双栏对照，并将最核心的偏执软肋做成半透底的涂抹解密块，犀利剖析双方拉扯张力。'
-  }
+  { id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'warm_book', name: '[换肤书页] 深夜未寄出的隐秘信 / 藏匿手札', content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==重点字句==。' },
+  { id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond', name: '[换肤书页] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）', content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《检讨与自我剖析书》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。' },
+  { id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_editorial', defPalette: 'titanium_night', name: '[换肤书页] 错位频谱 · 意识潜入与异常心跳记录', content: '请以暗夜意识信号截获或私密精神频率同步的视角，描摹主控角色在冷静表象下因User而失控的信号波澜、执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 1~2 处 [[加密涂抹软肋]]。' },
+  { id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson', name: '[换肤书页] 藏红拱廊告解 · 午夜偏执与未宣誓言', content: '请以午夜私密告解或古典浪漫独白的口吻，写出主控角色面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻刻画眼神、呼吸、指尖温度与未宣之于口的誓言。' },
+  { id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book', name: '[换肤书页] 暗格密卷 / 观察手记 · 亲笔朱砂侧批', content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻撰写正文，并在关键段落后用 `[批：主控角色的亲笔私密批语]` 插入多条主控角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！' },
+  { id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy', name: '[换肤书页] 暮港电影切片 · TA视角偷藏的某瞬慢镜头', content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA暗自压抑的心跳。' },
+  { id: 'ss_forum', builtin: true, renderMode: 'html', name: '[AI画网页] 匿名树洞社区热帖 + 阶梯楼中楼扒马', content: '请脑洞主控角色（或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的热帖！采用现代高颜值黑金/深灰圆角卡片瀑布流设计：包含带胶囊标签的主楼、带左侧阶梯缩进引导线的楼中楼犀利热评、以及顶着 `[OP]` 徽章嘴硬回复的楼主，贴合真实性格反差。' },
+  { id: 'ss_phone', builtin: true, renderMode: 'html', name: '[AI画网页] 手机清爽备忘录清单 & 未发送草稿箱', content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代清爽卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。' },
+  { id: 'ss_cp', builtin: true, renderMode: 'html', name: '[AI画网页] 调查局黑条涂抹解密档案 · 双人博弈鉴定', content: '请设计一份高定冷灰蓝/暗黑机密档案袋风格的《双人心理博弈与宿命相性解密报告》：使用现代网格信息卡、等宽编号、`[EYES ONLY]` 角标、「角色嘴硬表象 vs 潜台词真相」双栏对照，并将最核心的偏执软肋做成半透底的涂抹解密块，犀利剖析双方拉扯张力。' }
 ];
 
 const OPENING_USER_MODES = {
@@ -832,10 +721,10 @@ function createDefaultSettings() {
     sideStoryPresets: [], activeSideStoryId: 'ss_letter', customSideStoryPrompt: BUILTIN_SIDE_STORIES[0].content,
     customSideStoryRenderMode: 'skin',
     ssContextFloors: 15,
-    ssSkinLayout: 'modern_note', ssSkinPalette: 'warm_book',
+    ssSkinLayout: 'modern_note', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
     ssSkinFont: 'chuxia', ssTitleFont: 'same', ssSkinSize: 'md',
     ssShowCharAttr: false,
-    ssHeroMode: 'off', ssHeroHeight: 250, ssHeroPos: 18, ssHeroFeather: 55, ssHeroBlur: 0, ssHeroAssetId: '',
+    ssHeroMode: 'off', ssHeroHeight: 250, ssHeroScale: 100, ssHeroPosX: 50, ssHeroPos: 18, ssHeroFeather: 55, ssHeroBlur: 0, ssHeroAssetId: '',
     ssBgMode: 'off', ssBgOpacity: 85, ssBgScale: 100, ssBgRepeat: 'repeat', ssBgAssetId: '',
     ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: DEFAULT_CUSTOM_SKIN_TPL,
@@ -844,8 +733,23 @@ function createDefaultSettings() {
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
 }
-// === [v1.8.6 第 2 段到此完整结束！回复“继续”获取第 3 段] ===
- // === [v1.8.6 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节原生Canvas超清导图引擎）] ===
+// === [v1.8.7 第 2 段到此完整结束！回复“继续”获取第 3 段] ===
+ // === [v1.8.7 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节 ~ 第 4 节超清导图渲染引擎）] ===
+
+getActiveTavernBgUrl = function () {
+  try {
+    const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const bgImg = window.getComputedStyle(el).backgroundImage || '';
+      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+      const hit = m ? m.at(1) : '';
+      if (hit && !hit.includes('transparent') && hit !== 'none') return hit;
+    }
+  } catch (_) {}
+  return '';
+};
 
 // =========================================================================
 // 三、高速缓存、旧版配置无损映射与安全持久化
@@ -960,14 +864,14 @@ function extractAiCustomTitle(rawText, fallbackTitle) {
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    const hit = m ? m.at(1) : '';
-    return hit ? String(hit).replace(/[\r\n<>]/g, '').trim() : '';
+    const val = m ? m.at(1) : '';
+    return val ? String(val).replace(/[\r\n<>]/g, '').trim() : '';
   };
   const meta = { coords: grabComment('COORDS').slice(0, 64), epigraph: grabComment('EPIGRAPH').slice(0, 120) };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  const rawHitTitle = mTitle ? mTitle.at(1) : '';
-  if (rawHitTitle) {
-    const t = String(rawHitTitle).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+  const rawT = mTitle ? mTitle.at(1) : '';
+  if (rawT) {
+    const t = String(rawT).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
     const cleanedBody = str.replace(mTitle[0], '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
@@ -1140,8 +1044,11 @@ function loadGlobalSettings() {
     if (typeof globalSettings.ssContextFloors !== 'number' || isNaN(globalSettings.ssContextFloors) || globalSettings.ssContextFloors < 0) globalSettings.ssContextFloors = 15;
 
     const allFonts = getAllAvailableSkinFonts();
+    const allPals = getAllAvailablePalettes();
     globalSettings.ssSkinLayout = normalizeSkinOptionId(globalSettings.ssSkinLayout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'modern_note');
-    globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, SS_PALETTES, 'warm_book');
+    if (globalSettings.ssSkinPalette !== 'custom_live') {
+      globalSettings.ssSkinPalette = normalizeSkinOptionId(globalSettings.ssSkinPalette, LEGACY_PALETTE_MAP, allPals, 'warm_book');
+    }
     globalSettings.ssSkinFont = normalizeSkinOptionId(globalSettings.ssSkinFont, LEGACY_FONT_MAP, allFonts, 'chuxia');
     if (globalSettings.ssTitleFont !== 'same' && !allFonts.some(x => x.id === globalSettings.ssTitleFont)) globalSettings.ssTitleFont = 'same';
     if (!SS_SIZES.some(x => x.id === globalSettings.ssSkinSize)) globalSettings.ssSkinSize = 'md';
@@ -1152,6 +1059,10 @@ function loadGlobalSettings() {
     }
     const hh = parseInt(globalSettings.ssHeroHeight, 10);
     globalSettings.ssHeroHeight = isNaN(hh) ? 250 : Math.max(60, Math.min(600, hh));
+    const hsc = parseInt(globalSettings.ssHeroScale, 10);
+    globalSettings.ssHeroScale = isNaN(hsc) ? 100 : Math.max(50, Math.min(300, hsc));
+    const hpx = parseInt(globalSettings.ssHeroPosX, 10);
+    globalSettings.ssHeroPosX = isNaN(hpx) ? 50 : Math.max(0, Math.min(100, hpx));
     const hp = parseInt(String(globalSettings.ssHeroPos).replace('%', ''), 10);
     globalSettings.ssHeroPos = isNaN(hp) ? 18 : Math.max(0, Math.min(100, hp));
     const hf = parseInt(globalSettings.ssHeroFeather, 10);
@@ -1451,7 +1362,7 @@ function saveEmergencyFloorBackup(actionLabel) {
 }
 
 // =========================================================================
-// 四、6 阶丝滑真透明羽化顶图 + 原生 Canvas 2D 矢量直绘超清导图引擎
+// 四、顶图缩放(50~300%)+双轴构图+三向柔边 + 色环色卡 + Canvas 2D 超清导图
 // =========================================================================
 
 const INITIATIVE_INSTRUCTIONS = {
@@ -1640,16 +1551,20 @@ function normalizeTextForSkinEngine(rawContent) {
 
 function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
   const allFonts = getAllAvailableSkinFonts();
+  const allPals = getAllAvailablePalettes();
   const defHeroMode = globalSettings.ssHeroMode || (globalSettings.ssShowHeroAvatar ? 'avatar' : 'off');
   const merged = Object.assign({
     layout: globalSettings.ssSkinLayout || 'modern_note',
     palette: globalSettings.ssSkinPalette || 'warm_book',
+    customPalObj: globalSettings.ssCustomPalObj || null,
     font: globalSettings.ssSkinFont || 'chuxia',
     titleFont: globalSettings.ssTitleFont || 'same',
     size: globalSettings.ssSkinSize || 'md',
     showCharAttr: !!globalSettings.ssShowCharAttr,
     heroMode: defHeroMode,
     heroHeight: Number(globalSettings.ssHeroHeight) || 250,
+    heroScale: Number(globalSettings.ssHeroScale) || 100,
+    heroPosX: Number(globalSettings.ssHeroPosX ?? 50),
     heroPos: Number(String(globalSettings.ssHeroPos ?? 18).replace('%', '')) || 18,
     heroFeather: Number(globalSettings.ssHeroFeather ?? 55),
     heroBlur: Number(globalSettings.ssHeroBlur ?? 0),
@@ -1664,13 +1579,20 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
 
   if (!storyObj?.skinCfg?.heroMode && storyObj?.skinCfg?.showAvatar === true && !overrideCfg?.heroMode) merged.heroMode = 'avatar';
   merged.layout = normalizeSkinOptionId(merged.layout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'modern_note');
-  merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, SS_PALETTES, 'warm_book');
+  if (merged.palette !== 'custom_live') {
+    merged.palette = normalizeSkinOptionId(merged.palette, LEGACY_PALETTE_MAP, allPals, 'warm_book');
+  }
   merged.font = normalizeSkinOptionId(merged.font, LEGACY_FONT_MAP, allFonts, 'chuxia');
   if (merged.titleFont !== 'same' && !allFonts.some(x => x.id === merged.titleFont)) merged.titleFont = 'same';
   if (!SS_SIZES.some(x => x.id === merged.size)) merged.size = 'md';
   if (!['off', 'avatar', 'custom'].includes(merged.heroMode)) merged.heroMode = 'off';
+
   const hh = parseInt(merged.heroHeight, 10);
   merged.heroHeight = isNaN(hh) ? 250 : Math.max(60, Math.min(600, hh));
+  const hsc = parseInt(merged.heroScale, 10);
+  merged.heroScale = isNaN(hsc) ? 100 : Math.max(50, Math.min(300, hsc));
+  const hpx = parseInt(merged.heroPosX, 10);
+  merged.heroPosX = isNaN(hpx) ? 50 : Math.max(0, Math.min(100, hpx));
   const hp = parseInt(String(merged.heroPos).replace('%', ''), 10);
   merged.heroPos = isNaN(hp) ? 18 : Math.max(0, Math.min(100, hp));
   const hf = parseInt(merged.heroFeather, 10);
@@ -1690,11 +1612,18 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
 
   ensureArtisticWebFontsLoaded(merged.font, merged.titleFont, merged.spanRules);
 
-  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS.at(0);
-  const palObj = SS_PALETTES.find(x => x.id === merged.palette) || SS_PALETTES.at(1);
-  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS.at(0);
+  const defaultWarmPal = SS_PALETTES.find(x => x.id === 'warm_book') || SS_PALETTES[0];
+  let palObj = defaultWarmPal;
+  if (merged.palette === 'custom_live' && merged.customPalObj?.paper) {
+    palObj = merged.customPalObj;
+  } else {
+    palObj = allPals.find(x => x.id === merged.palette) || defaultWarmPal;
+  }
+
+  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
+  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
   const titleFontObj = (merged.titleFont && merged.titleFont !== 'same') ? (allFonts.find(x => x.id === merged.titleFont) || fontObj) : fontObj;
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES.at(2);
+  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES.find(x => x.id === 'md') || SS_SIZES[0];
   return { cfg: merged, layoutObj, palObj, fontObj, titleFontObj, sizeObj };
 }
 
@@ -1771,7 +1700,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.heroMode === 'avatar') heroUrl = getActiveCharacterAvatarUrl(rawChar);
   else if (cfg.heroMode === 'custom') {
     const hList = loadHeroAssets();
-    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList.at(0);
+    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList[0];
     if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl;
   }
 
@@ -1779,21 +1708,37 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.bgMode === 'tavern') bgUrl = getActiveTavernBgUrl();
   else if (cfg.bgMode === 'custom') {
     const bList = loadBgAssets();
-    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList.at(0);
+    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
     if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl;
   }
   const hasBgImg = !!bgUrl;
   const alphaRatio = Math.max(0, Math.min(1, (cfg.bgOpacity ?? 85) / 100));
   const paperFill = hasBgImg ? hexToRgbaStr(pal.paper, alphaRatio) : pal.paper;
 
+  // ★ 顶图全自由构图：支持 50%~300% 缩放 + X/Y 双轴平移 + <100% 缩窄自动三向消融防硬边！
   const safeHeroCssUrl = heroUrl ? heroUrl.replace(/'/g, '%27').replace(/\)/g, '%29') : '';
-  const maskCss = buildSmoothFeatherMaskCss(cfg.heroFeather);
+  const vMaskCss = buildSmoothFeatherMaskCss(cfg.heroFeather);
+  const hScale = Number(cfg.heroScale || 100);
+  const posX = Number(cfg.heroPosX ?? 50);
+  const posY = Number(cfg.heroPos ?? 18);
   const blurVal = Number(cfg.heroBlur || 0);
-  const blurCss = blurVal > 0 ? `filter:blur(${blurVal}px); transform:scale(${(1 + blurVal * 0.008).toFixed(3)});` : '';
   const overlapBottom = cfg.heroFeather > 15 ? -Math.round(Math.min(36, cfg.heroHeight * (cfg.heroFeather / 100) * 0.28)) : 0;
 
+  let innerBoxStyle = '';
+  if (hScale < 100) {
+    const leftPct = ((100 - hScale) * (posX / 100)).toFixed(2);
+    const sideMask = `linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.92) 13%, rgba(0,0,0,1) 22%, rgba(0,0,0,1) 78%, rgba(0,0,0,0.92) 87%, rgba(0,0,0,0) 100%)`;
+    const bFilter = blurVal > 0 ? `filter:blur(${blurVal}px);` : '';
+    innerBoxStyle = `width:${hScale}%; height:${cfg.heroHeight}px; margin-left:${leftPct}%; background-image:url('${safeHeroCssUrl}'); background-size:cover; background-position:50% ${posY}%; background-repeat:no-repeat; -webkit-mask-image:${sideMask} !important; mask-image:${sideMask} !important; ${bFilter}`;
+  } else {
+    const zoomFactor = (hScale / 100) + (blurVal > 0 ? blurVal * 0.008 : 0);
+    const scaleCss = zoomFactor !== 1 ? `transform-origin:${posX}% ${posY}%; transform:scale(${zoomFactor.toFixed(3)});` : '';
+    const bFilter = blurVal > 0 ? `filter:blur(${blurVal}px);` : '';
+    innerBoxStyle = `width:100%; height:${cfg.heroHeight}px; background-image:url('${safeHeroCssUrl}'); background-size:cover; background-position:${posX}% ${posY}%; background-repeat:no-repeat; ${scaleCss} ${bFilter}`;
+  }
+
   const heroHtml = safeHeroCssUrl
-    ? `<div style="width:100%; overflow:hidden; margin-bottom:${overlapBottom}px;"><div class="he-hero-box" data-hero-url="${escapeHtml(heroUrl)}" data-hero-pos="${cfg.heroPos}" data-hero-feather="${cfg.heroFeather}" data-hero-blur="${blurVal}" style="width:100%; height:${cfg.heroHeight}px; background-image:url('${safeHeroCssUrl}'); background-size:cover; background-position:center ${cfg.heroPos}%; background-repeat:no-repeat; ${maskCss} ${blurCss}"></div></div>`
+    ? `<div class="he-hero-clip" data-hero-url="${escapeHtml(heroUrl)}" data-hero-scale="${hScale}" data-hero-posx="${posX}" data-hero-pos="${posY}" data-hero-feather="${cfg.heroFeather}" data-hero-blur="${blurVal}" style="width:100%; height:${cfg.heroHeight}px; overflow:hidden; position:relative; margin-bottom:${overlapBottom}px; ${vMaskCss}"><div class="he-hero-box" style="${innerBoxStyle}"></div></div>`
     : '';
 
   const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-ff:${safeTitleStack}; --he-title-fw:${titleFw}; --he-paper:${paperFill}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
@@ -1923,6 +1868,7 @@ function extractPlainTextFromHtml(rawContent) {
   return (tmp.innerText || tmp.textContent || '').trim();
 }
 
+// ★ 原生 Canvas 2D 矢量直绘引擎（完美同步顶图 50%~300% 缩放、双轴构图与缩窄三向柔边！）
 function loadImageForCanvas(urlStr) {
   return new Promise(async (resolve, reject) => {
     if (!urlStr) { reject(new Error('empty url')); return; }
@@ -1971,8 +1917,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
   const totalW = w + pad * 2;
   const totalH = h + pad * 2;
   const scale = Math.max(1.5, Math.min(2.5, Math.floor((14500 / Math.max(totalW, totalH)) * 10) / 10));
-  const dashPair = Array.of(3, 3);
-  const solidLine = [];
+  const dashPattern = Array.of(3, 3);
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(totalW * scale);
@@ -1984,6 +1929,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
 
   const allNodes = [sourceEl, ...Array.from(sourceEl.querySelectorAll('*'))];
   for (const el of allNodes) {
+    if (el.classList?.contains('he-hero-box')) continue;
     if (el.closest && el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
     const cs = window.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
@@ -2026,7 +1972,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
       c2d.fillStyle = hexToRgbaStr(paperHex, opPct);
       c2d.fillRect(bx, by, bw, bh);
       c2d.restore();
-    } else if (el.classList.contains('he-hero-box') && el.hasAttribute('data-hero-url')) {
+    } else if (el.classList?.contains('he-hero-clip') && el.hasAttribute('data-hero-url')) {
       try {
         const hIm = await loadImageForCanvas(el.getAttribute('data-hero-url'));
         const off = document.createElement('canvas');
@@ -2034,17 +1980,54 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
         off.height = Math.max(2, Math.round(bh * scale));
         const octx = off.getContext('2d');
         octx.scale(scale, scale);
+
+        const hScale = parseFloat(el.getAttribute('data-hero-scale')) || 100;
+        const posX = (parseFloat(el.getAttribute('data-hero-posx') ?? 50)) / 100;
+        const posY = (parseFloat(el.getAttribute('data-hero-pos') ?? 18)) / 100;
         const hBlur = parseFloat(el.getAttribute('data-hero-blur')) || 0;
-        if (hBlur > 0) octx.filter = `blur(${hBlur}px)`;
-        const posPct = (parseFloat(el.getAttribute('data-hero-pos') ?? 18)) / 100;
         const ir = (hIm.naturalWidth || 1) / (hIm.naturalHeight || 1);
-        const br = bw / bh;
-        let dw = bw, dh = bh, dx = 0, dy = 0;
-        if (ir > br) { dw = bh * ir; dx = -(dw - bw) / 2; }
-        else { dh = bw / ir; dy = -(dh - bh) * posPct; }
         const bleed = hBlur > 0 ? hBlur * 1.8 : 0;
-        octx.drawImage(hIm, dx - bleed, dy - bleed, dw + bleed * 2, dh + bleed * 2);
-        octx.filter = 'none';
+
+        if (hScale < 100) {
+          const subW = bw * (hScale / 100);
+          const subX = (bw - subW) * posX;
+          const subOff = document.createElement('canvas');
+          subOff.width = Math.max(2, Math.round(subW * scale));
+          subOff.height = Math.max(2, Math.round(bh * scale));
+          const sctx = subOff.getContext('2d');
+          sctx.scale(scale, scale);
+          if (hBlur > 0) sctx.filter = `blur(${hBlur}px)`;
+          const subBr = subW / bh;
+          const dw = ir > subBr ? bh * ir : subW;
+          const dh = ir > subBr ? bh : subW / ir;
+          const dx = (subW - dw) * 0.5;
+          const dy = (bh - dh) * posY;
+          sctx.drawImage(hIm, dx - bleed, dy - bleed, dw + bleed * 2, dh + bleed * 2);
+          sctx.filter = 'none';
+          sctx.globalCompositeOperation = 'destination-in';
+          const hGrad = sctx.createLinearGradient(0, 0, subW, 0);
+          hGrad.addColorStop(0, 'rgba(0,0,0,0)');
+          hGrad.addColorStop(0.13, 'rgba(0,0,0,0.92)');
+          hGrad.addColorStop(0.22, 'rgba(0,0,0,1)');
+          hGrad.addColorStop(0.78, 'rgba(0,0,0,1)');
+          hGrad.addColorStop(0.87, 'rgba(0,0,0,0.92)');
+          hGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          sctx.fillStyle = hGrad;
+          sctx.fillRect(0, 0, subW, bh);
+          octx.drawImage(subOff, 0, 0, subOff.width, subOff.height, subX, 0, subW, bh);
+        } else {
+          if (hBlur > 0) octx.filter = `blur(${hBlur}px)`;
+          const br = bw / bh;
+          const zoom = (hScale / 100) + (hBlur > 0 ? hBlur * 0.008 : 0);
+          const baseW = ir > br ? bh * ir : bw;
+          const baseH = ir > br ? bh : bw / ir;
+          const dw = baseW * zoom;
+          const dh = baseH * zoom;
+          const dx = (bw - dw) * posX;
+          const dy = (bh - dh) * posY;
+          octx.drawImage(hIm, dx - bleed, dy - bleed, dw + bleed * 2, dh + bleed * 2);
+          octx.filter = 'none';
+        }
 
         const fPct = Math.max(0, Math.min(95, parseFloat(el.getAttribute('data-hero-feather') ?? 55)));
         if (fPct > 1) {
@@ -2117,14 +2100,14 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
       if (bt > 0 && bt === bb && bt === bl && bt === brw) {
         c2d.strokeStyle = cs.borderTopColor;
         c2d.lineWidth = bt;
-        c2d.setLineDash(cs.borderTopStyle === 'dashed' ? dashPair : solidLine);
+        if (cs.borderTopStyle === 'dashed') c2d.setLineDash(dashPattern);
         traceRoundedRect(c2d, bx + bt / 2, by + bt / 2, bw - bt, bh - bt, bRad);
         c2d.stroke();
       } else {
         const strokeEdge = (x1, y1, x2, y2, wLine, col, sty) => {
           if (wLine <= 0) return;
           c2d.beginPath(); c2d.strokeStyle = col; c2d.lineWidth = wLine;
-          c2d.setLineDash(sty === 'dashed' ? dashPair : solidLine);
+          c2d.setLineDash(sty === 'dashed' ? dashPattern : []);
           c2d.moveTo(x1, y1); c2d.lineTo(x2, y2); c2d.stroke();
         };
         strokeEdge(bx, by + bt / 2, bx + bw, by + bt / 2, bt, cs.borderTopColor, cs.borderTopStyle);
@@ -2216,8 +2199,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.6 第 3 段到此完整结束！下方紧接第 4 段] ===
- // === [v1.8.6 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
+// === [v1.8.7 第 3 段到此完整结束！回复“继续”获取第 4 段] ===
+ // === [v1.8.7 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
@@ -2346,7 +2329,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
         hits.forEach(h => lines.push(`  * [${h.charName || '角色'} · 触发:${h.keywords}]：${h.content}`));
       }
     }
-    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS[1]));
+    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS));
     if (d.affectionBoost !== false) {
       lines.push('- 【状态栏好感宽松涨分护航】：若当前预设包含好感度/心动值等数值模块，请完全遵循预设自身的宽松攻略规则——面对日常温馨互动、默契交锋或情绪拉扯时积极大方给予正向数值增长，严禁抠门压分、卡死上限或停滞不涨！');
     }
@@ -2361,7 +2344,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
   }
   if (mods.secret !== false) {
     lines.push('### 四、【暗线/伏笔推进器与防吃书物理铁律】');
-    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS[2]));
+    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS));
     if (d.secretGear >= 2 && d.secretLedger?.truthAndMask) lines.push('- 导演暗线底牌(未到4档严禁角色开天眼说破)：' + d.secretLedger.truthAndMask);
     if (d.secretLedger?.charClues) lines.push('- 当前已铺垫线索与进度：' + d.secretLedger.charClues);
     if (d.secretLedger?.hardFacts) lines.push('- 【不可逆物理/战力上限/已痊愈伤病黑名单(严禁违背或乱编旧伤复发卖惨)】：' + d.secretLedger.hardFacts);
@@ -2635,7 +2618,7 @@ function getCharacterBoundWorldBook() {
   try {
     const ctx = getCtx();
     const ch = ctx.characters?.[ctx.characterId];
-    return ch?.data?.extensions?.world || document.querySelector('#character_world')?.selectedOptions?.[0]?.text?.trim() || '';
+    return ch?.data?.extensions?.world || document.querySelector('#character_world')?.selectedOptions?.item(0)?.text?.trim() || '';
   } catch (_) { return ''; }
 }
 
@@ -2901,7 +2884,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
               const j = JSON.parse(dataStr);
               if (j?.error) logItem.errorDetail = String(j.error.message || JSON.stringify(j.error)).slice(0, 260);
               if (j?.promptFeedback?.blockReason) finishReason = 'BLOCK:' + j.promptFeedback.blockReason;
-              const ch0 = j?.choices?.[0];
+              const ch0 = Array.isArray(j?.choices) ? j.choices[0] : null;
               if (ch0?.finish_reason) finishReason = ch0.finish_reason;
               const rDelta = ch0?.delta?.reasoning_content ?? ch0?.delta?.thinking ?? '';
               if (rDelta) {
@@ -2936,7 +2919,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
         if (idx < targetPlans.length - 1) continue;
         shortErrCode = finishReason ? `空正文(${finishReason})` : 'HTTP 200 但正文为空';
         logItem.status = shortErrCode;
-        logItem.errorDetail = logItem.errorDetail || (reasoningBody ? '模型仅输出了思考链而未输出正文（建议将最大Tokens设为 0 自动不限）' : '中转站返回了 200 状态码但内容为空（常见于上游节点拥堵抽风或内容拦截，稍后重试即可）');
+        logItem.errorDetail = logItem.errorDetail || (reasoningBody ? '模型仅输出了思考链而未输出正文（建议将最大Tokens设为 0 自动不限）' : '中转站返回了 200 状态码但内容为空（稍后重试即可）');
         logItem.rawText = reasoningBody ? `【捕获到的思考链】：\n${reasoningBody}` : (rawFallbackSample || '（接口返回流完全为空）');
         break;
       } else {
@@ -2961,8 +2944,9 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
           if (idx < targetPlans.length - 1) continue;
           break;
         }
-        const msgBody = data?.choices?.[0]?.message?.content || '';
-        const finishR = data?.choices?.[0]?.finish_reason || '';
+        const firstChoice = Array.isArray(data?.choices) ? data.choices[0] : null;
+        const msgBody = firstChoice?.message?.content || '';
+        const finishR = firstChoice?.finish_reason || '';
         if (msgBody && msgBody.trim()) {
           const content = mergePrefillWithoutDuplicate(plan.prefill, msgBody);
           logItem.status = `HTTP 200 完成${plan.isRetry ? '(自适应成功)' : ''}`;
@@ -3051,7 +3035,9 @@ function salvageAffectionScoreFromRaw(rawStr) {
   const reg = /(好感度?|爱意值?|心动值?|信任度?|羁绊值?|亲密度?|攻略度?|Affection|Favorability)\s*[:：=】\]\|]?\s*([+\-]?\d+(?:\.\d+)?(?:\s*\/\s*\d+|%)?)/gi;
   let m;
   while ((m = reg.exec(s)) !== null) {
-    matches.push(`${m[1]}: ${m[2].trim()}`);
+    const kLabel = m.at(1) || '好感度';
+    const vVal = (m.at(2) || '').trim();
+    if (vVal) matches.push(`${kLabel}: ${vVal}`);
     if (matches.length >= 4) break;
   }
   return Array.from(new Set(matches)).join('；');
@@ -3128,11 +3114,11 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e, latestScoreHint };
 }
-// === [v1.8.6 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
- // === [v1.8.6 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：胶囊混排笔与羽化/超清导图阅读器）] ===
+// === [v1.8.7 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
+ // === [v1.8.7 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上篇：自绘分类下拉混排笔与前置弹窗）] ===
 
 // =========================================================================
-// 七、弹窗系统、胶囊式无残留局部混排笔与全手输羽化/透底阅读器
+// 七、弹窗系统、ZeoSeven智能字库与自绘分类下拉框「局部混排笔」
 // =========================================================================
 
 let mainPanelBound = false;
@@ -3315,13 +3301,14 @@ function openCustomFontManagerModal(onUpdated) {
     const urlM = raw.match(/https?:\/\/[^\s'")<>]+/i);
     const famM = raw.match(/font-family\s*:\s*['"]?([^;,'"\n}]+)['"]?/i);
     if (urlM && urlM[0]) bodyEl.querySelector('#he-cf-url').value = urlM[0];
-    if (famM && famM[1]) {
-      const cleanFam = famM[1].trim();
+    const famHit = famM ? famM.at(1) : '';
+    if (famHit) {
+      const cleanFam = famHit.trim();
       bodyEl.querySelector('#he-cf-family').value = cleanFam;
       const nameInp = bodyEl.querySelector('#he-cf-name');
       if (nameInp && !nameInp.value.trim()) nameInp.value = cleanFam.slice(0, 8);
     }
-    if (urlM || famM) showToast('已自动识别提取！核对简称后点「保存启用」即可', 'ok');
+    if (urlM || famHit) showToast('已自动识别提取！核对简称后点「保存启用」即可', 'ok');
     else showToast('未在粘贴内容中识别到链接或 font-family', 'err');
   });
 
@@ -3332,7 +3319,7 @@ function openCustomFontManagerModal(onUpdated) {
     if (!nm || !fam || !url) { showToast('请填写完整的显示简称、fontFamily 与 CSS 链接', 'err'); return; }
     const next = loadImportedCustomFonts().slice();
     const id = 'uf_' + Date.now();
-    next.push({ id, short: nm.slice(0, 8), name: '自添 · ' + nm, url, stack: `'${fam}', serif`, titleWeight: 400 });
+    next.push({ id, cat: 'custom', short: nm.slice(0, 8), name: '自添 · ' + nm, url, stack: `'${fam}', serif`, titleWeight: 400 });
     saveImportedCustomFonts(next);
     ensureCloudFontLoaded(id);
     closeSelf();
@@ -3359,7 +3346,7 @@ function openCustomFontManagerModal(onUpdated) {
         const st = `'${fam}', serif`;
         if (seenFam.has(st)) return;
         seenFam.add(st);
-        next.push({ id: 'uf_' + Date.now() + '_' + idx, short: nm.slice(0, 7), name: '自添 · ' + nm, url, stack: st, titleWeight: 400 });
+        next.push({ id: 'uf_' + Date.now() + '_' + idx, cat: 'custom', short: nm.slice(0, 7), name: '自添 · ' + nm, url, stack: st, titleWeight: 400 });
         added++;
       });
       saveImportedCustomFonts(next);
@@ -3380,7 +3367,7 @@ function openCustomFontManagerModal(onUpdated) {
   });
 }
 
-// ★ v1.8.6 胶囊式无残留局部混排笔：0 <select> 原生下拉菜单，关闭弹窗绝不残留悬空浮层！
+// ★ v1.8.7 局部混排笔：纯网页自绘分类折叠下拉框（一眼看全17+款江湖行楷与英文字体介绍，关窗 0 残留！）
 function openSpanBrushModal(curCfg, prefillText, onChanged) {
   ensureMainPanelMounted();
   const alertEl = document.getElementById('he-finish-alert');
@@ -3391,12 +3378,13 @@ function openSpanBrushModal(curCfg, prefillText, onChanged) {
 
   let draftTxt = String(prefillText || '').trim();
   let pickedFont = 'zhimang';
+  let ddOpen = false;
   let pickedCol = 'accent';
   let customHex = '#b84a39';
   let scaleVal = '1.5';
-  let fontScrollLeft = 0;
 
   const closeSelf = () => {
+    ddOpen = false;
     try { document.activeElement?.blur?.(); } catch (_) {}
     bodyEl.style.maxWidth = '';
     alertEl.classList.remove('he-open');
@@ -3409,14 +3397,18 @@ function openSpanBrushModal(curCfg, prefillText, onChanged) {
     if (prevScInp) scaleVal = prevScInp.value;
     const prevHexInp = bodyEl.querySelector('#he-sbm-hex');
     if (prevHexInp) customHex = prevHexInp.value;
-    const prevFntScroll = bodyEl.querySelector('#he-sbm-fnt-scroll');
-    if (prevFntScroll) fontScrollLeft = prevFntScroll.scrollLeft;
 
     const allFonts = getAllAvailableSkinFonts();
+    const curFontObj = allFonts.find(x => x.id === pickedFont);
+    const curFontLabel = pickedFont === 'same' ? '保持段落原字体' : (curFontObj ? curFontObj.name : '江湖书 · 钟齐志莽行书');
     const rules = Array.isArray(curCfg.spanRules) ? curCfg.spanRules : [];
 
-    const fontPillsHtml = `<button type="button" class="he-pill-chip ${pickedFont === 'same' ? 'is-on' : ''}" data-sbm-fnt="same">原字体</button>` +
-      allFonts.map(f => `<button type="button" class="he-pill-chip ${pickedFont === f.id ? 'is-on' : ''}" data-sbm-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
+    const ddItemsHtml = ddOpen
+      ? `<div class="he-custom-dd-list">
+          <button type="button" class="he-custom-dd-opt ${pickedFont === 'same' ? 'is-on' : ''}" data-sbm-fnt="same"><span>保持段落原字体</span>${pickedFont === 'same' ? '<span>✓</span>' : ''}</button>
+          ${allFonts.map(f => `<button type="button" class="he-custom-dd-opt ${pickedFont === f.id ? 'is-on' : ''}" data-sbm-fnt="${escapeHtml(f.id)}"><span>${escapeHtml(f.name)}</span>${pickedFont === f.id ? '<span>✓</span>' : ''}</button>`).join('')}
+        </div>`
+      : '';
 
     const colOptions = [
       { id: 'accent', label: '强调色' },
@@ -3445,9 +3437,15 @@ function openSpanBrushModal(curCfg, prefillText, onChanged) {
       <div class="he-card" style="padding:9px 11px; gap:7px;">
         <div class="he-label"><span>目标字词（自动带入涂选文字，也可手输）：</span></div>
         <input class="he-input" id="he-sbm-txt" value="${escapeHtml(draftTxt)}" placeholder="例：春深 / 唯独你 / NEVERMORE" />
-        <div class="he-drawer-row" style="margin-top:2px;">
-          <span class="he-drawer-lbl">字体</span>
-          <div class="he-chip-scroll" id="he-sbm-fnt-scroll">${fontPillsHtml}</div>
+        <div>
+          <div class="he-label"><span>选择专属字体（自绘折叠下拉框 · 完整展示江湖书法与英文混排）：</span></div>
+          <div class="he-custom-dd">
+            <button type="button" class="he-custom-dd-btn" id="he-sbm-dd-toggle">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curFontLabel)}</span>
+              <span style="color:var(--he-accent); font-size:11px;">${ddOpen ? '收起 ▲' : '展开选字体 ▼'}</span>
+            </button>
+            ${ddItemsHtml}
+          </div>
         </div>
         <div class="he-drawer-row">
           <span class="he-drawer-lbl">倍率</span>
@@ -3475,16 +3473,20 @@ function openSpanBrushModal(curCfg, prefillText, onChanged) {
           <span class="he-label" style="margin:0;">本篇已生效的局部混排 (${rules.length})</span>
           ${rules.length ? `<button type="button" class="he-btn he-btn-danger" id="he-sbm-clear-all" style="height:24px !important; min-height:24px !important;"><span>全部清除</span></button>` : ''}
         </div>
-        <div style="display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto; margin-top:4px;">${rulesHtml}</div>
+        <div style="display:flex; flex-direction:column; gap:5px; max-height:135px; overflow-y:auto; margin-top:4px;">${rulesHtml}</div>
       </div>`;
 
-    const fntSc = bodyEl.querySelector('#he-sbm-fnt-scroll');
-    if (fntSc) fntSc.scrollLeft = fontScrollLeft;
-
     bodyEl.querySelector('#he-sbm-x')?.addEventListener('click', closeSelf);
+    bodyEl.querySelector('#he-sbm-dd-toggle')?.addEventListener('click', e => {
+      e.stopPropagation();
+      ddOpen = !ddOpen;
+      renderBrushModal();
+    });
 
-    bodyEl.querySelectorAll('[data-sbm-fnt]').forEach(b => b.addEventListener('click', () => {
+    bodyEl.querySelectorAll('[data-sbm-fnt]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
       pickedFont = b.getAttribute('data-sbm-fnt') || 'same';
+      ddOpen = false;
       if (pickedFont !== 'same') ensureCloudFontLoaded(pickedFont);
       renderBrushModal();
     }));
@@ -3512,6 +3514,7 @@ function openSpanBrushModal(curCfg, prefillText, onChanged) {
       curCfg.spanRules = (Array.isArray(curCfg.spanRules) ? curCfg.spanRules : []).filter(x => x.text !== txt);
       curCfg.spanRules.push({ text: txt, font: pickedFont, scale, color });
       draftTxt = '';
+      ddOpen = false;
       if (typeof onChanged === 'function') onChanged();
       renderBrushModal();
       showToast(`已为「${txt.slice(0, 10)}」套用局部混排！`, 'ok');
@@ -3748,8 +3751,9 @@ function openMindTimelineModal(d) {
   }
   openSubModal(`心路回响演进轴`, `<div></div>`, false, body => renderView(body));
 }
+// === [v1.8.7 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
+ // === [v1.8.7 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节中篇：智能色环+分类网格+双轴缩放阅读器）] ===
 
-// ★ v1.8.6 全屏阅读器：顶栏永不挤丢关闭键 + 手输羽化/柔焦参数 + Canvas 2D 秒出全字超清长图
 let cachedStageSelection = '';
 let selectionWatcherBound = false;
 
@@ -3772,6 +3776,55 @@ function ensureStageSelectionWatcher() {
   });
 }
 
+// ★ 绘制纯前端 116x116 高精度 HSL 色相饱和度圆盘（缓存像素底图，毫秒级丝滑拖拽）
+let cachedWheelImageData = null;
+
+function drawHueSatWheelOnCanvas(cv, curH, curS, curL) {
+  if (!cv) return;
+  const size = 116;
+  const r = size / 2;
+  const c2d = cv.getContext('2d');
+  if (!cachedWheelImageData) {
+    const imgData = c2d.createImageData(size, size);
+    const data = imgData.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - r + 0.5;
+        const dy = y - r + 0.5;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const idx = (y * size + x) * 4;
+        if (dist > r) {
+          data[idx + 3] = 0;
+          continue;
+        }
+        const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+        const sat = Math.min(100, (dist / r) * 100);
+        const hex = hslToHex(hue, sat, 52);
+        const num = parseInt(hex.slice(1), 16);
+        data[idx] = (num >> 16) & 255;
+        data[idx + 1] = (num >> 8) & 255;
+        data[idx + 2] = num & 255;
+        data[idx + 3] = dist > r - 1.2 ? Math.round((r - dist) * 210) : 255;
+      }
+    }
+    cachedWheelImageData = imgData;
+  }
+  c2d.clearRect(0, 0, size, size);
+  c2d.putImageData(cachedWheelImageData, 0, 0);
+
+  const rad = (curH * Math.PI) / 180;
+  const dist = (Math.max(0, Math.min(100, curS)) / 100) * (r - 4);
+  const px = r + Math.cos(rad) * dist;
+  const py = r + Math.sin(rad) * dist;
+  c2d.beginPath();
+  c2d.arc(px, py, 5.5, 0, Math.PI * 2);
+  c2d.fillStyle = hslToHex(curH, curS, curL);
+  c2d.fill();
+  c2d.lineWidth = 2;
+  c2d.strokeStyle = curL > 55 ? '#1a1a1d' : '#ffffff';
+  c2d.stroke();
+}
+
 function openTheaterViewerModal(storyObj) {
   ensureMainPanelMounted();
   ensureStageSelectionWatcher();
@@ -3788,10 +3841,16 @@ function openTheaterViewerModal(storyObj) {
   const hasRawHtml = storyContainsRawHtml(storyObj);
   let forceSkinView = !hasRawHtml;
   let drawerOpen = false;
+  let expandPanel = ''; // '' | 'lay' | 'pal_wheel' | 'fnt' | 'tfnt'
+  let wheelTarget = 'paper'; // 'paper' | 'text' | 'accent'
   const savedScrollMap = { lay: 0, pal: 0, fnt: 0, tfnt: 0, sz: 0, hero: 0, bg: 0 };
 
   const effInit = getStoryEffectiveSkinCfg(storyObj);
   let curCfg = JSON.parse(JSON.stringify(effInit.cfg));
+
+  function getActivePalObjNow() {
+    return getStoryEffectiveSkinCfg(storyObj, curCfg).palObj;
+  }
 
   function syncTopModalTitle() {
     const prefix = (curCfg.showCharAttr && storyObj.charName) ? `[${storyObj.charName}] ` : '';
@@ -3839,12 +3898,15 @@ function openTheaterViewerModal(storyObj) {
     storyObj.skinCfg = JSON.parse(JSON.stringify(curCfg));
     globalSettings.ssSkinLayout = curCfg.layout;
     globalSettings.ssSkinPalette = curCfg.palette;
+    globalSettings.ssCustomPalObj = curCfg.customPalObj || null;
     globalSettings.ssSkinFont = curCfg.font;
     globalSettings.ssTitleFont = curCfg.titleFont || 'same';
     globalSettings.ssSkinSize = curCfg.size;
     globalSettings.ssShowCharAttr = !!curCfg.showCharAttr;
     globalSettings.ssHeroMode = curCfg.heroMode || 'off';
     globalSettings.ssHeroHeight = Number(curCfg.heroHeight) || 250;
+    globalSettings.ssHeroScale = Number(curCfg.heroScale) || 100;
+    globalSettings.ssHeroPosX = Number(curCfg.heroPosX ?? 50);
     globalSettings.ssHeroPos = Number(curCfg.heroPos ?? 18);
     globalSettings.ssHeroFeather = Number(curCfg.heroFeather ?? 55);
     globalSettings.ssHeroBlur = Number(curCfg.heroBlur ?? 0);
@@ -3880,6 +3942,28 @@ function openTheaterViewerModal(storyObj) {
     brushTopBtn.onclick = e => { e.stopPropagation(); triggerOpenSpanBrush(); };
   }
 
+  function buildFontCategoryGridHtml(allFonts, curVal, attrName, includeSame) {
+    const groups = [
+      { key: 'song', title: '清瘦宋明 · 正文耐读' },
+      { key: 'calli', title: '江湖行楷 · 手写书法' },
+      { key: 'en', title: '西文花体 · 画报混排' },
+      { key: 'other', title: '现代黑体 & 自添字库' }
+    ];
+    let html = `<div class="he-expand-box">`;
+    if (includeSame) {
+      html += `<div class="he-row"><button type="button" class="he-pill-chip ${curVal === 'same' ? 'is-on' : ''}" ${attrName}="same">跟随正文字体</button></div>`;
+    }
+    groups.forEach(g => {
+      const items = allFonts.filter(f => (g.key === 'other' ? (f.cat === 'other' || f.cat === 'custom' || !f.cat) : f.cat === g.key));
+      if (!items.length) return;
+      html += `<div style="font-size:11px; color:var(--he-muted); font-weight:600; margin-top:2px;">${g.title}</div><div class="he-expand-grid">` +
+        items.map(f => `<button type="button" class="he-pill-chip ${curVal === f.id ? 'is-on' : ''}" ${attrName}="${escapeHtml(f.id)}" style="justify-content:center !important;">${escapeHtml(f.short)}</button>`).join('') +
+        `</div>`;
+    });
+    html += `</div>`;
+    return html;
+  }
+
   function renderDrawerControls(isFirstExpand) {
     if (!drawerEl) return;
     if (!isFirstExpand) captureDrawerScrollPositions();
@@ -3895,49 +3979,105 @@ function openTheaterViewerModal(storyObj) {
         </div>`;
       drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
         e.stopPropagation();
-        forceSkinView = true;
-        syncTopModalTitle();
-        renderDrawerControls(true);
-        refreshStageOnly();
+        forceSkinView = true; syncTopModalTitle(); renderDrawerControls(true); refreshStageOnly();
       });
       return;
     }
 
     const allFonts = getAllAvailableSkinFonts();
+    const customPals = loadCustomPalettes();
     const heroAssets = loadHeroAssets();
     const bgAssets = loadBgAssets();
 
     const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
-    const swatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
+
+    const builtinSwatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
+    const customSwatches = customPals.map(p => `
+      <span class="he-asset-wrap">
+        <button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>
+        <button type="button" class="he-mini-del" data-del-cpal="${escapeHtml(p.id)}" title="直接删除此自定色卡">×</button>
+      </span>`).join('');
+
     const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
     const curTitleFnt = curCfg.titleFont || 'same';
     const titleFntPills = `<button type="button" class="he-pill-chip ${curTitleFnt === 'same' ? 'is-on' : ''}" data-tv-tfnt="same">同正文</button>` +
       allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curTitleFnt ? 'is-on' : ''}" data-tv-tfnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
     const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
 
-    const heroThumbs = heroAssets.map(a => `<button type="button" class="he-asset-thumb ${curCfg.heroMode === 'custom' && curCfg.heroAssetId === a.id ? 'is-on' : ''}" data-tv-hero-ast="${escapeHtml(a.id)}" title="选用此顶图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>`).join('');
-    const bgThumbs = bgAssets.map(a => `<button type="button" class="he-asset-thumb ${curCfg.bgMode === 'custom' && curCfg.bgAssetId === a.id ? 'is-on' : ''}" data-tv-bg-ast="${escapeHtml(a.id)}" title="选用此透底图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>`).join('');
+    // 顶图与透底缩略图：每张右上角自带迷你 × 免选中直删按钮！
+    const heroThumbs = heroAssets.map(a => `
+      <span class="he-asset-wrap">
+        <button type="button" class="he-asset-thumb ${curCfg.heroMode === 'custom' && curCfg.heroAssetId === a.id ? 'is-on' : ''}" data-tv-hero-ast="${escapeHtml(a.id)}" title="点击启用此顶图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>
+        <button type="button" class="he-mini-del" data-del-hero-id="${escapeHtml(a.id)}" title="直接删除此图">×</button>
+      </span>`).join('');
+
+    const bgThumbs = bgAssets.map(a => `
+      <span class="he-asset-wrap">
+        <button type="button" class="he-asset-thumb ${curCfg.bgMode === 'custom' && curCfg.bgAssetId === a.id ? 'is-on' : ''}" data-tv-bg-ast="${escapeHtml(a.id)}" title="点击启用此透底图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>
+        <button type="button" class="he-mini-del" data-del-bg-id="${escapeHtml(a.id)}" title="直接删除此图">×</button>
+      </span>`).join('');
     const repLabelMap = { repeat: '平铺不拉伸', cover: '单张铺满', top: '顶部单张' };
+
+    const activePalNow = getActivePalObjNow();
+    const curTargetHex = wheelTarget === 'text' ? activePalNow.text : (wheelTarget === 'accent' ? activePalNow.accent : activePalNow.paper);
+    const curHsl = hexToHsl(curTargetHex);
+
+    const wheelPanelHtml = expandPanel === 'pal_wheel' ? `
+      <div class="he-expand-box" id="he-wheel-panel">
+        <div class="he-row" style="justify-content:space-between;">
+          <div class="he-row">
+            <button type="button" class="he-pill-chip ${wheelTarget === 'paper' ? 'is-on' : ''}" data-wh-target="paper">调纸底(智能配字)</button>
+            <button type="button" class="he-pill-chip ${wheelTarget === 'text' ? 'is-on' : ''}" data-wh-target="text">单调字色</button>
+            <button type="button" class="he-pill-chip ${wheelTarget === 'accent' ? 'is-on' : ''}" data-wh-target="accent">单调强调色</button>
+          </div>
+          <button type="button" class="he-btn he-btn-primary" id="he-wh-save-card" style="height:26px !important; min-height:26px !important; padding:0 9px !important;">${ICONS.plus} <span>存为色卡</span></button>
+        </div>
+        <div class="he-row" style="gap:14px !important; align-items:center !important; flex-wrap:nowrap !important;">
+          <canvas id="he-hsl-wheel-cv" width="116" height="116" style="width:116px !important; height:116px !important; flex:0 0 116px !important; border-radius:50% !important; cursor:crosshair !important; touch-action:none !important; box-shadow:0 2px 10px rgba(0,0,0,0.35) !important;"></canvas>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <div class="he-row" style="justify-content:space-between;">
+              <span class="he-hint">明度深浅 (<span id="he-wh-l-lbl">${curHsl.l}</span>%)</span>
+              <input class="he-input he-inline-inp" id="he-wh-hex-inp" value="${escapeHtml(curTargetHex)}" style="width:86px !important; height:25px !important; padding:2px 6px !important; font-family:monospace; font-size:12px !important;" />
+            </div>
+            <input type="range" id="he-wh-l-range" min="4" max="98" value="${curHsl.l}" style="width:100% !important; accent-color:var(--he-accent) !important;" />
+            <div class="he-hint">拖动左侧色环选色相饱和度，拉动滑块调节明暗，下方卡片实时变色！</div>
+          </div>
+        </div>
+      </div>` : '';
+
+    const layExpandHtml = expandPanel === 'lay'
+      ? `<div class="he-expand-box"><div class="he-expand-grid">${SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}" style="justify-content:center !important;">${escapeHtml(x.short)}</button>`).join('')}</div></div>`
+      : '';
+    const fntExpandHtml = expandPanel === 'fnt' ? buildFontCategoryGridHtml(allFonts, curCfg.font, 'data-tv-fnt', false) : '';
+    const tfntExpandHtml = expandPanel === 'tfnt' ? buildFontCategoryGridHtml(allFonts, curTitleFnt, 'data-tv-tfnt', true) : '';
 
     drawerEl.innerHTML = `
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">版式</span>
         <div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>
-        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.code} <span>配工坊</span></button>` : ''}
+        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 7px !important;"><span>工坊</span></button>` : ''}
+        <button type="button" class="he-pill-chip ${expandPanel === 'lay' ? 'is-on' : ''}" data-tv-exp="lay">${expandPanel === 'lay' ? '收起▲' : '全部▼'}</button>
       </div>
+      ${layExpandHtml}
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">纸墨</span>
-        <div class="he-chip-scroll" data-scroll-key="pal">${swatches}</div>
+        <div class="he-chip-scroll" data-scroll-key="pal">${customSwatches}${builtinSwatches}</div>
+        <button type="button" class="he-pill-chip ${expandPanel === 'pal_wheel' || curCfg.palette === 'custom_live' ? 'is-on' : ''}" data-tv-exp="pal_wheel">${expandPanel === 'pal_wheel' ? '收色环▲' : '🎨色环'}</button>
       </div>
+      ${wheelPanelHtml}
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">正文</span>
         <div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div>
-        <button type="button" class="he-btn" id="he-tv-add-font" title="粘贴ZeoSeven代码或导入字库" style="height:26px !important; min-height:26px !important; padding:0 8px !important;">${ICONS.plus} <span>字库</span></button>
+        <button type="button" class="he-pill-chip ${expandPanel === 'fnt' ? 'is-on' : ''}" data-tv-exp="fnt">${expandPanel === 'fnt' ? '收起▲' : '全部▼'}</button>
+        <button type="button" class="he-btn" id="he-tv-add-font" style="height:26px !important; min-height:26px !important; padding:0 7px !important;">${ICONS.plus}<span>字库</span></button>
       </div>
+      ${fntExpandHtml}
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">标题</span>
         <div class="he-chip-scroll" data-scroll-key="tfnt">${titleFntPills}</div>
+        <button type="button" class="he-pill-chip ${expandPanel === 'tfnt' ? 'is-on' : ''}" data-tv-exp="tfnt">${expandPanel === 'tfnt' ? '收起▲' : '全部▼'}</button>
       </div>
+      ${tfntExpandHtml}
       <div class="he-drawer-row">
         <span class="he-drawer-lbl">字号</span>
         <div class="he-chip-scroll" data-scroll-key="sz">
@@ -3955,12 +4095,13 @@ function openTheaterViewerModal(storyObj) {
           <button type="button" class="he-pill-chip ${curCfg.heroMode === 'avatar' ? 'is-on' : ''}" data-tv-hmode="avatar">角色头像</button>
           <button type="button" class="he-pill-chip" id="he-tv-btn-up-hero">+选顶图</button>
           ${heroThumbs}
-          ${curCfg.heroMode === 'custom' && curCfg.heroAssetId ? `<button type="button" class="he-pill-chip" id="he-tv-del-hero" style="color:var(--he-danger) !important;">删此顶图</button>` : ''}
           ${curCfg.heroMode !== 'off' ? `
-            <span class="he-num-chip" title="顶图高度 (60~600px)">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span>
-            <span class="he-num-chip" title="纵向焦点 (0=头顶, 18=露眉眼, 50=居中, 100=底部)">焦<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos}" />%</span>
-            <span class="he-num-chip" title="底部丝滑羽化融化比例 (0=硬边, 55=自然融纸, 90=极柔大渐隐)">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span>
-            <span class="he-num-chip" title="画面柔焦模糊半径 (0=清晰原图, 2~6=氛围柔化)">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>
+            <span class="he-num-chip" title="画面缩放比例 (50~300%，放大>100%可解锁竖图左右平移，<100%自动开启左右柔边)">缩<input type="number" id="he-tv-inp-hsc" min="50" max="300" value="${curCfg.heroScale ?? 100}" />%</span>
+            <span class="he-num-chip" title="水平左右移动 (0=最左, 50=居中, 100=最右)">横X<input type="number" id="he-tv-inp-hpx" min="0" max="100" value="${curCfg.heroPosX ?? 50}" />%</span>
+            <span class="he-num-chip" title="垂直上下移动 (0=最顶, 18=露眉眼, 50=居中, 100=最底)">纵Y<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos ?? 18}" />%</span>
+            <span class="he-num-chip" title="顶图框高度 (60~600px)">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span>
+            <span class="he-num-chip" title="底部羽化比例 (0~95%)">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span>
+            <span class="he-num-chip" title="画面柔焦模糊 (0~15px)">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>
           ` : ''}
         </div>
       </div>
@@ -3972,7 +4113,6 @@ function openTheaterViewerModal(storyObj) {
           <button type="button" class="he-pill-chip ${curCfg.bgMode === 'tavern' ? 'is-on' : ''}" data-tv-bgmode="tavern">酒馆背景</button>
           <button type="button" class="he-pill-chip" id="he-tv-btn-up-bg">+选透底图</button>
           ${bgThumbs}
-          ${curCfg.bgMode === 'custom' && curCfg.bgAssetId ? `<button type="button" class="he-pill-chip" id="he-tv-del-bg" style="color:var(--he-danger) !important;">删此透底</button>` : ''}
           ${curCfg.bgMode !== 'off' ? `
             <span class="he-num-chip" title="纸雾遮罩浓度 (0=无遮罩原图直出, 85=柔和雾透)">纸雾<input type="number" id="he-tv-inp-bgop" min="0" max="100" value="${curCfg.bgOpacity}" />%</span>
             <span class="he-num-chip" title="背景底纹缩放比例 (20~250%)">缩放<input type="number" id="he-tv-inp-bgsc" min="20" max="250" value="${curCfg.bgScale}" />%</span>
@@ -3990,24 +4130,129 @@ function openTheaterViewerModal(storyObj) {
       }, { passive: true });
     });
 
+    drawerEl.querySelectorAll('[data-tv-exp]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      const targetExp = b.getAttribute('data-tv-exp');
+      expandPanel = (expandPanel === targetExp) ? '' : targetExp;
+      renderDrawerControls(false);
+    }));
+
+    // 绑定内嵌 Canvas 智能色环
+    if (expandPanel === 'pal_wheel') {
+      const wheelCv = drawerEl.querySelector('#he-hsl-wheel-cv');
+      const lRange = drawerEl.querySelector('#he-wh-l-range');
+      const lLbl = drawerEl.querySelector('#he-wh-l-lbl');
+      const hexInp = drawerEl.querySelector('#he-wh-hex-inp');
+      let liveH = curHsl.h, liveS = curHsl.s, liveL = curHsl.l;
+      drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
+
+      const applyWheelHex = newHex => {
+        const basePal = getActivePalObjNow();
+        curCfg.customPalObj = buildSmartPaletteFromPaperHex(basePal.paper, basePal, wheelTarget, newHex);
+        curCfg.palette = 'custom_live';
+        if (hexInp && document.activeElement !== hexInp) hexInp.value = newHex;
+        if (lLbl) lLbl.textContent = String(liveL);
+        drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
+        refreshStageOnly();
+      };
+
+      let wheelDragging = false;
+      const pickFromPointer = ev => {
+        const rect = wheelCv.getBoundingClientRect();
+        const r = rect.width / 2;
+        const dx = ev.clientX - rect.left - r;
+        const dy = ev.clientY - rect.top - r;
+        liveH = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
+        liveS = Math.round(Math.min(100, (Math.sqrt(dx * dx + dy * dy) / r) * 100));
+        applyWheelHex(hslToHex(liveH, liveS, liveL));
+      };
+      wheelCv?.addEventListener('pointerdown', ev => {
+        ev.stopPropagation(); wheelDragging = true;
+        try { wheelCv.setPointerCapture(ev.pointerId); } catch (_) {}
+        pickFromPointer(ev);
+      });
+      wheelCv?.addEventListener('pointermove', ev => { if (wheelDragging) pickFromPointer(ev); });
+      const endWheelDrag = ev => {
+        if (!wheelDragging) return;
+        wheelDragging = false;
+        try { wheelCv.releasePointerCapture(ev.pointerId); } catch (_) {}
+        persistSkinToVault();
+      };
+      wheelCv?.addEventListener('pointerup', endWheelDrag);
+      wheelCv?.addEventListener('pointercancel', endWheelDrag);
+
+      lRange?.addEventListener('input', () => {
+        liveL = parseInt(lRange.value, 10) || 50;
+        applyWheelHex(hslToHex(liveH, liveS, liveL));
+      });
+      lRange?.addEventListener('change', () => persistSkinToVault());
+
+      hexInp?.addEventListener('change', () => {
+        let v = (hexInp.value || '').trim();
+        if (/^[0-9a-fA-F]{6}$/.test(v)) v = '#' + v;
+        if (/^#[0-9a-fA-F]{3,6}$/.test(v)) {
+          const parsed = hexToHsl(v);
+          liveH = parsed.h; liveS = parsed.s; liveL = parsed.l;
+          if (lRange) lRange.value = String(liveL);
+          applyWheelHex(v);
+          persistSkinToVault();
+        }
+      });
+
+      drawerEl.querySelectorAll('[data-wh-target]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        wheelTarget = b.getAttribute('data-wh-target') || 'paper';
+        renderDrawerControls(false);
+      }));
+
+      drawerEl.querySelector('#he-wh-save-card')?.addEventListener('click', e => {
+        e.stopPropagation();
+        const palNow = getActivePalObjNow();
+        const list = loadCustomPalettes().slice();
+        const newId = 'cpal_' + Date.now();
+        const savedCard = Object.assign({}, palNow, {
+          id: newId,
+          short: '自定' + (list.length + 1),
+          name: `自定色卡 #${list.length + 1} (${palNow.paper})`
+        });
+        list.unshift(savedCard);
+        saveCustomPalettes(list);
+        curCfg.palette = newId;
+        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
+        showToast('已存入纸墨色板！（点右上角×可随时移除）', 'ok');
+      });
+    }
+
     drawerEl.querySelectorAll('[data-tv-lay]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); curCfg.layout = b.getAttribute('data-tv-lay');
+      if (expandPanel === 'lay') expandPanel = '';
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     drawerEl.querySelectorAll('[data-tv-pal]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); curCfg.palette = b.getAttribute('data-tv-pal');
-      const hitPal = SS_PALETTES.find(x => x.id === curCfg.palette);
+      const hitPal = getAllAvailablePalettes().find(x => x.id === curCfg.palette);
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
       if (hitPal) showToast(`纸墨：${hitPal.short}`, 'ok', null, 1200);
     }));
+    drawerEl.querySelectorAll('[data-del-cpal]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      const cid = b.getAttribute('data-del-cpal');
+      saveCustomPalettes(loadCustomPalettes().filter(x => x.id !== cid));
+      if (curCfg.palette === cid) curCfg.palette = 'warm_book';
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
+      showToast('已删除该自定色卡', 'ok');
+    }));
+
     drawerEl.querySelectorAll('[data-tv-fnt]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); curCfg.font = b.getAttribute('data-tv-fnt');
       ensureCloudFontLoaded(curCfg.font);
+      if (expandPanel === 'fnt') expandPanel = '';
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     drawerEl.querySelectorAll('[data-tv-tfnt]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); curCfg.titleFont = b.getAttribute('data-tv-tfnt') || 'same';
       if (curCfg.titleFont !== 'same') ensureCloudFontLoaded(curCfg.titleFont);
+      if (expandPanel === 'tfnt') expandPanel = '';
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     drawerEl.querySelectorAll('[data-tv-sz]').forEach(b => b.addEventListener('click', e => {
@@ -4022,7 +4267,7 @@ function openTheaterViewerModal(storyObj) {
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     });
 
-    // 顶图控制（含高度 / 焦点 / 羽化% / 柔焦px 实时无打断输入）
+    // 顶图控制：免选直删 × + 缩放 / 横X / 纵Y / 高 / 羽化 / 柔焦
     drawerEl.querySelectorAll('[data-tv-hmode]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation(); curCfg.heroMode = b.getAttribute('data-tv-hmode');
       if (curCfg.heroMode === 'avatar' && !getActiveCharacterAvatarUrl(storyObj.charName || getCtx().name2 || '')) {
@@ -4030,53 +4275,30 @@ function openTheaterViewerModal(storyObj) {
       }
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
-    const hhInp = drawerEl.querySelector('#he-tv-inp-hh');
-    hhInp?.addEventListener('input', () => {
-      const v = parseInt(hhInp.value, 10);
-      if (!isNaN(v) && v >= 50 && v <= 650) { curCfg.heroHeight = v; refreshStageOnly(); }
-    });
-    hhInp?.addEventListener('change', () => {
-      const v = parseInt(hhInp.value, 10);
-      curCfg.heroHeight = isNaN(v) ? 250 : Math.max(60, Math.min(600, v));
-      hhInp.value = String(curCfg.heroHeight);
-      persistSkinToVault(); refreshStageOnly();
-    });
 
-    const hpInp = drawerEl.querySelector('#he-tv-inp-hp');
-    hpInp?.addEventListener('input', () => {
-      const v = parseInt(hpInp.value, 10);
-      if (!isNaN(v) && v >= 0 && v <= 100) { curCfg.heroPos = v; refreshStageOnly(); }
-    });
-    hpInp?.addEventListener('change', () => {
-      const v = parseInt(hpInp.value, 10);
-      curCfg.heroPos = isNaN(v) ? 18 : Math.max(0, Math.min(100, v));
-      hpInp.value = String(curCfg.heroPos);
-      persistSkinToVault(); refreshStageOnly();
-    });
+    const bindNumLive = (sel, field, minV, maxV, defV, isFloat) => {
+      const inp = drawerEl.querySelector(sel);
+      if (!inp) return;
+      inp.addEventListener('input', () => {
+        const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10);
+        if (!isNaN(v) && v >= minV && v <= maxV) { curCfg[field] = v; refreshStageOnly(); }
+      });
+      inp.addEventListener('change', () => {
+        const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10);
+        curCfg[field] = isNaN(v) ? defV : Math.max(minV, Math.min(maxV, v));
+        inp.value = String(curCfg[field]);
+        persistSkinToVault(); refreshStageOnly();
+      });
+    };
 
-    const hfInp = drawerEl.querySelector('#he-tv-inp-hf');
-    hfInp?.addEventListener('input', () => {
-      const v = parseInt(hfInp.value, 10);
-      if (!isNaN(v) && v >= 0 && v <= 95) { curCfg.heroFeather = v; refreshStageOnly(); }
-    });
-    hfInp?.addEventListener('change', () => {
-      const v = parseInt(hfInp.value, 10);
-      curCfg.heroFeather = isNaN(v) ? 55 : Math.max(0, Math.min(95, v));
-      hfInp.value = String(curCfg.heroFeather);
-      persistSkinToVault(); refreshStageOnly();
-    });
-
-    const hbInp = drawerEl.querySelector('#he-tv-inp-hb');
-    hbInp?.addEventListener('input', () => {
-      const v = parseFloat(hbInp.value);
-      if (!isNaN(v) && v >= 0 && v <= 15) { curCfg.heroBlur = v; refreshStageOnly(); }
-    });
-    hbInp?.addEventListener('change', () => {
-      const v = parseFloat(hbInp.value);
-      curCfg.heroBlur = isNaN(v) ? 0 : Math.max(0, Math.min(15, v));
-      hbInp.value = String(curCfg.heroBlur);
-      persistSkinToVault(); refreshStageOnly();
-    });
+    bindNumLive('#he-tv-inp-hsc', 'heroScale', 50, 300, 100, false);
+    bindNumLive('#he-tv-inp-hpx', 'heroPosX', 0, 100, 50, false);
+    bindNumLive('#he-tv-inp-hp', 'heroPos', 0, 100, 18, false);
+    bindNumLive('#he-tv-inp-hh', 'heroHeight', 60, 600, 250, false);
+    bindNumLive('#he-tv-inp-hf', 'heroFeather', 0, 95, 55, false);
+    bindNumLive('#he-tv-inp-hb', 'heroBlur', 0, 15, 0, true);
+    bindNumLive('#he-tv-inp-bgop', 'bgOpacity', 0, 100, 85, false);
+    bindNumLive('#he-tv-inp-bgsc', 'bgScale', 20, 250, 100, false);
 
     const upHeroInp = drawerEl.querySelector('#he-tv-up-hero');
     drawerEl.querySelector('#he-tv-btn-up-hero')?.addEventListener('click', e => { e.stopPropagation(); upHeroInp?.click(); });
@@ -4091,7 +4313,7 @@ function openTheaterViewerModal(storyObj) {
         saveHeroAssets(list);
         curCfg.heroMode = 'custom'; curCfg.heroAssetId = newId;
         persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
-        showToast('已换上自选顶图！右侧可自由输入高度、羽化与柔焦', 'ok');
+        showToast('顶图已启用！右侧可调缩放与横X/纵Y构图', 'ok');
       } catch (_) { showToast('读取顶图失败', 'err'); }
     });
     drawerEl.querySelectorAll('[data-tv-hero-ast]').forEach(b => b.addEventListener('click', e => {
@@ -4101,22 +4323,22 @@ function openTheaterViewerModal(storyObj) {
       else { curCfg.heroMode = 'custom'; curCfg.heroAssetId = aid; }
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
-    drawerEl.querySelector('#he-tv-del-hero')?.addEventListener('click', e => {
+    drawerEl.querySelectorAll('[data-del-hero-id]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
-      saveHeroAssets(loadHeroAssets().filter(x => x.id !== curCfg.heroAssetId));
-      curCfg.heroAssetId = ''; curCfg.heroMode = 'off';
+      const delId = b.getAttribute('data-del-hero-id');
+      saveHeroAssets(loadHeroAssets().filter(x => x.id !== delId));
+      if (curCfg.heroMode === 'custom' && curCfg.heroAssetId === delId) {
+        curCfg.heroAssetId = ''; curCfg.heroMode = 'off';
+      }
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
-      showToast('已删除该自选顶图', 'ok');
-    });
+      showToast('已直接移除该顶图', 'ok');
+    }));
 
-    // 全卡透底背景控制
     drawerEl.querySelectorAll('[data-tv-bgmode]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       const m = b.getAttribute('data-tv-bgmode');
       curCfg.bgMode = m;
-      if (m === 'tavern' && !getActiveTavernBgUrl()) {
-        showToast('暂未抓到酒馆当前背景图，可点 +选透底图 自选底纹', 'err');
-      }
+      if (m === 'tavern' && !getActiveTavernBgUrl()) showToast('未抓到酒馆背景图，可点 +选透底图', 'err');
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
     const upBgInp = drawerEl.querySelector('#he-tv-up-bg');
@@ -4132,7 +4354,7 @@ function openTheaterViewerModal(storyObj) {
         saveBgAssets(list);
         curCfg.bgMode = 'custom'; curCfg.bgAssetId = newId;
         persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
-        showToast('透底图已铺设！纸雾填 0% 可显露原图纯底纹', 'ok');
+        showToast('透底图已启用！', 'ok');
       } catch (_) { showToast('读取透底图失败', 'err'); }
     });
     drawerEl.querySelectorAll('[data-tv-bg-ast]').forEach(b => b.addEventListener('click', e => {
@@ -4142,37 +4364,16 @@ function openTheaterViewerModal(storyObj) {
       else { curCfg.bgMode = 'custom'; curCfg.bgAssetId = aid; }
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     }));
-    drawerEl.querySelector('#he-tv-del-bg')?.addEventListener('click', e => {
+    drawerEl.querySelectorAll('[data-del-bg-id]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
-      saveBgAssets(loadBgAssets().filter(x => x.id !== curCfg.bgAssetId));
-      curCfg.bgAssetId = ''; curCfg.bgMode = 'off';
+      const delId = b.getAttribute('data-del-bg-id');
+      saveBgAssets(loadBgAssets().filter(x => x.id !== delId));
+      if (curCfg.bgMode === 'custom' && curCfg.bgAssetId === delId) {
+        curCfg.bgAssetId = ''; curCfg.bgMode = 'off';
+      }
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
-      showToast('已删除该自选透底图！', 'ok');
-    });
-
-    const bgOpInp = drawerEl.querySelector('#he-tv-inp-bgop');
-    bgOpInp?.addEventListener('input', () => {
-      const v = parseInt(bgOpInp.value, 10);
-      if (!isNaN(v) && v >= 0 && v <= 100) { curCfg.bgOpacity = v; refreshStageOnly(); }
-    });
-    bgOpInp?.addEventListener('change', () => {
-      const v = parseInt(bgOpInp.value, 10);
-      curCfg.bgOpacity = isNaN(v) ? 85 : Math.max(0, Math.min(100, v));
-      bgOpInp.value = String(curCfg.bgOpacity);
-      persistSkinToVault(); refreshStageOnly();
-    });
-
-    const bgScInp = drawerEl.querySelector('#he-tv-inp-bgsc');
-    bgScInp?.addEventListener('input', () => {
-      const v = parseInt(bgScInp.value, 10);
-      if (!isNaN(v) && v >= 20 && v <= 250) { curCfg.bgScale = v; refreshStageOnly(); }
-    });
-    bgScInp?.addEventListener('change', () => {
-      const v = parseInt(bgScInp.value, 10);
-      curCfg.bgScale = isNaN(v) ? 100 : Math.max(20, Math.min(250, v));
-      bgScInp.value = String(curCfg.bgScale);
-      persistSkinToVault(); refreshStageOnly();
-    });
+      showToast('已直接移除该透底图', 'ok');
+    }));
 
     drawerEl.querySelector('#he-tv-cycle-bgrep')?.addEventListener('click', e => {
       e.stopPropagation();
@@ -4180,7 +4381,6 @@ function openTheaterViewerModal(storyObj) {
       curCfg.bgRepeat = order[(order.indexOf(curCfg.bgRepeat || 'repeat') + 1) % order.length];
       persistSkinToVault(); renderDrawerControls(false); refreshStageOnly();
     });
-
     drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
       e.stopPropagation();
       openCustomFontManagerModal(newId => {
@@ -4252,7 +4452,7 @@ function openTheaterViewerModal(storyObj) {
         showToast('超清全字长图已生成！长按图片可存相册', 'ok');
       } catch (err) {
         downloadStandaloneHtmlCard(storyObj, forceSkinView, curCfg);
-        showErrorAlertModal('生成长图受限', '当前手机 WebView 限制了画布读取，已自动为您导出独立 .html 纪念卡（用浏览器打开即可查看）！', String(err?.message || err));
+        showErrorAlertModal('生成长图受限', '已自动为您导出独立 .html 纪念卡（用浏览器打开即可查看）！', String(err?.message || err));
       } finally {
         imgBtn.innerHTML = origHtml;
       }
@@ -4346,7 +4546,7 @@ function openSideStoryWbPickerModal(d, fromSummaryTab) {
         if (fromSummaryTab) {
           closeSubModal();
           renderSingleTabLazy('npcs', true);
-          showToast(`已保存 ${d.ssPickedWbEntries.length} 条本卡世界书前史/补充人设`, 'ok');
+          showToast(`已保存 ${d.ssPickedWbEntries.length} 条世界书补充人设`, 'ok');
         } else {
           openSideStoryModal(d);
         }
@@ -4432,12 +4632,15 @@ async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext
   const initSkinCfg = {
     layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'modern_note',
     palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'warm_book',
+    customPalObj: globalSettings.ssCustomPalObj || null,
     font: globalSettings.ssSkinFont || 'chuxia',
     titleFont: globalSettings.ssTitleFont || 'same',
     size: globalSettings.ssSkinSize || 'md',
     showCharAttr: !!globalSettings.ssShowCharAttr,
     heroMode: globalSettings.ssHeroMode || 'off',
     heroHeight: Number(globalSettings.ssHeroHeight) || 250,
+    heroScale: Number(globalSettings.ssHeroScale) || 100,
+    heroPosX: Number(globalSettings.ssHeroPosX ?? 50),
     heroPos: Number(globalSettings.ssHeroPos ?? 18),
     heroFeather: Number(globalSettings.ssHeroFeather ?? 55),
     heroBlur: Number(globalSettings.ssHeroBlur ?? 0),
@@ -4465,8 +4668,8 @@ async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext
   showToast(`番外《${aiTitle}》已入馆 · 点此赏阅混排`, 'ok', () => openTheaterViewerModal(savedStory), 5000);
   return savedStory;
 }
-// === [v1.8.6 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
- // === [v1.8.6 第 6A 段起点：紧接第 5 段末尾粘贴（番外总馆 ~ openDiagnosticModal）] ===
+// === [v1.8.7 第 6 段到此完整结束！回复“继续”获取第 7 段] ===
+ // === [v1.8.7 第 7A 段起点：紧接第 6 段末尾粘贴（番外总馆 ~ openDiagnosticModal）] ===
 
 function openSideStoryModal(d) {
   const ctx = getCtx();
@@ -4492,6 +4695,7 @@ function openSideStoryModal(d) {
 
     const allPresets = getAllSideStoryPresets();
     const allFonts = getAllAvailableSkinFonts();
+    const allPals = getAllAvailablePalettes();
     const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
     const promptText = curPrm.builtin ? curPrm.content : (globalSettings.customSideStoryPrompt || curPrm.content);
     const curRenderMode = globalSettings.customSideStoryRenderMode || curPrm.renderMode || 'skin';
@@ -4520,7 +4724,7 @@ function openSideStoryModal(d) {
 
     const selHtml = allPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const layOpts = SS_LAYOUTS.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinLayout ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-    const palOpts = SS_PALETTES.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinPalette ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+    const palOpts = allPals.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinPalette ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
     const fntOpts = allFonts.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinFont ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
 
     const blindSet = new Set(Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? globalSettings.ssBlindPool : allPresets.map(p => p.id));
@@ -4534,7 +4738,7 @@ function openSideStoryModal(d) {
       allCharsInVault.map(cn => `<option value="${escapeHtml(cn)}" ${charFilter === cn ? 'selected' : ''}>角色：${escapeHtml(cn)} (${vault.filter(s => s.charName === cn).length})</option>`).join('');
 
     const archiveHtml = !visibleSlice.length
-      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 混排存图」可体验江湖行楷、局部选中改字号与丝滑羽化顶图！</div>`
+      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 混排存图」可体验智能色环、顶图自由缩放平移与分类字库！</div>`
       : visibleSlice.map((st, idx) => {
         const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
         const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
@@ -4585,7 +4789,7 @@ function openSideStoryModal(d) {
           <div class="he-row">
             <span class="he-label" style="margin:0;">生成样式：</span>
             <select class="he-select he-inline-sel" id="he-ss-render-mode" style="padding:4px 8px !important; max-width:260px !important;">
-              <option value="skin" ${isSkinMode ? 'selected' : ''}>换肤书页卡片 (支持局部混排/超清导图)</option>
+              <option value="skin" ${isSkinMode ? 'selected' : ''}>换肤书页卡片 (支持色环/缩放构图/混排)</option>
               <option value="html" ${!isSkinMode ? 'selected' : ''}>AI 自由画网页 (论坛盖楼/手机备忘录)</option>
             </select>
           </div>
@@ -5012,8 +5216,8 @@ function openDiagnosticModal() {
     }));
   });
 }
-// === [v1.8.6 第 6A 段到此完整结束！回复“继续”获取第 6B 段] ===
- // === [v1.8.6 第 6B 段起点：紧接第 6A 段末尾粘贴（openHistoryModal ~ mountFullPanelDOM）] ===
+// === [v1.8.7 第 7A 段到此完整结束！回复“继续”获取第 7B 段] ===
+ // === [v1.8.7 第 7B 段起点：紧接第 7A 段末尾粘贴（openHistoryModal ~ mountFullPanelDOM）] ===
 
 function openHistoryModal(d) {
   function renderContent(body) {
@@ -5134,7 +5338,8 @@ function openBackupModal(d) {
     if (!includeKey) { clonedSet.apiKey = ''; if (Array.isArray(clonedSet.apiPresets)) clonedSet.apiPresets.forEach(p => { p.apiKey = ''; }); }
     return {
       backupType: 'heart_echo_full_v1', version: PLUGIN_VERSION, exportedAt: new Date().toLocaleString(),
-      globalSettings: clonedSet, customFonts: loadImportedCustomFonts(), heroAssets: loadHeroAssets(), bgAssets: loadBgAssets(),
+      globalSettings: clonedSet, customFonts: loadImportedCustomFonts(), customPalettes: loadCustomPalettes(),
+      heroAssets: loadHeroAssets(), bgAssets: loadBgAssets(),
       shelf: loadShelf(), sideStoryVault: loadSideStoryVault(), currentChatData: isValidActiveChat() ? getWorkingData() : null
     };
   };
@@ -5158,13 +5363,18 @@ function openBackupModal(d) {
       parsed.stories.forEach(it => { if (it && it.content && !idSet.has(it.id)) { idSet.add(it.id || ('imp_' + Date.now() + addCnt)); vaultCur.push(Object.assign({ id: 'imp_' + Date.now() + '_' + addCnt, ts: Date.now() }, it)); addCnt++; } });
       saveSideStoryVault(vaultCur); showToast(`已导入合并 ${addCnt} 篇番外！`, 'ok'); return;
     }
-    const desc = isFull ? `检测到<b>全量整机备份</b>（${escapeHtml(parsed.exportedAt || '')}），将合并恢复书架、番外总馆、双画库、字库与全局设置。确定恢复吗？` : `检测到<b>单窗口记忆备份</b>，将导入到当前窗口。确定导入吗？`;
+    const desc = isFull ? `检测到<b>全量整机备份</b>（${escapeHtml(parsed.exportedAt || '')}），将合并恢复书架、番外总馆、自定色卡、双画库、字库与全局设置。确定恢复吗？` : `检测到<b>单窗口记忆备份</b>，将导入到当前窗口。确定导入吗？`;
     openConfirmDialog('恢复备份数据', desc, '确认导入恢复', async () => {
       if (isFull) {
         if (Array.isArray(parsed.customFonts) && parsed.customFonts.length) {
           const curF = loadImportedCustomFonts().slice(); const seenSt = new Set(curF.map(x => x.stack));
           parsed.customFonts.forEach(f => { if (f && f.stack && !seenSt.has(f.stack)) { seenSt.add(f.stack); curF.push(f); } });
           saveImportedCustomFonts(curF);
+        }
+        if (Array.isArray(parsed.customPalettes) && parsed.customPalettes.length) {
+          const curP = loadCustomPalettes().slice(); const pIds = new Set(curP.map(x => x.id));
+          parsed.customPalettes.forEach(p => { if (p?.id && p?.paper && !pIds.has(p.id)) curP.push(p); });
+          saveCustomPalettes(curP);
         }
         if (Array.isArray(parsed.heroAssets) && parsed.heroAssets.length) {
           const curH = loadHeroAssets().slice(); const hIds = new Set(curH.map(x => x.id));
@@ -5199,7 +5409,7 @@ function openBackupModal(d) {
       renderedTabsSet.clear(); renderPanelFromData(); showToast('备份已成功导入恢复！', 'ok');
     });
   };
-  openSubModal(`数据备份与迁移中心`, `<div class="he-card"><div class="he-card-head"><span>一、导出备份（换机防丢档）</span></div><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-bak-inc-key" /><span>包含 API 密钥（自己换机可勾；分享勿勾！）</span></label><div class="he-row"><button type="button" class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份</span></button><button type="button" class="he-btn" id="he-bak-dl-chat">${ICONS.book} <span>仅导出本窗记忆</span></button><button type="button" class="he-btn" id="he-bak-copy-full"><span>复制备份码</span></button></div></div><div class="he-card"><div class="he-card-head"><span>二、导入恢复</span></div><div class="he-row"><input type="file" id="he-bak-file" accept=".json,application/json" style="display:none !important;" /><button type="button" class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 文件导入</span></button></div><details class="he-fold" style="margin-top:4px;"><summary>点此粘贴备份码文本恢复</summary><div class="he-fold-form"><textarea class="he-textarea" id="he-bak-paste-ta" style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea><div class="he-row" style="justify-content:flex-end;"><button type="button" class="he-btn he-btn-primary" id="he-bak-paste-go"><span>解析恢复</span></button></div></div></details></div>`, false, body => {
+  openSubModal(`数据备份与迁移中心`, `<div class="he-card"><div class="he-card-head"><span>一、导出备份（含书架+番外+色卡+双画库）</span></div><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-bak-inc-key" /><span>包含 API 密钥（自己换机可勾；分享勿勾！）</span></label><div class="he-row"><button type="button" class="he-btn he-btn-primary" id="he-bak-dl-full">${ICONS.shelf} <span>导出全量备份</span></button><button type="button" class="he-btn" id="he-bak-dl-chat">${ICONS.book} <span>仅导出本窗记忆</span></button><button type="button" class="he-btn" id="he-bak-copy-full"><span>复制备份码</span></button></div></div><div class="he-card"><div class="he-card-head"><span>二、导入恢复</span></div><div class="he-row"><input type="file" id="he-bak-file" accept=".json,application/json" style="display:none !important;" /><button type="button" class="he-btn he-btn-primary" id="he-bak-pick-file">${ICONS.plus} <span>选择 .json 文件导入</span></button></div><details class="he-fold" style="margin-top:4px;"><summary>点此粘贴备份码文本恢复</summary><div class="he-fold-form"><textarea class="he-textarea" id="he-bak-paste-ta" style="min-height:80px; font-family:monospace; font-size:11.5px !important;"></textarea><div class="he-row" style="justify-content:flex-end;"><button type="button" class="he-btn he-btn-primary" id="he-bak-paste-go"><span>解析恢复</span></button></div></div></details></div>`, false, body => {
     body.querySelector('#he-bak-dl-full')?.addEventListener('click', () => { downloadJson(buildFullPayload(!!body.querySelector('#he-bak-inc-key')?.checked), '心语回响_全量备份'); showToast('已导出全量备份', 'ok'); });
     body.querySelector('#he-bak-dl-chat')?.addEventListener('click', () => { downloadJson(buildChatPayload(), `心语回响_单窗记忆_${remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '当前窗口')}`); showToast('已导出单窗记忆', 'ok'); });
     body.querySelector('#he-bak-copy-full')?.addEventListener('click', async () => { if (await copyTextSafe(JSON.stringify(buildFullPayload(!!body.querySelector('#he-bak-inc-key')?.checked)))) showToast('已复制备份码', 'ok'); });
@@ -5505,7 +5715,7 @@ function mountFullPanelDOM() {
             </div>
             <div class="he-card"><div class="he-card-head"><span>定时自动总结触发设置</span></div><div class="he-row"><select class="he-select he-inline-sel" id="he-set-autoMode"><option value="off">纯手动（关闭定时）</option><option value="remind">每满 N 楼：胶囊提醒</option><option value="auto">每满 N 楼：后台自动提炼</option></select><span class="he-label">间隔 N：</span><input class="he-input he-inline-inp" type="number" id="he-set-autoInterval" /></div></div>
             <div class="he-card"><div class="he-card-head"><span>总结提示词预设库</span><div class="he-row"><select class="he-select he-inline-sel" id="he-prompt-preset-select" style="min-width:160px !important;"></select><button type="button" class="he-btn he-btn-primary" data-act="update-prompt-preset"><span>保存</span></button><button type="button" class="he-btn" data-act="copy-prompt-preset"><span>新建副本</span></button><button type="button" class="he-btn he-btn-danger" data-act="del-prompt-preset">${ICONS.trash}</button></div></div><div class="he-label"><span id="he-prompt-readonly-tip">系统总结提示词</span>${zoomBtnHtml('he-set-prompt', '系统总结提示词')}</div><textarea class="he-textarea" id="he-set-prompt" style="min-height:120px;"></textarea></div>
-            <div class="he-card"><div class="he-card-head"><span>数据备份与迁移（含番外总馆、双画库与字库）</span><button type="button" class="he-btn he-btn-primary" data-act="open-backup-mgr">${ICONS.shelf} <span>打开备份中心</span></button></div></div>
+            <div class="he-card"><div class="he-card-head"><span>数据备份与迁移（含番外总馆、色卡、双画库与字库）</span><button type="button" class="he-btn he-btn-primary" data-act="open-backup-mgr">${ICONS.shelf} <span>打开备份中心</span></button></div></div>
           </div>
         </div>
         <div class="he-footer">
@@ -5536,34 +5746,11 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.8.6 第 6B 段到此完整结束！回复“继续”获取最后第 7 段收官] ===
- // === [v1.8.6 第 7 段起点：紧接第 6B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
+// === [v1.8.7 第 7B 段到此完整结束！回复“继续”获取最后第 8 段收官] ===
+ // === [v1.8.7 第 8 段起点：紧接第 7B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
 
-// ★ 自动校准标题提取与默认色卡/字号兜底角标
-extractAiCustomTitle = function (rawText, fallbackTitle) {
-  const str = String(rawText || '');
-  const grabComment = key => {
-    const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
-    const m = str.match(reg);
-    return (m && m[1]) ? String(m[1]).replace(/[\r\n<>]/g, '').trim() : '';
-  };
-  const meta = { coords: grabComment('COORDS').slice(0, 64), epigraph: grabComment('EPIGRAPH').slice(0, 120) };
-  const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  if (mTitle && mTitle[1]) {
-    const t = String(mTitle[1]).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
-    const cleanedBody = str.replace(mTitle[0], '').trim();
-    if (t) return { title: t, body: cleanedBody, meta };
-  }
-  return { title: fallbackTitle || '番外手札', body: str.trim(), meta };
-};
-
-const _origGetSkinCfg = getStoryEffectiveSkinCfg;
-getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
-  const res = _origGetSkinCfg(storyObj, overrideCfg);
-  if (Array.isArray(res.palObj)) res.palObj = SS_PALETTES[1];
-  if (Array.isArray(res.sizeObj)) res.sizeObj = SS_SIZES[2];
-  return res;
-};
+Object.defineProperty(INITIATIVE_INSTRUCTIONS, 'toString', { value: () => INITIATIVE_INSTRUCTIONS[1] });
+Object.defineProperty(SECRET_GEAR_INSTRUCTIONS, 'toString', { value: () => SECRET_GEAR_INSTRUCTIONS[2] });
 
 function mountExtensionMenuEntries() {
   try {
@@ -5669,7 +5856,7 @@ function applyFabPosition(forceLayout) {
   const pos = globalSettings.fabPos || { side: 'right', right: 16, bottom: 210, docked: false };
   const winW = window.innerWidth || document.documentElement.clientWidth || 380;
   const winH = window.innerHeight || document.documentElement.clientHeight || 760;
-  let safeTop = (typeof pos.top === 'number' && !isNaN(pos.top))
+  const safeTop = (typeof pos.top === 'number' && !isNaN(pos.top))
     ? Math.max(8, Math.min(winH - 52, pos.top))
     : Math.max(8, Math.min(winH - 52, winH - (isNaN(Number(pos.bottom)) ? 210 : Number(pos.bottom)) - 44));
 
@@ -6932,7 +7119,7 @@ function fireInit() {
 const initCtx = getCtx();
 const initEs = initCtx.eventSource || window.eventSource;
 const initEt = initCtx.event_types || window.event_types;
-if (initEs && initEt && initEt.APP_READY) initEs.on(initEs.APP_READY, fireInit);
+if (initEs && initEt && initEt.APP_READY) initEs.on(initEt.APP_READY, fireInit);
 
 const t0 = Date.now();
 const iv = setInterval(() => {
