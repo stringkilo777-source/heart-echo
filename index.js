@@ -2,12 +2,12 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、千楼零卡顿性能护甲、零DOM扫描缓存与17款分类字库 (HeartEcho v1.8.8)
+// 一、常量、千楼零卡顿性能护甲、零DOM扫描缓存与17款分类字库 (HeartEcho v1.8.9)
 // =========================================================================
 
 const PLUGIN_ID = 'heart-echo';
 const PLUGIN_NAME = '心语回响';
-const PLUGIN_VERSION = '1.8.8';
+const PLUGIN_VERSION = '1.8.9';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -106,7 +106,6 @@ function injectFailsafeCoreStyles() {
   (document.head || document.documentElement).appendChild(st);
 }
 
-// ★ HSL 色环与智能对比度纸墨联动算法
 function hexToRgbaStr(hex, alpha) {
   const clean = String(hex || '#f3efe6').replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
@@ -269,7 +268,7 @@ function getActiveTavernBgUrl() {
       if (!el) continue;
       const bgImg = window.getComputedStyle(el).backgroundImage || '';
       const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      const hit = m ? m : '';
+      const hit = m ? m.at(1) : '';
       if (hit && !hit.includes('transparent') && hit !== 'none') {
         tavernBgMemCache = { ts: now, url: hit };
         return hit;
@@ -351,7 +350,7 @@ async function activateAllStageFontGlyphs(stageEl, fontIds) {
       ensureCloudFontLoaded(fid);
       const fObj = allFonts.find(x => x.id === fid);
       if (!fObj || !fObj.stack) return;
-      const primaryFam = fObj.stack.split(',')[0].trim();
+      const primaryFam = fObj.stack.split(',').at(0).trim();
       tasks.push(document.fonts.load(`400 16px ${primaryFam}`, uniqChars).catch(() => {}));
       tasks.push(document.fonts.load(`500 22px ${primaryFam}`, uniqChars).catch(() => {}));
     });
@@ -389,7 +388,6 @@ function isValidActiveChat() {
   return (hasChar || !!ctx.groupId) && !!ctx.chatId && Array.isArray(ctx.chat);
 }
 
-// ★ 零 575 楼 DOM 遍历：优先读内存与缓存，绝不扫全量 #chat 气泡！
 function getActiveCharacterAvatarUrl(targetCharName) {
   try {
     const ctx = getCtx();
@@ -478,32 +476,11 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
-// === [v1.8.8 第 1 段到此完整结束！回复“继续”获取第 2 段] ===
- // === [v1.8.8 第 2 段起点：紧接第 1 段末尾粘贴] ===
-
-// ★ 校准酒馆背景地址提取为纯净字符串并写入 8s 内存缓存
-getActiveTavernBgUrl = function () {
-  const now = Date.now();
-  if (now - tavernBgMemCache.ts < 8000 && tavernBgMemCache.url) return tavernBgMemCache.url;
-  try {
-    const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
-    for (const sel of candidates) {
-      const el = document.querySelector(sel);
-      if (!el) continue;
-      const bgImg = window.getComputedStyle(el).backgroundImage || '';
-      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      const hit = (m && m[1]) ? String(m[1]) : '';
-      if (hit && !hit.includes('transparent') && hit !== 'none') {
-        tavernBgMemCache = { ts: now, url: hit };
-        return hit;
-      }
-    }
-  } catch (_) {}
-  return '';
-};
+// === [v1.8.9 第 1 段到此完整结束！回复“继续”获取第 2 段] ===
+ // === [v1.8.9 第 2 段起点：紧接第 1 段末尾粘贴] ===
 
 // =========================================================================
-// 二、好感数值继承提示词 & 8 款版式 + 自定色卡合并接口与顶图缩放/双轴默认矩阵
+// 二、好感继承/防吃书洗白提示词 & 8 款版式 + 色环色卡合并接口与默认配置底座
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -517,10 +494,12 @@ const BASE_JSON_SCHEMA = `
 【原话与心理后劲「双层分流」+ 休眠触发词铁律】：
 - **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：记录本段剧情因果（含主控、同伴、配角等全部涉事人物动态）时，**必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词**；并在 newAct.keywords 提取 **3~5 个本幕专属回忆触发词**（精炼2~4字名词，如具体地名/信物/事件词，供日后高楼休眠时精准唤醒）！
 - **第二层 · 心智锚点（characterMinds.anchors）负责「存执念后劲 + ★免死金牌制」**：容量上限为 **8 条**！严禁与 newAct 重复整段照抄长对话，统一提炼为 \`★[锚点意象代号]（至多附≤12字灵魂短词）→ 此事如何改变了TA对User的心理防线与行为底线\`。**凡属定情/生死/破防级核心誓言必须冠以「★」前缀，既有参考中一切带「★」的旧锚点享有免死金牌，永久原样保留严禁删减替换！**
+【内外分离记录 & 严禁吃书洗白前史】：
+- 如实区分角色的**内心真实情感浓度**（selfBase / innerVoice）与**外在当前客观关系边界**（surfaceView / subconscious），绝不可因角色内里情深就擅自篡改表面客观关系进度，更严禁吃书篡改或洗白角色早已存在的过往履历、惯用伪装与历史事实！
 【角色独立事业与个人主线演进（characterMinds.careerLine）】：
 - 必须结合前史与本段剧情，同步记录并推进该角色**独立于感情线之外的自身处境、权谋公务、日常要务或副本主线目标进展**（保持角色原有气场与自身生活重心，拒绝变成无所事事的陪聊挂件）！
-【User真实心境与慢热姿态（userNoteUpdate）】：
-- 若对话中体现了 User 内心想法、对角色的态度分寸或慢热防线微变，提炼更新至 userNoteUpdate（严禁夸大 User 好感，未松口前如实记录清醒/慢热/纠结状态）。
+【User真实心境与分寸备注（userNoteUpdate）】：
+- 若对话中体现了 User 内心想法、对角色的态度分寸或信任防线微变，如实提炼更新至 userNoteUpdate（严禁夸大 User 好感，未松口前如实记录审视/慢热/戒备/纠结状态）。
 【条件反射自动捕捉（flashbacksUpdate） & 痊愈销账铁律】：
 - 从本段细节自动捕捉 **0~2 条** 新养成的下意识肌肉记忆/生理微反应填入 flashbacksUpdate；已痊愈旧伤立即从 attireAndBody 清零并写入 hardFacts 防复发卖惨！
 
@@ -532,7 +511,7 @@ const BASE_JSON_SCHEMA = `
     "summary": "【核心客观记忆·第一优先级必填】按时间与因果顺序详实连贯记录本阶段故事脉络及所有在场人物互动（500~1000字），并原汁原味保留本段 1~3 句最戳心的关键原话台词！"
   },
   "snapshot": {
-    "sceneBridge": "【切口现场快照·必填】150~250字精准定格最后几楼的时间、地点、氛围、动作余韵与未说完的话头",
+    "sceneBridge": "【切口现场快照·必填】150~250字精准定格最后几楼的时间、地点、氛围、正事焦点、动作余韵与未说完的话头",
     "attireAndBody": "当下双方真实衣着状态、真实身体微状态（已痊愈旧伤严禁保留！）、空间距离与姿态",
     "itemsAndTodos": "当前仍在身边的关键随身道具、信物或重要物资状态（仅记物品）"
   },
@@ -552,43 +531,43 @@ const BASE_JSON_SCHEMA = `
       "name": "角色准确名字（优先严格匹配【当前在场主要角色名单】，路人配角归入 npcs）",
       "affectionNote": "若聊天或系统摘录中含有好感度/爱意值/信任度等数值，在此保留最新累计值（如：好感度 69 / 100）；无数值体系则留空或保持原值",
       "careerLine": "角色独立于感情线之外的个人事业/公务重任/江湖危机/副本主线目标与最新幕后进展",
-      "selfBase": "融合前史关系根基与本幕新经历后，角色当下的完整心境底色与防线松动状态",
-      "surfaceView": "继承过往已知信息并叠加本幕新认知：角色目前以为User是谁、保留哪些旧印象（User未亲口表态动心前严禁脑补双向奔赴！）",
-      "subconscious": "嘴上/理智态度 vs 行动上的下意识偏袒、靠近细节或旧习惯重影",
+      "selfBase": "融合前史根基与本幕经历后，角色当下的真实内心情感底色与顾虑（如实保留深浅，不与外在边界混同）",
+      "surfaceView": "继承过往已知信息并叠加本幕新认知：两人当前的表面客观关系阶段与角色目前仅知的信息（User未亲口松口前严禁脑补双向定情！）",
+      "subconscious": "克制合宜的外在言行表现 vs 不经意流露的下意识细节分寸（避免套用油腻网文模板词）",
       "innerVoice": "以该角色第一人称写一句当下对User最真实、带潜台词张力的心声",
       "anchors": "最多保留8条核心触动心理钢印（定情/生死级必加★前缀永久保留严禁删改；写心理后劲勿照抄长对话）"
     }
   ],
   "userNoteUpdate": {
-    "attitude": "结合User实际言行与心理描写提炼：User当前对角色的真实情感分寸（如清醒慢热、暗中改观或爱恨交织，无变化则留空字符串）"
+    "attitude": "结合User实际言行与心理描写提炼：User当前对角色的真实情感与信任分寸（无变化则留空字符串）"
   },
   "secretLedger": {
-    "truthAndMask": "继承既有暗线并更新：客观真相、User真实马甲/性别伪装、或正在铺垫的特殊剧情底牌",
-    "charClues": "继承过往线索并更新：角色目前已察觉的蛛丝马迹与铺垫进度",
-    "hardFacts": "继承既有铁律并追加：不可逆物理/战力上限/已痊愈伤病铁律黑名单（防AI吃书乱编旧疾复发卖惨）"
+    "truthAndMask": "继承既有暗线并更新：客观真相、真实身份/马甲前史、或正在铺垫的特殊剧情底牌",
+    "charClues": "继承过往线索并更新：目前已察觉的蛛丝马迹与铺垫进度",
+    "hardFacts": "继承既有铁律并追加：不可逆客观前史/战力上限/已痊愈伤病铁律黑名单（防AI吃书洗白过往或乱编旧疾复发）"
   },
   "npcs": "继承并更新重要配角/NPC的身份、当前生死/所在地、立场态度与最新关系备忘"
 }`;
 
 const BUILTIN_PROMPTS = [
   {
-    id: 'builtin_echo', builtin: true, name: '[默认只读] 慢热高楼 · 独立主线 + 分幕原话双层版',
+    id: 'builtin_echo', builtin: true, name: '[默认只读] 慢热高楼 · 内外分寸解耦 + 分幕原话双层版',
     content: `你是「心语回响」首席记忆与心智归档师。请读取对话并结合【既有记忆参考】进行增量归档，输出完整 JSON：
 1. 分幕存原话与唤醒词：在 newAct.summary 完整记录本阶段剧情与 1~3 句名场面原话台词，并在 newAct.keywords 提取 3~5 个专属回忆触发词！
-2. 独立个人主线与数值防丢：在 careerLine 持续推进角色自身的事业/公务/主线动态，在 affectionNote 继承最新好感数值（如有）；User未明确松口前严禁脑补双向定情！
+2. 独立主线与内外分寸：在 careerLine 持续推进角色自身的事业/正事目标，在 affectionNote 继承最新好感数值（如有）；如实区分内心真实情意与外在客观关系边界，严禁吃书洗白前史！
 3. ★免死心智与自动反射：anchors 严守 ★ 免死金牌制（上限8条），顺手提取 0~2 条肌肉记忆填入 flashbacksUpdate。` + BASE_JSON_SCHEMA
   },
   {
     id: 'builtin_angst', builtin: true, name: '[默认只读] 恨海情天 / 破镜重圆 / 火葬场强张力版',
     content: `你是专精「恨海情天、破镜重圆与追妻火葬场」的记忆与心理归档师。请结合前史与【既有记忆参考】输出完整 JSON：
-1. 完整还原冲突与原话：在 newAct.summary 详实记录对峙、复仇、旧情拉扯的完整因果与高张力原话台词，配好 keywords。
-2. 自身重担与严防假卖惨：同步记录角色宗门/权柄重担（careerLine）与最新数值（affectionNote），保留 ★ 级创伤/誓言锚点，在 hardFacts 严格锁死已治愈旧伤与真实战力上限。` + BASE_JSON_SCHEMA
+1. 完整还原冲突与原话：在 newAct.summary 详实记录对峙、旧账、信任拉扯的完整因果与高张力原话台词，配好 keywords。
+2. 自身重担与严防假洗白：同步记录角色宗门/权柄重担（careerLine）与最新数值（affectionNote），保留 ★ 级创伤/誓言锚点，在 hardFacts 严格锁死客观前史、已治愈旧伤与真实战力上限。` + BASE_JSON_SCHEMA
   },
   {
     id: 'builtin_infinite', builtin: true, name: '[默认只读] 末世 / 无限流硬核智斗详实版',
     content: `你是专精「末世生存与无限流副本」的剧情与状态归档师。请结合【既有记忆参考】输出完整 JSON：
-1. 副本脉络与关键证言零遗漏：在 newAct.summary 清晰归档探索过程、规则验证、战斗博弈与关键台词线索，配好副本关键词。
-2. 独立解谜目标与硬核状态：在 careerLine 推进角色自身的生存/解谜筹划，精确更新异能冷却、物资余量与 NPC 存活立场。` + BASE_JSON_SCHEMA
+1. 副本脉络与关键证言零遗漏：在 newAct.summary 清晰归档探索过程、规则验证、合作博弈与关键台词线索，配好副本关键词。
+2. 独立解谜目标与硬核状态：在 careerLine 推进角色自身的生存/公会/解谜筹划，精确更新异能冷却、马甲状态、物资余量与 NPC 存活立场。` + BASE_JSON_SCHEMA
   }
 ];
 
@@ -712,7 +691,8 @@ function createEmptyChatData(defaultCharName) {
     sendModules: { acts: true, mind: true, userNote: true, secret: true, snapshot: true },
     sumIncludeOldActs: true, sumMutePrevActs: false, sumAttachPersonaBio: true, autoCreateCharCards: false,
     affectionBoost: true,
-    actionLock: 'normal', initiativeGear: 1, secretGear: 2, activeCharIdx: 0,
+    actionLock: 'normal', // 'normal' | 'anti_peacock' | 'substantive' | 'both'
+    initiativeGear: 1, secretGear: 2, activeCharIdx: 0,
     profiles: [createSingleProfile(defaultCharName || '主控角色')],
     locks: { userNote: true, hardFacts: false },
     userNote: { attitude: '', bottomLine: '' },
@@ -750,8 +730,8 @@ function createDefaultSettings() {
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
 }
-// === [v1.8.8 第 2 段到此完整结束！回复“继续”获取第 3 段] ===
- // === [v1.8.8 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节零阻塞存储 ~ 第 4 节超清导图引擎）] ===
+// === [v1.8.9 第 2 段到此完整结束！回复“继续”获取第 3 段] ===
+ // === [v1.8.9 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节零阻塞存储 ~ 第 4 节通用边界档位与导图引擎）] ===
 
 // =========================================================================
 // 三、千楼零阻塞持久化引擎（切断 saveChat 误调 + 书架去套娃后台空闲写盘）
@@ -771,10 +751,8 @@ let fabCheckmarkTimer = null;
 let tokenDebounceTimer = null;
 let chatChangeDebounceTimer = null;
 let fabObsDebounceTimer = null;
-let deferredSaveTimer = null;
 let metaSaveDebounceTimer = null;
 let shelfIdleTimer = null;
-let pendingDeferredChatSave = false;
 let ssDraftExtraNote = '';
 let activeSideStoryRefreshHook = null;
 let isInPreviewState = false;
@@ -880,22 +858,22 @@ function extractAiCustomTitle(rawText, fallbackTitle) {
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    const val = (m && m[1]) ? m[1] : '';
+    const val = m ? m.at(1) : '';
     return val ? String(val).replace(/[\r\n<>]/g, '').trim() : '';
   };
   const meta = { coords: grabComment('COORDS').slice(0, 64), epigraph: grabComment('EPIGRAPH').slice(0, 120) };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  const rawT = (mTitle && mTitle[1]) ? mTitle[1] : '';
+  const rawT = mTitle ? mTitle.at(1) : '';
   if (rawT) {
     const t = String(rawT).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
-    const cleanedBody = str.replace(mTitle[0], '').trim();
+    const cleanedBody = str.replace(mTitle.at(0), '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
   return { title: fallbackTitle || '番外手札', body: str.trim(), meta };
 }
 
 function pushDiagnosticLog(entry) {
-  if (diagnosticLogs[0] === entry) return;
+  if (diagnosticLogs.at(0) === entry) return;
   diagnosticLogs.unshift(entry);
   if (diagnosticLogs.length > 5) diagnosticLogs.length = 5;
 }
@@ -1112,9 +1090,9 @@ function loadGlobalSettings() {
     if (!THEME_LIST.some(t => t.id === globalSettings.theme)) globalSettings.theme = 'auto';
     const activeBuiltin = getBuiltinById(globalSettings.activePromptId);
     if (activeBuiltin) globalSettings.customPrompt = activeBuiltin.content;
-    else if (!globalSettings.customPrompt) { globalSettings.activePromptId = 'builtin_echo'; globalSettings.customPrompt = BUILTIN_PROMPTS[0].content; }
+    else if (!globalSettings.customPrompt) { globalSettings.activePromptId = 'builtin_echo'; globalSettings.customPrompt = BUILTIN_PROMPTS.at(0).content; }
     const allSS = getAllSideStoryPresets();
-    const curSS = allSS.find(s => s.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
+    const curSS = allSS.find(s => s.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES.at(0);
     globalSettings.activeSideStoryId = curSS.id;
     if (curSS.builtin) globalSettings.customSideStoryPrompt = curSS.content;
     globalSettings.customSideStoryRenderMode = curSS.renderMode || 'skin';
@@ -1175,7 +1153,7 @@ function normalizeDataShape(d, defaultName, chatIdHint) {
   d.openingDraft = Object.assign(base.openingDraft, d.openingDraft || {});
   d.initiativeGear = d.initiativeGear || 1;
   d.secretGear = d.secretGear || 2;
-  d.actionLock = d.actionLock || 'normal';
+  if (!['normal', 'anti_peacock', 'substantive', 'both'].includes(d.actionLock)) d.actionLock = 'normal';
   if (!['silent', 'hybrid', 'floor', 'none'].includes(d.injectMode)) d.injectMode = 'silent';
   d.locks = Object.assign(base.locks, d.locks || {});
   d.userNote = Object.assign(base.userNote, d.userNote || {});
@@ -1211,7 +1189,7 @@ function getWorkingData() {
   return getActiveChatData();
 }
 
-function getCurrentProfile(d) { return d.profiles[d.activeCharIdx] || d.profiles[0]; }
+function getCurrentProfile(d) { return d.profiles[d.activeCharIdx] || d.profiles.at(0); }
 
 function recordMindTimelineNodes(d, actTitle) {
   d.mindTimeline = Array.isArray(d.mindTimeline) ? d.mindTimeline : [];
@@ -1245,7 +1223,6 @@ function pushHistorySnapshot(d, reasonLabel) {
   if (d.history.length > 6) d.history.length = 6;
 }
 
-// ★ 核心提速 1：仅在真正修改聊天消息体（插楼/隐楼/瘦身/手术刀）时才调用重型 saveChat
 async function safeSaveChatMessagesOnlyWhenNeeded() {
   if (!isValidActiveChat()) return false;
   const ctx = getCtx();
@@ -1258,7 +1235,6 @@ async function safeSaveChatMessagesOnlyWhenNeeded() {
   return true;
 }
 
-// ★ 核心提速 2：插件日常心智、分幕、档位变动仅走轻量 Metadata 防抖保存，0 阻塞主线程！
 function scheduleLightweightMetadataSave(forceNow) {
   if (!isValidActiveChat()) return;
   if (forceNow) {
@@ -1315,7 +1291,6 @@ function rescueStoriesFromShelfOnce() {
   } catch (_) {}
 }
 
-// ★ 书架瘦身克隆：剥离多层 history 快照套娃，存储体积直降 75%！
 function buildSlimShelfStructured(chatData) {
   const lite = Object.assign({}, chatData);
   delete lite.sideStories;
@@ -1330,7 +1305,7 @@ async function saveWorkingData(alsoTouchedChatMessages) {
     const shelf = loadShelf();
     const { charName, chatId } = remoteEditTarget;
     shelf[charName] = shelf[charName] || {};
-    const firstProf = d.profiles?.[0] || {};
+    const firstProf = d.profiles?.at(0) || {};
     shelf[charName][chatId] = {
       chatId, charName, pendingSync: true, updatedAt: new Date().toLocaleString(), updatedTs: d.updatedAt,
       lastFloor: d.lastSummarizedFloor, innerVoice: firstProf.innerVoice || '', sceneBridge: d.snapshot?.sceneBridge || '',
@@ -1360,7 +1335,7 @@ async function saveWorkingData(alsoTouchedChatMessages) {
 function scheduleShelfSyncDebounced(chatData) {
   if (!isValidActiveChat()) return;
   const ctx = getCtx();
-  const charName = ctx.name2 || (chatData.profiles?.[0]?.name) || '未知角色';
+  const charName = ctx.name2 || (chatData.profiles?.at(0)?.name) || '未知角色';
   const chatId = ctx.chatId;
   if (!chatId) return;
   if (shelfIdleTimer) clearTimeout(shelfIdleTimer);
@@ -1369,7 +1344,7 @@ function scheduleShelfSyncDebounced(chatData) {
     runInIdle(() => {
       try {
         const oldShelf = loadShelf();
-        const firstProf = chatData.profiles?.[0] || {};
+        const firstProf = chatData.profiles?.at(0) || {};
         const nowTs = Date.now();
         oldShelf[charName] = oldShelf[charName] || {};
         oldShelf[charName][chatId] = {
@@ -1417,20 +1392,25 @@ function saveEmergencyFloorBackup(actionLabel) {
 }
 
 // =========================================================================
-// 四、顶图缩放(50~300%)+双轴构图+三向柔边 + 色环色卡 + Canvas 2D 超清导图
+// 四、全卡通用去题材化「外在边界四档」+ 四态防降智锁 + 超清导图引擎
 // =========================================================================
 
 const INITIATIVE_INSTRUCTIONS = {
-  1: '【关系演绎分寸：1档·自然流淌】角色保持自身生活重心与细腻自然的相处分寸（注：此处仅约束言行举止不突兀越界；若存在好感度/关系值结算，请完全遵循预设自身的宽松加分规则正常递增，切勿因此压分或停滞数值！）。',
-  2: '【关系演绎分寸：2档·蓄谋暗宠】角色主动在细节上偏袒照顾、筹备心意或借正事自然靠近；未获User亲口确认前不擅自替User默认恋情，但角色自身对User的心动与好感数值可随互动积极正常增长！',
-  3: '【关系演绎分寸：3档·单向焦灼与吃味倒追】面对慢热清醒的User产生患得患失、暗自吃味与克制占有欲，步步为营试图撬开User心防，好感数值随心动持续高涨！',
-  4: '【关系演绎分寸：4档·主动破局锁死】彻底打破瓶颈！角色主动交付核心底牌、立下生死契约或公开执念护短，大胆主动追求或确认唯一归属（保留原有禁忌身份张力；若好感数值卡在97~99瓶颈则直接冲破100上限）！'
+  1: '【外在社交边界：1档·严守分寸/顺势而行】外在言行严格退守双方当前的表面客观身份与真实信任进度，顺应眼下事件重心自然交互；任何未宣之于口的心思或情绪仅留于内心微澜，外在保持克制得体的边界感，零越界、零强行暧昧试探（注：此处仅约束外在举止分寸，若存在状态栏数值结算，请完全按预设规则正常递增，切勿压分！）。',
+  2: '【外在社交边界：2档·温和回暖/细节照拂】在不逾越当前客观关系边界的前提下，于合乎时宜的相处细节中自然流露善意、默契或恰当关照，点到为止不强求回应（状态栏好感/信任数值随互动积极正常增长）。',
+  3: '【外在社交边界：3档·试探拉扯/暗流外溢】不再满足于当前表面距离，在保持当下情境与事件逻辑在线的前提下，借交锋或相处暗中试探边界、流露克制的在意、吃味或推拉张力。',
+  4: '【外在社交边界：4档·主动破局/关系质变】打破当下关系僵局或停滞状态，主动迈出实质性关键一步推动双方关系跨入下一阶段（若状态栏好感数值卡在97~99瓶颈则直接冲破100上限）！'
+};
+
+const ACTION_LOCK_INSTRUCTIONS = {
+  anti_peacock: '【防油腻开屏与情境智商锁】：严禁不分场合做出俯身凑近、散播气息、胸腔震动低笑、上位者宠溺/纵容注视、刻意卖惨装乖等网文刻板开屏套路！角色必须保持自身气场与智商在线，优先围绕眼下正事、客观处境与核心矛盾展开有逻辑的实质对话与交锋（若存在尾声小剧场也严禁无脑跳跃关系乱喊亲昵称呼）！',
+  substantive: '【防口头挡刀复读与防吃书洗白锁】：面对矛盾、旧账或危机情境，严禁站在原地当道德复读机空喊“冲我来/杀了我/一起死”等逃避式口号，严禁吃书篡改或强行洗白既定过往事实！必须做出贴合逻辑、有实质代价或真凭实据的破局行动！'
 };
 
 const SECRET_GEAR_INSTRUCTIONS = {
   1: '【暗线/伏笔推进器：1档·埋种潜伏期】严禁提前挑明或引爆暗线/马甲秘密，仅维持表面日常推进。',
-  2: '【暗线/伏笔推进器：2档·暗中筹备/重影铺垫期】角色理智未看穿真相，但在眼神动作细节上产生灵魂重影与恍惚，严禁直接挑明结果。',
-  3: '【暗线/伏笔推进器：3档·蓄势待发/违和试探期】破绽浮出水面，角色频繁怀疑并设局试探，山雨欲来只差临门一脚。',
+  2: '【暗线/伏笔推进器：2档·暗中筹备/重影铺垫期】理智未看穿真相，但在细节上产生微妙重影与试探铺垫，严禁直接挑明结果。',
+  3: '【暗线/伏笔推进器：3档·蓄势待发/违和试探期】破绽浮出水面，频繁怀疑并设局试探，山雨欲来只差临门一脚。',
   4: '【暗线/伏笔推进器：4档·本回合立即引爆】铺垫已满，请结合下方暗线底牌在本阶段正面引爆该伏笔/掉马事件！'
 };
 
@@ -1509,7 +1489,7 @@ function getEffectiveActsForPrompt(d, allowKeywordWake) {
 function buildCompactArcTrajectory(d, charName) {
   const nodes = (Array.isArray(d?.mindTimeline) ? d.mindTimeline : []).filter(n => n && (!charName || n.charName === charName));
   if (nodes.length < 2) return '';
-  const picked = [nodes[0]];
+  const picked = [nodes.at(0)];
   if (nodes.length >= 4) picked.push(nodes[Math.floor(nodes.length / 2)]);
   if (nodes.length >= 3) picked.push(nodes[nodes.length - 2]);
   picked.push(nodes[nodes.length - 1]);
@@ -1667,14 +1647,14 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
 
   ensureArtisticWebFontsLoaded(merged.font, merged.titleFont, merged.spanRules);
 
-  const defaultWarmPal = SS_PALETTES.find(x => x.id === 'warm_book') || SS_PALETTES[0];
+  const defaultWarmPal = SS_PALETTES.find(x => x.id === 'warm_book') || SS_PALETTES.at(0);
   const palObj = (merged.palette === 'custom_live' && merged.customPalObj?.paper)
     ? merged.customPalObj
     : (allPals.find(x => x.id === merged.palette) || defaultWarmPal);
-  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
-  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
+  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS.at(0);
+  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS.at(0);
   const titleFontObj = (merged.titleFont && merged.titleFont !== 'same') ? (allFonts.find(x => x.id === merged.titleFont) || fontObj) : fontObj;
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES[2];
+  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES.at(2);
   return { cfg: merged, layoutObj, palObj, fontObj, titleFontObj, sizeObj };
 }
 
@@ -1739,7 +1719,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   const rawChar = String(storyObj?.charName || getCtx().name2 || '').trim();
   const charName = escapeHtml(rawChar);
   const showAttr = !!cfg.showCharAttr && !!rawChar;
-  const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ')[0]);
+  const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ').at(0));
   const recNo = String(storyObj?.ts || 108).slice(-3);
 
   const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
@@ -1751,7 +1731,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.heroMode === 'avatar') heroUrl = getActiveCharacterAvatarUrl(rawChar);
   else if (cfg.heroMode === 'custom') {
     const hList = loadHeroAssets();
-    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList[0];
+    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList.at(0);
     if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl;
   }
 
@@ -1759,7 +1739,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.bgMode === 'tavern') bgUrl = getActiveTavernBgUrl();
   else if (cfg.bgMode === 'custom') {
     const bList = loadBgAssets();
-    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
+    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList.at(0);
     if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl;
   }
   const hasBgImg = !!bgUrl;
@@ -2189,7 +2169,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
     const tokenReg = /[a-zA-Z0-9_.'\-:/]+|\s+|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\s]/g;
     let tm;
     while ((tm = tokenReg.exec(rawStr)) !== null) {
-      const tok = tm[0];
+      const tok = tm.at(0);
       if (!tok.trim()) continue;
       rng.setStart(tNode, tm.index);
       rng.setEnd(tNode, tm.index + tok.length);
@@ -2248,8 +2228,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.8 第 3 段到此完整结束！回复“继续”获取第 4 段] ===
- // === [v1.8.8 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇高速缓存 ~ 第 6 节流式通信）] ===
+// === [v1.8.9 第 3 段到此完整结束！回复“继续”获取第 4 段] ===
+ // === [v1.8.9 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇四态防降智锁组装 ~ 第 6 节流式通信）] ===
 
 let bioFastCache = { charKey: '', charBio: '', personaKey: '', personaBio: '' };
 let haystackFastCache = { chatId: '', len: -1, lastMesRef: null, text: '' };
@@ -2321,7 +2301,6 @@ function getActiveUserPersonaBio() {
   } catch (_) { return ''; }
 }
 
-// ★ 覆盖升级为 O(1) 缓存命中版，575 楼频繁刷新徽章也绝不重复拼接字符串
 getRecentTwoFloorsHaystack = function () {
   if (!isValidActiveChat()) return '';
   const ctx = getCtx();
@@ -2379,6 +2358,7 @@ function buildMacroArchiveBlock(d, includeSnapshotInChronology) {
   return `<heart_echo_archive>\n【时空顺序护栏：①若上方存在第0楼开场白，第0楼仅作文风质感参考，其初始时间与初始低好感度早已过去；②本档案记录按时间先后排列的过往历史与上次截止切口；③紧接在本档案之后的所有聊天楼层，均为上次总结之后最新发生的实时对话！】\n${lines.join('\n')}\n</heart_echo_archive>`;
 }
 
+// ★ 核心组装：内外分离边界四档 + 四态防降智行为锁（anti_peacock / substantive / both）
 function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFullSnapshot) {
   const mods = d.sendModules || { acts: true, mind: true, userNote: true, secret: true, snapshot: true };
   const lines = [];
@@ -2386,47 +2366,51 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
     const presentProfs = (d.profiles || []).filter(p => p.present !== false);
     const nonEmptyProfs = presentProfs.filter(isProfileHasContent);
     const profsToRender = nonEmptyProfs.length ? nonEmptyProfs : presentProfs.slice(0, 1);
-    lines.push('### 二、【在场角色个人主线与动态心智】');
+    lines.push('### 二、【在场角色个人主线与内外分寸心智（内心真实情感深浅与外在社交边界严格区分）】');
     profsToRender.forEach(p => {
-      lines.push(`#### 角色：${p.name || '主控角色'}`);
+      lines.push(`#### 角色准确姓名锚点：${p.name || '主控角色'}（严禁张冠李戴幻觉出无关网文人名！）`);
       if (p.affectionNote && p.affectionNote.trim()) {
         lines.push(`- 【当前状态栏好感/关系累计基准锁】：${p.affectionNote.trim()}（后续状态栏结算必须在此最新累计基础上顺势承接累加，严禁退回初始低分或无故倒扣！）`);
       }
       const arcStr = buildCompactArcTrajectory(d, p.name);
-      if (arcStr) lines.push('- 慢热心路演变轨迹：' + arcStr);
-      if (p.careerLine) lines.push('- 角色独立事业/个人主线动态：' + p.careerLine);
-      if (p.selfBase) lines.push('- 当下最新心境与防线微变：' + p.selfBase);
-      if (p.surfaceView) lines.push('- 对User表层认知(仅知信息)：' + p.surfaceView);
-      if (p.subconscious) lines.push('- 潜意识态度与身体惯性：' + p.subconscious);
-      if (p.innerVoice) lines.push('- 此刻潜台词心声：「' + p.innerVoice + '」');
+      if (arcStr) lines.push('- 心路演变轨迹：' + arcStr);
+      if (p.careerLine) lines.push('- 角色独立事业/眼下正事目标：' + p.careerLine);
+      if (p.selfBase) lines.push('- 内心真实底色与顾虑(仅限内部心理)：' + p.selfBase);
+      if (p.surfaceView) lines.push('- 当前表面客观关系与仅知信息：' + p.surfaceView);
+      if (p.subconscious) lines.push('- 外在言行分寸与下意识细节：' + p.subconscious);
+      if (p.innerVoice) lines.push('- 此刻未宣于口的潜台词心声：「' + p.innerVoice + '」');
       if (p.anchors) lines.push('- 核心触动心理钢印（★为永久誓言底线）：\n' + p.anchors);
     });
     if (includeTriggeredFlashbacks) {
       const hits = getTriggeredFlashbacks(d);
       if (hits.length) {
-        lines.push('- 【当轮关键词唤醒的条件反射与旧日闪回（请自然流露细微肌肉记忆或情绪反应，勿生硬报菜名）】：');
+        lines.push('- 【当轮关键词唤醒的条件反射与旧日闪回（请自然流露细微肌肉记忆或情绪微澜，勿生硬报菜名）】：');
         hits.forEach(h => lines.push(`  * [${h.charName || '角色'} · 触发:${h.keywords}]：${h.content}`));
       }
     }
-    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS));
+    lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS[1]));
     if (d.affectionBoost !== false) {
-      lines.push('- 【状态栏好感宽松涨分护航】：若当前预设包含好感度/心动值等数值模块，请完全遵循预设自身的宽松攻略规则——面对日常温馨互动、默契交锋或情绪拉扯时积极大方给予正向数值增长，严禁抠门压分、卡死上限或停滞不涨！');
+      lines.push('- 【状态栏好感宽松涨分护航】：若当前预设包含好感度/信任度等数值模块，请完全遵循预设自身的宽松攻略规则——面对有效合作、默契交锋或情绪互动时积极大方给予正向数值增长，严禁抠门压分或停滞不涨！');
     }
-    if (d.actionLock === 'substantive') {
-      lines.push('- 【防口头挡刀复读机铁律】：面对矛盾或追妻赎罪情境，角色必须做出有实质代价的偏执护短或破局行动！严禁站在原地当道德复读机、严禁空喊“冲我来/杀了我/不碰你/一起死”等逃避式口号！');
+    const aLock = d.actionLock || 'normal';
+    if (aLock === 'anti_peacock' || aLock === 'both') {
+      lines.push('- ' + ACTION_LOCK_INSTRUCTIONS.anti_peacock);
+    }
+    if (aLock === 'substantive' || aLock === 'both') {
+      lines.push('- ' + ACTION_LOCK_INSTRUCTIONS.substantive);
     }
   }
   if (mods.userNote !== false && (d.userNote?.attitude || d.userNote?.bottomLine)) {
-    lines.push('### 三、【User当前扮演姿态（仅约束角色勿开天眼读心，不影响角色对User自身好感度数值的正常上涨）】');
-    if (d.userNote.attitude) lines.push('- User当前真实心境分寸：' + d.userNote.attitude);
-    if (d.userNote.bottomLine) lines.push('- User人设与互动底线：' + d.userNote.bottomLine);
+    lines.push('### 三、【User当前真实态度与互动底线（严禁角色开天眼强行读心或无视User边界）】');
+    if (d.userNote.attitude) lines.push('- User当前真实心境与信任分寸：' + d.userNote.attitude);
+    if (d.userNote.bottomLine) lines.push('- User人设与互动硬底线：' + d.userNote.bottomLine);
   }
   if (mods.secret !== false) {
     lines.push('### 四、【暗线/伏笔推进器与防吃书物理铁律】');
-    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS));
+    lines.push('- ' + (SECRET_GEAR_INSTRUCTIONS[d.secretGear] || SECRET_GEAR_INSTRUCTIONS[2]));
     if (d.secretGear >= 2 && d.secretLedger?.truthAndMask) lines.push('- 导演暗线底牌(未到4档严禁角色开天眼说破)：' + d.secretLedger.truthAndMask);
     if (d.secretLedger?.charClues) lines.push('- 当前已铺垫线索与进度：' + d.secretLedger.charClues);
-    if (d.secretLedger?.hardFacts) lines.push('- 【不可逆物理/战力上限/已痊愈伤病黑名单(严禁违背或乱编旧伤复发卖惨)】：' + d.secretLedger.hardFacts);
+    if (d.secretLedger?.hardFacts) lines.push('- 【不可逆前史事实/战力上限/已痊愈伤病黑名单(严禁违背、吃书洗白过往或乱编旧伤复发)】：' + d.secretLedger.hardFacts);
   }
   if (mods.snapshot !== false) {
     const activeTodos = (d.todoList || []).filter(t => t && !t.done && t.text).map(t => t.text);
@@ -2434,7 +2418,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
       const hasSnap = d.snapshot?.sceneBridge || d.snapshot?.attireAndBody || d.snapshot?.itemsAndTodos || activeTodos.length;
       if (hasSnap) {
         lines.push('### 五、【当时情况·切口现场快照与未完约定】');
-        if (d.snapshot?.sceneBridge) lines.push('- 切口场景与情绪余温：' + d.snapshot.sceneBridge);
+        if (d.snapshot?.sceneBridge) lines.push('- 切口场景与眼下正事焦点：' + d.snapshot.sceneBridge);
         if (d.snapshot?.attireAndBody) lines.push('- 当下衣着与真实身体微状态：' + d.snapshot.attireAndBody);
         if (d.snapshot?.itemsAndTodos) lines.push('- 随身关键道具与信物：' + d.snapshot.itemsAndTodos);
         if (activeTodos.length) lines.push('- 尚未兑现的重要约定/长线Flag：' + activeTodos.join('；'));
@@ -2625,7 +2609,7 @@ function getFastPresetNamesList() {
     Object.keys(window.openai_setting_names).forEach(add);
   }
   if (!names.length) add('当前使用中的预设');
-  return { names, activeName: names[0] || '' };
+  return { names, activeName: names.at(0) || '' };
 }
 
 async function fetchPromptsOfSinglePreset(presetName, isCurrentActive) {
@@ -2964,7 +2948,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
               const j = JSON.parse(dataStr);
               if (j?.error) logItem.errorDetail = String(j.error.message || JSON.stringify(j.error)).slice(0, 260);
               if (j?.promptFeedback?.blockReason) finishReason = 'BLOCK:' + j.promptFeedback.blockReason;
-              const ch0 = Array.isArray(j?.choices) ? j.choices[0] : null;
+              const ch0 = Array.isArray(j?.choices) ? j.choices.at(0) : null;
               if (ch0?.finish_reason) finishReason = ch0.finish_reason;
               const rDelta = ch0?.delta?.reasoning_content ?? ch0?.delta?.thinking ?? '';
               if (rDelta) {
@@ -3032,7 +3016,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
           if (idx < targetPlans.length - 1) continue;
           break;
         }
-        const firstChoice = Array.isArray(data?.choices) ? data.choices[0] : null;
+        const firstChoice = Array.isArray(data?.choices) ? data.choices.at(0) : null;
         const msgBody = firstChoice?.message?.content || '';
         const finishR = firstChoice?.finish_reason || '';
         if (msgBody && msgBody.trim()) {
@@ -3112,8 +3096,8 @@ function parseAiJson(rawText, logRef) {
 
 function getSpanRuleText(floorCount, extraNote, presentNames) {
   const modeHint = floorCount <= 35
-    ? `【短跨度增量更新（共 ${floorCount} 楼）】：在 newAct.summary 完整记录本段剧情与 1~3 句原话台词，配好 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，保留所有 ★ 核心誓言锚点；自动捕捉 0~2 条条件反射。`
-    : `【长跨度阶段大总结（共 ${floorCount} 楼）】：第一优先在 newAct.summary 详实完整记录本阶段故事脉络（含全部登场人物互动）与高光原话台词（绝不可留空！），提取 3~5 个专属 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，严格保留 ★ 免死心智锚点，自动更新待办与条件反射。`;
+    ? `【短跨度增量更新（共 ${floorCount} 楼）】：在 newAct.summary 完整记录本段剧情与 1~3 句原话台词，配好 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，如实区分内心底色与外在边界，保留所有 ★ 核心誓言锚点。`
+    : `【长跨度阶段大总结（共 ${floorCount} 楼）】：第一优先在 newAct.summary 详实完整记录本阶段故事脉络（含全部登场人物互动）与高光原话台词（绝不可留空！），提取 3~5 个专属 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，严格保留 ★ 免死心智锚点，严禁吃书洗白前史。`;
   return modeHint + `\n【当前在场主要角色名单】：${presentNames.join('、')}` + (extraNote ? '\n【用户额外润色叮嘱】：' + extraNote : '');
 }
 
@@ -3123,8 +3107,8 @@ function salvageAffectionScoreFromRaw(rawStr) {
   const reg = /(好感度?|爱意值?|心动值?|信任度?|羁绊值?|亲密度?|攻略度?|Affection|Favorability)\s*[:：=】\]\|]?\s*([+\-]?\d+(?:\.\d+)?(?:\s*\/\s*\d+|%)?)/gi;
   let m;
   while ((m = reg.exec(s)) !== null) {
-    const kLabel = m || '好感度';
-    const vVal = (m || '').trim();
+    const kLabel = m.at(1) || '好感度';
+    const vVal = String(m.at(2) || '').trim();
     if (vVal) matches.push(`${kLabel}: ${vVal}`);
     if (matches.length >= 4) break;
   }
@@ -3202,23 +3186,8 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e, latestScoreHint };
 }
-// === [v1.8.8 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
- // === [v1.8.8 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上篇：自绘下拉混排笔与辅助弹窗）] ===
-
-// ★ 安全加固好感数值分组提取
-salvageAffectionScoreFromRaw = function (rawStr) {
-  const s = String(rawStr || '').replace(/<[^>]+>/g, ' ');
-  const matches = [];
-  const reg = /(好感度?|爱意值?|心动值?|信任度?|羁绊值?|亲密度?|攻略度?|Affection|Favorability)\s*[:：=】\]\|]?\s*([+\-]?\d+(?:\.\d+)?(?:\s*\/\s*\d+|%)?)/gi;
-  let m;
-  while ((m = reg.exec(s)) !== null) {
-    const kLabel = m.at(1) || '好感度';
-    const vVal = String(m.at(2) || '').trim();
-    if (vVal) matches.push(`${kLabel}: ${vVal}`);
-    if (matches.length >= 4) break;
-  }
-  return Array.from(new Set(matches)).join('；');
-};
+// === [v1.8.9 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
+ // === [v1.8.9 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上篇：自绘下拉混排笔与辅助弹窗）] ===
 
 // =========================================================================
 // 七、弹窗系统、ZeoSeven智能字库与自绘分类下拉框「局部混排笔」
@@ -3456,7 +3425,6 @@ function openCustomFontManagerModal(onUpdated) {
   });
 }
 
-// ★ 纯网页自绘分类折叠下拉框「局部混排笔」（关窗 0 残留、完整纵览17+款书法与西文介绍）
 function openSpanBrushModal(curCfg, prefillText, onChanged) {
   ensureMainPanelMounted();
   const alertEl = document.getElementById('he-finish-alert');
@@ -3663,7 +3631,7 @@ function openConfirmDialog(title, descHtml, confirmLabel, onConfirm) {
 
 function openMergeActsModal(d, selectedIndices, onConfirmMerge) {
   const titlesPreview = selectedIndices.map(i => `第 ${i + 1} 幕《${d.acts[i]?.title || '未命名'}》`).join(' + ');
-  openSubModal(`浓缩合并勾选分幕（共 ${selectedIndices.length} 幕）`, `<div class="he-card"><div class="he-hint" style="color:var(--he-text) !important;">即将合并：<b>${escapeHtml(titlesPreview)}</b>。</div><div><div class="he-label"><span>本次合并侧重叮嘱（选填）：</span></div><textarea class="he-textarea" id="he-merge-custom-note" style="min-height:76px;" placeholder="例：重点保留告白原话；已痊愈旧伤不要再提..."></textarea></div><div class="he-row" style="justify-content:flex-end; margin-top:4px;"><button type="button" class="he-btn" id="he-mg-cancel"><span>取消</span></button><button type="button" class="he-btn he-btn-primary" id="he-mg-ok">${ICONS.spark} <span>开始定向合并</span></button></div></div>`, false, body => {
+  openSubModal(`浓缩合并勾选分幕（共 ${selectedIndices.length} 幕）`, `<div class="he-card"><div class="he-hint" style="color:var(--he-text) !important;">即将合并：<b>${escapeHtml(titlesPreview)}</b>。</div><div><div class="he-label"><span>本次合并侧重叮嘱（选填）：</span></div><textarea class="he-textarea" id="he-merge-custom-note" style="min-height:76px;" placeholder="例：重点保留关键原话；已痊愈旧伤不要再提..."></textarea></div><div class="he-row" style="justify-content:flex-end; margin-top:4px;"><button type="button" class="he-btn" id="he-mg-cancel"><span>取消</span></button><button type="button" class="he-btn he-btn-primary" id="he-mg-ok">${ICONS.spark} <span>开始定向合并</span></button></div></div>`, false, body => {
     body.querySelector('#he-mg-cancel')?.addEventListener('click', closeSubModal);
     body.querySelector('#he-mg-ok')?.addEventListener('click', () => { const userNote = (body.querySelector('#he-merge-custom-note')?.value || '').trim(); closeSubModal(); onConfirmMerge(userNote); });
   });
@@ -3688,7 +3656,7 @@ function openMindTimelineModal(d) {
     const charNames = Array.from(new Set([...(d.profiles || []).map(p => p.name), ...allNodes.map(n => n.charName)].filter(Boolean)));
     const shown = filterChar === 'ALL' ? allNodes : allNodes.filter(n => n.charName === filterChar);
     const filterOpts = `<option value="ALL">全部角色 (${allNodes.length})</option>` + charNames.map(c => `<option value="${escapeHtml(c)}" ${c === filterChar ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-    const nodesHtml = !shown.length ? `<div class="he-hint">尚无心路演进节点。</div>` : `<div class="he-timeline">` + shown.map((n, idx) => `<div class="he-timeline-node"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px; font-weight:600; color:var(--he-accent);">#${idx + 1} · ${escapeHtml(n.charName)} · 《${escapeHtml(n.actTitle || '阶段印记')}》</span><div class="he-row"><span class="he-badge">${escapeHtml(n.time || '')}</span><button type="button" class="he-btn he-btn-danger" data-del-tl="${escapeHtml(n.id)}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div></div>${n.innerVoice ? `<div style="font-size:12.5px; color:var(--he-text);"><b>潜台词心声：</b>「${escapeHtml(n.innerVoice)}」</div>` : ''}${n.selfBase ? `<div class="he-hint" style="color:var(--he-text) !important;"><b>心境微变：</b>${escapeHtml(n.selfBase)}</div>` : ''}${n.subconscious ? `<div class="he-hint"><b>下意识反应：</b>${escapeHtml(n.subconscious)}</div>` : ''}</div>`).join('') + `</div>`;
+    const nodesHtml = !shown.length ? `<div class="he-hint">尚无心路演进节点。</div>` : `<div class="he-timeline">` + shown.map((n, idx) => `<div class="he-timeline-node"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px; font-weight:600; color:var(--he-accent);">#${idx + 1} · ${escapeHtml(n.charName)} · 《${escapeHtml(n.actTitle || '阶段印记')}》</span><div class="he-row"><span class="he-badge">${escapeHtml(n.time || '')}</span><button type="button" class="he-btn he-btn-danger" data-del-tl="${escapeHtml(n.id)}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div></div>${n.innerVoice ? `<div style="font-size:12.5px; color:var(--he-text);"><b>潜台词心声：</b>「${escapeHtml(n.innerVoice)}」</div>` : ''}${n.selfBase ? `<div class="he-hint" style="color:var(--he-text) !important;"><b>心境微变：</b>${escapeHtml(n.selfBase)}</div>` : ''}${n.subconscious ? `<div class="he-hint"><b>外在分寸：</b>${escapeHtml(n.subconscious)}</div>` : ''}</div>`).join('') + `</div>`;
     body.innerHTML = `<div class="he-row" style="justify-content:space-between;"><select class="he-select he-inline-sel" id="he-tl-char-sel">${filterOpts}</select><button type="button" class="he-btn he-btn-primary" id="he-tl-snap-now">${ICONS.plus} <span>定格当下心境入轴</span></button></div><div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">${nodesHtml}</div>`;
     body.querySelector('#he-tl-char-sel')?.addEventListener('change', e => { filterChar = e.target.value || 'ALL'; renderView(body); });
     body.querySelector('#he-tl-snap-now')?.addEventListener('click', async () => {
@@ -3697,10 +3665,10 @@ function openMindTimelineModal(d) {
       const label = await openCustomInputModal('定格当下心境入轴', '起个阶段小标题：', defTitle, false, '');
       if (label === null) return;
       d.mindTimeline.push({ id: 'mt_' + Date.now(), time: new Date().toLocaleString(), actTitle: label.trim() || '手动定格印记', charName: curProf.name || '主控角色', innerVoice: curProf.innerVoice || '', selfBase: curProf.selfBase || '', subconscious: curProf.subconscious || '' });
-      await saveWorkingData(); renderView(body); showToast('已镌刻至演进轴', 'ok');
+      await saveWorkingData(false); renderView(body); showToast('已镌刻至演进轴', 'ok');
     });
     body.querySelectorAll('[data-del-tl]').forEach(btn => btn.addEventListener('click', async () => {
-      d.mindTimeline = (d.mindTimeline || []).filter(x => x.id !== btn.getAttribute('data-del-tl')); await saveWorkingData(); renderView(body);
+      d.mindTimeline = (d.mindTimeline || []).filter(x => x.id !== btn.getAttribute('data-del-tl')); await saveWorkingData(false); renderView(body);
     }));
   }
   openSubModal(`心路回响演进轴`, `<div></div>`, false, body => renderView(body));
@@ -3840,8 +3808,8 @@ function openDiagnosticModal() {
     }));
   });
 }
-// === [v1.8.8 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
- // === [v1.8.8 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节中篇：60帧色环+分类网格+缩放双轴阅读器）] ===
+// === [v1.8.9 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
+ // === [v1.8.9 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节中篇：60帧色环+分类网格+缩放双轴阅读器）] ===
 
 let cachedStageSelection = '';
 let selectionWatcherBound = false;
@@ -4484,7 +4452,6 @@ function openTheaterViewerModal(storyObj) {
     });
   }
 
-  // ★ 60fps 帧同步舞台刷新器：连续拖拽色环或连输数字时合并同帧重绘
   function doFlushStageDom() {
     ensureArtisticWebFontsLoaded(curCfg.font, curCfg.titleFont, curCfg.spanRules);
     const existingStage = bodyEl.querySelector('#he-tv-stage');
@@ -4583,7 +4550,7 @@ function openSideStoryWbPickerModal(d, fromSummaryTab) {
   if (!books.length) { showToast('未检测到可用的世界书', 'err'); return; }
   const bound = getCharacterBoundWorldBook();
   books.sort((a, b) => (a === bound ? -1 : (b === bound ? 1 : a.localeCompare(b))));
-  let curBook = bound || books[0];
+  let curBook = bound || books.at(0);
   let entries = [];
   const pickedMap = new Map((d.ssPickedWbEntries || []).map(it => [it.key, it]));
 
@@ -4647,7 +4614,7 @@ function openSideStoryWbPickerModal(d, fromSummaryTab) {
       body.querySelector('#he-sswb-clear')?.addEventListener('click', () => { pickedMap.clear(); renderList(); });
       body.querySelector('#he-sswb-done')?.addEventListener('click', async () => {
         d.ssPickedWbEntries = Array.from(pickedMap.values());
-        await saveWorkingData();
+        await saveWorkingData(false);
         if (fromSummaryTab) {
           closeSubModal();
           renderSingleTabLazy('npcs', true);
@@ -4665,7 +4632,7 @@ function pickRandomBlindSideStoryPreset() {
   const poolIds = Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? new Set(globalSettings.ssBlindPool) : null;
   const candidates = poolIds ? all.filter(p => poolIds.has(p.id)) : all;
   const list = candidates.length ? candidates : all;
-  return list[Math.floor(Math.random() * list.length)] || BUILTIN_SIDE_STORIES[0];
+  return list[Math.floor(Math.random() * list.length)] || BUILTIN_SIDE_STORIES.at(0);
 }
 
 async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext, onBtnProgress, isAutoTrigger) {
@@ -4773,8 +4740,8 @@ async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext
   showToast(`番外《${aiTitle}》已入馆 · 点此赏阅混排`, 'ok', () => openTheaterViewerModal(savedStory), 5000);
   return savedStory;
 }
-// === [v1.8.8 第 6 段到此完整结束！回复“继续”获取第 7A 段] ===
- // === [v1.8.8 第 7A 段起点：紧接第 6 段末尾粘贴（openSideStoryModal ~ openWorldBookModal）] ===
+// === [v1.8.9 第 6 段到此完整结束！回复“继续”获取第 7A 段] ===
+ // === [v1.8.9 第 7A 段起点：紧接第 6 段末尾粘贴（openSideStoryModal ~ openWorldBookModal）] ===
 
 function openSideStoryModal(d) {
   const ctx = getCtx();
@@ -4802,7 +4769,7 @@ function openSideStoryModal(d) {
     const allPresets = getAllSideStoryPresets();
     const allFonts = getAllAvailableSkinFonts();
     const allPals = getAllAvailablePalettes();
-    const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
+    const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES.at(0);
     const promptText = curPrm.builtin ? curPrm.content : (globalSettings.customSideStoryPrompt || curPrm.content);
     const curRenderMode = globalSettings.customSideStoryRenderMode || curPrm.renderMode || 'skin';
     const isSkinMode = curRenderMode === 'skin';
@@ -5070,8 +5037,8 @@ function openSideStoryModal(d) {
     });
 
     body.querySelector('#he-ss-attach-ctx')?.addEventListener('change', e => { attachContext = !!e.target.checked; });
-    body.querySelector('#he-ss-card-desc')?.addEventListener('change', async e => { d.ssAttachCardDesc = !!e.target.checked; await saveWorkingData(); });
-    body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await saveWorkingData(); });
+    body.querySelector('#he-ss-card-desc')?.addEventListener('change', async e => { d.ssAttachCardDesc = !!e.target.checked; await saveWorkingData(false); });
+    body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await saveWorkingData(false); });
     body.querySelector('#he-ss-pick-wb-btn')?.addEventListener('click', () => { ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote; openSideStoryWbPickerModal(d, false); });
     body.querySelector('#he-ss-enable-style')?.addEventListener('change', e => { globalSettings.enableSideStoryStyle = !!e.target.checked; saveGlobalSettings(); });
     body.querySelector('#he-ss-save-style')?.addEventListener('click', e => {
@@ -5122,7 +5089,7 @@ function openSideStoryModal(d) {
     body.querySelector('#he-ss-del-prm')?.addEventListener('click', () => {
       if (curPrm.builtin) { showToast('内置模板不可删除', 'err'); return; }
       globalSettings.sideStoryPresets = globalSettings.sideStoryPresets.filter(p => p.id !== curPrm.id);
-      globalSettings.activeSideStoryId = BUILTIN_SIDE_STORIES[0].id; globalSettings.customSideStoryPrompt = BUILTIN_SIDE_STORIES[0].content; globalSettings.customSideStoryRenderMode = 'skin';
+      globalSettings.activeSideStoryId = BUILTIN_SIDE_STORIES.at(0).id; globalSettings.customSideStoryPrompt = BUILTIN_SIDE_STORIES.at(0).content; globalSettings.customSideStoryRenderMode = 'skin';
       saveGlobalSettings(); renderBox(body); showToast('已删除自定义玩法', 'ok');
     });
 
@@ -5262,8 +5229,8 @@ function openWorldBookModal(contentText, charName) {
     body.querySelector('#he-wb-copy-raw')?.addEventListener('click', async () => { if (await copyTextSafe(contentText)) { closeSubModal(); showToast('已复制记忆全文', 'ok'); } });
   });
 }
-// === [v1.8.8 第 7A 段到此完整结束！回复“继续”获取第 7B 段] ===
- // === [v1.8.8 第 7B 段起点：紧接第 7A 段末尾粘贴（openFloorManageModal ~ mountFullPanelDOM）] ===
+// === [v1.8.9 第 7A 段到此完整结束！回复“继续”获取第 7B 段] ===
+ // === [v1.8.9 第 7B 段起点：紧接第 7A 段末尾粘贴（openFloorManageModal ~ mountFullPanelDOM）] ===
 
 function openFloorManageModal(d) {
   if (remoteEditTarget) { showToast('请先退出跨窗编辑模式', 'err'); return; }
@@ -5402,7 +5369,7 @@ function openBackupModal(d) {
 }
 
 // =========================================================================
-// 八、单样式表轻量挂载（砍掉重复 CSS 解析 + 新增隐藏楼重Roll废稿瘦身钮）
+// 八、单样式表轻量挂载（万卡通用边界四档 + 四宫格防降智行为锁 UI）
 // =========================================================================
 
 let lastFabHiddenState = null;
@@ -5503,7 +5470,7 @@ function mountFullPanelDOM() {
             <div class="he-subtabs" id="he-char-subtabs"></div>
             <div class="he-card">
               <div class="he-card-head">
-                <div class="he-row"><span>角色名：</span><input class="he-input he-inline-inp" id="he-f-profName" style="width:130px !important;" /><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-f-profPresent" /><span>当前在场</span></label></div>
+                <div class="he-row"><span>角色姓名锚点：</span><input class="he-input he-inline-inp" id="he-f-profName" placeholder="真名/当前马甲（防幻觉人名）" style="width:155px !important;" /><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-f-profPresent" /><span>当前在场</span></label></div>
                 <div class="he-row"><button type="button" class="he-btn" data-act="toggle-prof-lock" id="he-lock-profBtn"></button><button type="button" class="he-btn he-btn-danger" data-act="delete-prof">${ICONS.trash}</button></div>
               </div>
               <div style="background:var(--he-input-bg); padding:7px 10px; border-radius:6px; border:1px solid var(--he-border);">
@@ -5512,17 +5479,17 @@ function mountFullPanelDOM() {
                   <button type="button" class="he-btn" data-act="grab-latest-affection" style="height:24px !important; min-height:24px !important; padding:0 8px !important;">${ICONS.zap} <span>一键抓末楼数值</span></button>
                 </div>
                 <div class="he-row" style="margin-top:5px; justify-content:space-between;">
-                  <input class="he-input" id="he-f-affectionNote" placeholder="例：好感度 69 / 100（填入后严禁AI洗回42或倒扣！）" style="flex:1; min-width:170px !important;" />
+                  <input class="he-input" id="he-f-affectionNote" placeholder="例：好感度 55%（填入后严禁AI洗回初始分或倒扣！）" style="flex:1; min-width:170px !important;" />
                   <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-f-affectionBoost" /><span>专治新模型抠门压分</span></label>
                 </div>
               </div>
-              <div><div class="he-label"><span>${ICONS.compass} 角色独立事业 / 个人主线动态</span>${zoomBtnHtml('he-f-careerLine', '角色独立事业与主线')}</div><textarea class="he-textarea" id="he-f-careerLine" style="min-height:54px;"></textarea></div>
-              <div><div class="he-label"><span>此刻潜台词心声</span>${zoomBtnHtml('he-f-innerVoice', '潜台词心声')}</div><input class="he-input" id="he-f-innerVoice" /></div>
+              <div><div class="he-label"><span>${ICONS.compass} 角色独立事业 / 眼下正事目标</span>${zoomBtnHtml('he-f-careerLine', '角色独立事业与主线')}</div><textarea class="he-textarea" id="he-f-careerLine" style="min-height:54px;"></textarea></div>
+              <div><div class="he-label"><span>此刻未宣于口的潜台词心声</span>${zoomBtnHtml('he-f-innerVoice', '潜台词心声')}</div><input class="he-input" id="he-f-innerVoice" /></div>
               <div class="he-grid-2">
-                <div><div class="he-label"><span>当下最新心境与防线微变</span>${zoomBtnHtml('he-f-selfBase', '当下最新心境')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
-                <div><div class="he-label"><span>对 User 表层认知</span>${zoomBtnHtml('he-f-surfaceView', '表层认知')}</div><textarea class="he-textarea" id="he-f-surfaceView"></textarea></div>
+                <div><div class="he-label"><span>内心真实底色与顾虑（仅内部心理）</span>${zoomBtnHtml('he-f-selfBase', '内心真实底色')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
+                <div><div class="he-label"><span>当前表面客观关系 & 仅知信息</span>${zoomBtnHtml('he-f-surfaceView', '表面客观关系')}</div><textarea class="he-textarea" id="he-f-surfaceView"></textarea></div>
               </div>
-              <div><div class="he-label"><span>潜意识态度与行为细节</span>${zoomBtnHtml('he-f-subconscious', '潜意识态度')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
+              <div><div class="he-label"><span>外在言行分寸与下意识细节</span>${zoomBtnHtml('he-f-subconscious', '外在言行分寸')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
               <div><div class="he-label"><span>常驻核心触动心理钢印（上限8条 · ★永久保留）</span>${zoomBtnHtml('he-f-anchors', '核心触动心理钢印')}</div><textarea class="he-textarea" id="he-f-anchors"></textarea></div>
               <details class="he-fold" id="he-flashback-fold">
                 <summary><span>${ICONS.zap} 条件反射与旧日闪回库 <small id="he-fb-count-tip" style="color:var(--he-muted); font-weight:normal;"></small></span></summary>
@@ -5533,23 +5500,25 @@ function mountFullPanelDOM() {
               </details>
             </div>
             <div class="he-card">
-              <div class="he-card-head"><span>关系演绎分寸引擎（已与好感数值脱钩 · 1~2档绝不压分！）</span></div>
+              <div class="he-card-head"><span>外在社交边界尺度（与内心深浅解耦 · 万卡通用不串味）</span></div>
               <div class="he-gear-group" id="he-init-gear-group">
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 自然流淌<small>细腻分寸/宽松涨分</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 蓄谋暗宠靠近<small>主动关怀/心动涨分</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 单向焦灼吃味<small>患得患失/撬慢热心防</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动破局锁死<small>保禁忌张力/破99封顶</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 严守边界 · 顺势<small>退守客观身份/零暧昧越界</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 温和回暖 · 照拂<small>合宜细节善意/点到为止</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 试探拉扯 · 暗流<small>借交锋试探边界/克制张力</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动破局 · 质变<small>打破僵局迈出关键一步</small></button>
               </div>
             </div>
             <div class="he-card">
-              <div class="he-card-head"><span>User 扮演立场备注与防口头复读机锁</span><button type="button" class="he-btn" data-act="toggle-lock" data-lock="userNote" id="he-lock-userNote"></button></div>
+              <div class="he-card-head"><span>User 扮演立场备注与防网文套路降智锁</span><button type="button" class="he-btn" data-act="toggle-lock" data-lock="userNote" id="he-lock-userNote"></button></div>
               <div class="he-grid-2">
-                <div><div class="he-label"><span>User 对角色真实情感分寸</span>${zoomBtnHtml('he-f-userAttitude', 'User真实情感分寸')}</div><textarea class="he-textarea" id="he-f-userAttitude"></textarea></div>
-                <div><div class="he-label"><span>User 人设底线与伪装备注</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设底线')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
+                <div><div class="he-label"><span>User 当前真实心境与信任分寸</span>${zoomBtnHtml('he-f-userAttitude', 'User真实心境分寸')}</div><textarea class="he-textarea" id="he-f-userAttitude"></textarea></div>
+                <div><div class="he-label"><span>User 人设底线与互动硬要求</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设底线')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
               </div>
-              <div class="he-gear-group-2" id="he-action-lock-group">
-                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="normal">常规自然演进<small>按剧情自然反应</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="substantive">强力破局：禁口头挡刀复读<small>强制实质行动，禁空喊口号</small></button>
+              <div class="he-gear-group" id="he-action-lock-group">
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="normal">常规自然演进<small>无额外套路禁令</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="anti_peacock">禁油腻开屏 · 智商锁<small>禁低笑凑近放电/聚焦正事</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="substantive">禁口头挡刀 · 禁洗白<small>禁道德复读/禁篡改前史</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="both">双锁全开 · 正剧护航<small>禁油腻开屏+禁复读洗白</small></button>
               </div>
             </div>
           </div>
@@ -5563,13 +5532,13 @@ function mountFullPanelDOM() {
                 <button type="button" class="he-gear-btn" data-act="set-gear" data-gear="4">④ 本回合立即引爆<small>彻底揭穿/正面爆发</small></button>
               </div>
               <div class="he-grid-2">
-                <div><div class="he-label"><span>客观真相 / 马甲暗线</span>${zoomBtnHtml('he-f-truthAndMask', '客观真相与暗线')}</div><textarea class="he-textarea" id="he-f-truthAndMask"></textarea></div>
-                <div><div class="he-label"><span>角色当前已掌握线索</span>${zoomBtnHtml('he-f-charClues', '已掌握线索')}</div><textarea class="he-textarea" id="he-f-charClues"></textarea></div>
+                <div><div class="he-label"><span>客观真相 / 马甲暗线前史</span>${zoomBtnHtml('he-f-truthAndMask', '客观真相与暗线')}</div><textarea class="he-textarea" id="he-f-truthAndMask"></textarea></div>
+                <div><div class="he-label"><span>当前已铺垫线索与进度</span>${zoomBtnHtml('he-f-charClues', '已掌握线索')}</div><textarea class="he-textarea" id="he-f-charClues"></textarea></div>
               </div>
             </div>
             <div class="he-card">
-              <div class="he-card-head"><span>不可逆物理 / 战力上限 / 已痊愈伤病黑名单</span><div class="he-row">${zoomBtnHtml('he-f-hardFacts', '防吃书黑名单')}<button type="button" class="he-btn" data-act="toggle-lock" data-lock="hardFacts" id="he-lock-hardFacts"></button></div></div>
-              <textarea class="he-textarea" id="he-f-hardFacts"></textarea>
+              <div class="he-card-head"><span>不可逆前史事实 / 战力上限 / 已痊愈伤病黑名单</span><div class="he-row">${zoomBtnHtml('he-f-hardFacts', '防吃书洗白黑名单')}<button type="button" class="he-btn" data-act="toggle-lock" data-lock="hardFacts" id="he-lock-hardFacts"></button></div></div>
+              <textarea class="he-textarea" id="he-f-hardFacts" placeholder="例：绿茶大姐姐等马甲是进副本多年早就惯用的老伪装，严禁吃书洗白发誓没对别人演过..."></textarea>
             </div>
           </div>
           <div class="he-pane he-active" data-pane="acts">
@@ -5589,7 +5558,7 @@ function mountFullPanelDOM() {
           <div class="he-pane" data-pane="snapshot">
             <div class="he-card">
               <div class="he-card-head"><span>当时情况 · 切口现场与随身行囊</span></div>
-              <div><div class="he-label"><span>切口场景、空气氛围与未说完的话头</span>${zoomBtnHtml('he-f-sceneBridge', '切口场景')}</div><textarea class="he-textarea" id="he-f-sceneBridge"></textarea></div>
+              <div><div class="he-label"><span>切口场景、眼下正事焦点与未说完的话头</span>${zoomBtnHtml('he-f-sceneBridge', '切口场景')}</div><textarea class="he-textarea" id="he-f-sceneBridge"></textarea></div>
               <div><div class="he-label"><span>当下衣着完好度与真实身体微状态</span>${zoomBtnHtml('he-f-attireAndBody', '衣着与身体微状态')}</div><textarea class="he-textarea" id="he-f-attireAndBody"></textarea></div>
               <div><div class="he-label"><span>随身关键道具、信物与重要物资状态</span>${zoomBtnHtml('he-f-itemsAndTodos', '随身道具与信物')}</div><textarea class="he-textarea" id="he-f-itemsAndTodos"></textarea></div>
             </div>
@@ -5728,8 +5697,8 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.8.8 第 7B 段到此完整结束！回复“继续”获取最后第 8 段收官] ===
- // === [v1.8.8 第 8 段起点：紧接第 7B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
+// === [v1.8.9 第 7B 段到此完整结束！回复“继续”获取最后第 8 段收官] ===
+ // === [v1.8.9 第 8 段起点：紧接第 7B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
 
 Object.defineProperty(INITIATIVE_INSTRUCTIONS, 'toString', { value: () => INITIATIVE_INSTRUCTIONS[1] });
 Object.defineProperty(SECRET_GEAR_INSTRUCTIONS, 'toString', { value: () => SECRET_GEAR_INSTRUCTIONS[2] });
@@ -5790,7 +5759,7 @@ function applyThemeClass() {
     }
   }
   if (btnTxt) {
-    const found = THEME_LIST.find(t => t.id === cur) || THEME_LIST[0];
+    const found = THEME_LIST.find(t => t.id === cur) || THEME_LIST.at(0);
     btnTxt.textContent = found.name;
   }
 }
@@ -6086,7 +6055,7 @@ function renderSingleTabLazy(tabName, forceRefresh) {
     const apiSel = document.getElementById('he-api-preset-select');
     if (apiSel) apiSel.innerHTML = `<option value="">-- 选择预设 --</option>` + globalSettings.apiPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === globalSettings.activeApiPresetId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const allPrompts = getAllPromptPresets();
-    const curPrm = allPrompts.find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS[0];
+    const curPrm = allPrompts.find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS.at(0);
     const prmSel = document.getElementById('he-prompt-preset-select');
     if (prmSel) prmSel.innerHTML = allPrompts.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const prmTextarea = document.getElementById('he-set-prompt');
@@ -6194,7 +6163,7 @@ function renderShelfView() {
     if (backBtn) backBtn.style.display = 'none';
     const charEntries = Object.keys(shelf).map(cName => {
       const branchList = Object.values(shelf[cName] || {}).sort((a, b) => (b.updatedTs || 0) - (a.updatedTs || 0));
-      return { cName, branchList, latest: branchList[0] || {}, maxTs: branchList[0]?.updatedTs || 0 };
+      return { cName, branchList, latest: branchList.at(0) || {}, maxTs: branchList.at(0)?.updatedTs || 0 };
     }).filter(e => !query || e.cName.toLowerCase().includes(query) || e.branchList.some(c => `${c.chatId} ${c.innerVoice} ${c.sceneBridge}`.toLowerCase().includes(query))).sort((a, b) => b.maxTs - a.maxTs);
     wrap.innerHTML = !charEntries.length ? `<div class="he-hint">暂无角色存档。在聊天窗保存一次即自动收录。</div>` : charEntries.map(e => `<div class="he-card he-shelf-card-click" data-act="shelf-open-char" data-char="${escapeHtml(e.cName)}"><div class="he-card-head"><span>${escapeHtml(e.cName)}</span><span class="he-badge">共 ${e.branchList.length} 个分支 →</span></div><div class="he-hint">最新保存：${escapeHtml(e.latest.updatedAt || '刚刚')} | 共 ${e.latest.actsCount || 0} 幕</div></div>`).join('');
   } else {
@@ -6286,7 +6255,7 @@ function collectFormToData() {
     globalSettings.extraRefPrompt = val('he-set-extraRefPrompt');
     globalSettings.autoMode = val('he-set-autoMode') || 'off';
     globalSettings.autoInterval = Math.max(5, parseInt(val('he-set-autoInterval'), 10) || 50);
-    if (!getBuiltinById(globalSettings.activePromptId)) globalSettings.customPrompt = val('he-set-prompt') || BUILTIN_PROMPTS[0].content;
+    if (!getBuiltinById(globalSettings.activePromptId)) globalSettings.customPrompt = val('he-set-prompt') || BUILTIN_PROMPTS.at(0).content;
   }
 }
 
@@ -6294,7 +6263,6 @@ function collectFormToData() {
 // 十、核心业务（隐藏楼重Roll废稿瘦身、好感继承归档、事件委托与极速启动）
 // =========================================================================
 
-// ★ 安全无损清理已隐藏旧楼的未选中重Roll废稿（100% 不碰第0楼开场白、不碰定稿正文、不碰任何独立聊天分支文件！）
 async function handleSlimHiddenSwipes() {
   if (!isValidActiveChat()) { showToast('请先进入聊天窗口', 'err'); return; }
   const stat = countRedundantHiddenSwipes();
@@ -6319,7 +6287,7 @@ async function handleSlimHiddenSwipes() {
         m.swipes = [activeTxt];
         m.swipe_id = 0;
         if (m.swipe_info && Array.isArray(m.swipe_info) && m.swipe_info.length > 1) {
-          const curInfo = m.swipe_info[m.swipe_id] || m.swipe_info[0];
+          const curInfo = m.swipe_info[m.swipe_id] || m.swipe_info.at(0);
           m.swipe_info = curInfo ? [curInfo] : [];
         }
       }
@@ -6451,7 +6419,7 @@ async function handleAbsorbOldSummaryFloor(d) {
   if (actBody) d.acts.unshift({ id: 'act_abs_' + Date.now(), title: actTitle, keywords: parsed.newAct?.keywords || '', summary: actBody, checked: false, sendMode: 'always', includeInSend: true, isPreview: true });
   (Array.isArray(parsed.characterMinds) ? parsed.characterMinds : []).forEach(item => {
     if (!item) return;
-    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles[0] : null);
+    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles.at(0) : null);
     if (!target && item.name && d.autoCreateCharCards) { target = createSingleProfile(item.name); d.profiles.push(target); }
     if (target && !target.locked) {
       if (item.affectionNote && String(item.affectionNote).trim()) target.affectionNote = String(item.affectionNote).trim();
@@ -6667,7 +6635,7 @@ function bindPanelEvents() {
       const hit = scanLatestAffectionInActiveChat();
       const inp = document.getElementById('he-f-affectionNote');
       if (hit && inp) { inp.value = hit; collectFormToData(); await saveWorkingData(false); refreshHeaderBadgesOnly(); showToast(`已抓到：${hit}`, 'ok'); }
-      else showToast('近15楼未扫到标准好感词，直接手填（如：好感度 69）即可锁死！', 'err');
+      else showToast('近15楼未扫到标准好感词，直接手填（如：好感度 55%）即可锁死！', 'err');
     }
     else if (act === 'import-st-jb') openImportStPresetModal('jailbreak');
     else if (act === 'import-st-postjb') openImportStPresetModal('postjb');
@@ -6795,9 +6763,9 @@ function bindPanelEvents() {
       if (!isValidActiveChat()) return;
       const chat = getCtx().chat || []; const visIndices = [];
       for (let i = 0; i < chat.length; i++) { if (chat[i] && !chat[i].is_system) visIndices.push(i); }
-      if (visIndices.length > 1 && visIndices[0] === 0 && !isSummaryFloorMessage(chat[0])) visIndices.shift();
+      if (visIndices.length > 1 && visIndices.at(0) === 0 && !isSummaryFloorMessage(chat.at(0))) visIndices.shift();
       if (!visIndices.length) return;
-      document.getElementById('he-sum-start').value = String(visIndices[0]); document.getElementById('he-sum-end').value = String(visIndices[visIndices.length - 1]);
+      document.getElementById('he-sum-start').value = String(visIndices.at(0)); document.getElementById('he-sum-end').value = String(visIndices[visIndices.length - 1]);
     } else if (act === 'select-prof') { collectFormToData(); d.activeCharIdx = parseInt(btn.getAttribute('data-idx'), 10) || 0; renderSingleTabLazy('mind', true); }
     else if (act === 'add-prof') {
       collectFormToData(); const newName = await openCustomInputModal('添加角色子卡', '请输入角色名字：', '', false, '');
@@ -6887,7 +6855,7 @@ function bindPanelEvents() {
       const textVal = document.getElementById('he-set-prompt')?.value || '';
       if (userPrm) { userPrm.content = textVal; globalSettings.customPrompt = textVal; saveGlobalSettings(); renderSingleTabLazy('settings', true); flashButtonSaved(btn, '已保存'); }
     } else if (act === 'copy-prompt-preset') {
-      const baseText = document.getElementById('he-set-prompt')?.value || BUILTIN_PROMPTS[0].content;
+      const baseText = document.getElementById('he-set-prompt')?.value || BUILTIN_PROMPTS.at(0).content;
       const pName = await openCustomInputModal('新建提示词副本', '', '自定义提示词', false, '');
       if (!pName || !pName.trim()) return;
       const newId = 'prm_' + Date.now();
@@ -6897,7 +6865,7 @@ function bindPanelEvents() {
     } else if (act === 'del-prompt-preset') {
       if (getBuiltinById(globalSettings.activePromptId)) { showToast('默认提示词不可删', 'err'); return; }
       globalSettings.userPromptPresets = globalSettings.userPromptPresets.filter(p => p.id !== globalSettings.activePromptId);
-      globalSettings.activePromptId = BUILTIN_PROMPTS[0].id; globalSettings.customPrompt = BUILTIN_PROMPTS[0].content;
+      globalSettings.activePromptId = BUILTIN_PROMPTS.at(0).id; globalSettings.customPrompt = BUILTIN_PROMPTS.at(0).content;
       saveGlobalSettings(); renderSingleTabLazy('settings', true);
     } else if (act === 'fetch-models') { collectFormToData(); await handleFetchModels(); }
   });
@@ -6932,7 +6900,7 @@ async function executeSummaryRequest(d, slice, isSilentAuto) {
   const includeOldActs = isSilentAuto ? true : (d.sumIncludeOldActs !== false);
 
   isSummarizing = true; updateFabBusyBadge(true, '提炼中');
-  const activePrm = getAllPromptPresets().find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS[0];
+  const activePrm = getAllPromptPresets().find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS.at(0);
   const promptBody = activePrm.builtin ? activePrm.content : (globalSettings.customPrompt || activePrm.content);
   const sysPrompt = promptBody + '\n\n' + getSpanRuleText(slice.count, noteVal, presentNames);
   const refBlock = buildSummaryReferenceBlock(d, includeOldActs);
@@ -6967,7 +6935,7 @@ async function executeSummaryRequest(d, slice, isSilentAuto) {
   const list = Array.isArray(parsed.characterMinds) ? parsed.characterMinds : (parsed.charMind ? [Object.assign({ name: getCurrentProfile(d).name }, parsed.charMind)] : []);
   list.forEach((item, idx) => {
     if (!item) return;
-    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles[0] : null);
+    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles.at(0) : null);
     if (!target && item.name && d.autoCreateCharCards) { target = createSingleProfile(item.name); d.profiles.push(target); }
     if (target && !target.locked) {
       if (item.affectionNote && String(item.affectionNote).trim()) target.affectionNote = String(item.affectionNote).trim();
@@ -7016,7 +6984,7 @@ async function handleMergeSelectedActs(d, selectedIndices, customNote) {
   isSummarizing = false; updateFabBusyBadge(false);
   if (!llmRes || !llmRes.text) return;
   pushHistorySnapshot(d, '合并分幕前备份');
-  const firstIdx = selectedIndices[0];
+  const firstIdx = selectedIndices.at(0);
   const mergedTitle = selectedIndices.map(i => d.acts[i].title).filter(Boolean).join(' + ');
   const mergedKws = Array.from(new Set(selectedIndices.flatMap(i => String(d.acts[i]?.keywords || '').split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean)))).slice(0, 6).join(', ');
   d.acts[firstIdx] = { id: 'act_' + Date.now(), title: mergedTitle || '合并卷宗', keywords: mergedKws, summary: stripModelReasoningBlocks(llmRes.text), checked: false, sendMode: 'always', includeInSend: true };
@@ -7165,14 +7133,14 @@ function fireInit() {
       } catch (_) {}
     };
     setTimeout(() => runInIdle(idleBoot), 2000);
-    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} high-floor zero-lag booted safely.`);
+    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} universal-boundary & high-floor zero-lag booted safely.`);
   } catch (e) { console.warn('[HeartEcho] init error:', e); }
 }
 
 const initCtx = getCtx();
 const initEs = initCtx.eventSource || window.eventSource;
 const initEt = initCtx.event_types || window.event_types;
-if (initEs && initEt && initEt.APP_READY) initEs.on(initEs.APP_READY, fireInit);
+if (initEs && initEt.APP_READY) initEs.on(initEt.APP_READY, fireInit);
 
 const t0 = Date.now();
 const iv = setInterval(() => {
