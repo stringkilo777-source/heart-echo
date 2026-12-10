@@ -2,10 +2,12 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、零回溯纯净CSS护甲、HSL色环算法与分类字库底座 (HeartEcho v1.9.0)
+// 一、常量、纯净样式护甲、HSL色环与17款分类字库底座 (HeartEcho v1.9.1 救援稳定版)
 // =========================================================================
 
-const PLUGIN_VERSION = '1.9.0';
+const PLUGIN_ID = 'heart-echo';
+const PLUGIN_NAME = '心语回响';
+const PLUGIN_VERSION = '1.9.1';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -27,6 +29,16 @@ const CORE_FAILSAFE_CSS = `
 #he-theater-viewer { z-index:2000065 !important; background:rgba(0,0,0,0.88) !important; padding:6px !important; }
 #he-finish-alert { z-index:2000080 !important; }
 #he-backdrop.he-open, #he-submodal.he-open, #he-theater-viewer.he-open, #he-finish-alert.he-open { display:flex !important; }
+#he-toast-wrap { position:fixed !important; top:58px !important; left:50% !important; transform:translateX(-50%) !important; z-index:2000095 !important; pointer-events:none !important; display:flex; flex-direction:column; align-items:center; gap:7px; }
+#he-toast-wrap .he-toast { pointer-events:auto !important; background-color:var(--he-toast-bg, #222632) !important; color:var(--he-text, #e8e4dc) !important; border:1.5px solid var(--he-accent, #cfa39b) !important; border-radius:22px !important; padding:7px 15px !important; font-size:12.5px !important; box-shadow:0 6px 20px rgba(0,0,0,0.65) !important; display:inline-flex; align-items:center; gap:7px; }
+#he-fab { position:fixed !important; width:44px !important; height:44px !important; min-width:44px !important; min-height:44px !important; border-radius:50% !important; display:flex !important; align-items:center !important; justify-content:center !important; pointer-events:auto !important; z-index:2000010 !important; cursor:pointer !important; overflow:visible !important; background:var(--SmartThemeChatTintColor, #221c1c) !important; color:var(--SmartThemeQuoteColor, #cfa39b) !important; border:1.5px solid var(--SmartThemeQuoteColor, #cfa39b) !important; box-shadow:0 4px 14px rgba(0,0,0,0.48) !important; user-select:none !important; -webkit-user-select:none !important; touch-action:none !important; visibility:visible !important; opacity:1; }
+#he-fab.he-dock-right { right:-20px !important; left:auto !important; opacity:0.78 !important; border-radius:50% 8px 8px 50% !important; }
+#he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
+#he-fab.he-hidden { display:none !important; }
+@keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
+#he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
+#he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
+#he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
 #he-root div, #he-root button, #he-root input, #he-root textarea, #he-root select, #he-root details, #he-root summary, #he-root label, #he-root span { box-sizing:border-box !important; }
 #he-root button.he-btn, #he-root .he-fbtn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:29px !important; min-height:29px !important; padding:0 10px !important; margin:0 !important; border-radius:6px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; transform:none !important; transition:opacity 0.12s ease !important; white-space:nowrap !important; line-height:1 !important; cursor:pointer !important; mask-image:none !important; -webkit-mask-image:none !important; }
 #he-root button.he-btn:active, #he-root .he-fbtn:active { transform:none !important; opacity:0.78 !important; }
@@ -37,6 +49,8 @@ const CORE_FAILSAFE_CSS = `
 #he-root .he-badge { display:inline-flex !important; align-items:center !important; height:22px !important; padding:0 8px !important; margin:0 !important; border-radius:4px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; transform:none !important; white-space:nowrap !important; line-height:1 !important; width:auto !important; max-width:none !important; flex:0 0 auto !important; }
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
+
+/* ===== 顶栏防挤丢 + 缩略图直删角标 + 分类展开网格 + 自绘下拉框 ===== */
 #he-root .he-header-top { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-root .he-title-wrap { min-width:0 !important; flex:1 1 0% !important; display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:5px !important; overflow:hidden !important; }
 #he-root .he-win-btns { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:5px !important; }
@@ -71,6 +85,8 @@ const CORE_FAILSAFE_CSS = `
 #he-root .he-custom-dd-list { margin-top:4px !important; max-height:185px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:7px !important; padding:4px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,0.55) !important; }
 #he-root .he-custom-dd-opt { padding:6px 9px !important; border-radius:5px !important; font-size:12px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; }
 #he-root .he-custom-dd-opt.is-on { background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
+
+/* ===== 书页排版保护 ===== */
 #he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:636px; margin:0 auto; box-sizing:border-box !important; -webkit-font-smoothing:antialiased !important; font-synthesis:none !important; }
 #he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock { font-family:ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important; font-size:10.5px !important; line-height:1.2 !important; white-space:nowrap !important; flex-shrink:0 !important; font-weight:400 !important; }
 #he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote { font-family:var(--he-ff) !important; font-synthesis:none !important; }
@@ -165,8 +181,6 @@ function buildSmartPaletteFromPaperHex(paperHex, prevCustom, overrideField, over
 let customPalettesCache = null;
 let heroAssetsCache = null;
 let bgAssetsCache = null;
-let avatarMemCache = new Map();
-let tavernBgMemCache = { ts: 0, url: '' };
 
 function loadCustomPalettes() {
   if (Array.isArray(customPalettesCache)) return customPalettesCache;
@@ -240,8 +254,6 @@ function compressVisualFileToDataUrl(file) {
 }
 
 function getActiveTavernBgUrl() {
-  const now = Date.now();
-  if (now - tavernBgMemCache.ts < 8000 && tavernBgMemCache.url) return tavernBgMemCache.url;
   try {
     const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
     for (const sel of candidates) {
@@ -249,11 +261,7 @@ function getActiveTavernBgUrl() {
       if (!el) continue;
       const bgImg = window.getComputedStyle(el).backgroundImage || '';
       const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      const hit = (m && m[1]) ? String(m[1]) : '';
-      if (hit && !hit.includes('transparent') && hit !== 'none') {
-        tavernBgMemCache = { ts: now, url: hit };
-        return hit;
-      }
+      if (m && m && !m.includes('transparent') && m !== 'none') return m;
     }
   } catch (_) {}
   return '';
@@ -372,24 +380,17 @@ function isValidActiveChat() {
 function getActiveCharacterAvatarUrl(targetCharName) {
   try {
     const ctx = getCtx();
-    const cacheKey = `${ctx.characterId ?? ''}::${targetCharName || ''}`;
-    if (avatarMemCache.has(cacheKey)) return avatarMemCache.get(cacheKey);
     const chars = Array.isArray(ctx.characters) ? ctx.characters : (Array.isArray(window.characters) ? window.characters : []);
     let ch = null;
     if (targetCharName) ch = chars.find(c => c && (c.name === targetCharName || String(c.name || '').includes(targetCharName)));
     if (!ch && ctx.characterId !== undefined && ctx.characterId !== null && ctx.characterId !== '') ch = chars[ctx.characterId];
     if (ch?.avatar && !String(ch.avatar).includes('ai4.png')) {
       const thumbFn = ctx.getThumbnailUrl || window.getThumbnailUrl;
-      const resolved = (typeof thumbFn === 'function' ? thumbFn('avatar', ch.avatar) : '') || ('/characters/' + encodeURIComponent(ch.avatar));
-      avatarMemCache.set(cacheKey, resolved);
-      return resolved;
+      if (typeof thumbFn === 'function') { const u = thumbFn('avatar', ch.avatar); if (u) return u; }
+      return '/characters/' + encodeURIComponent(ch.avatar);
     }
-    const singlePrev = document.getElementById('avatar_load_preview') || document.querySelector('#chat .mes:last-of-type .avatar img');
-    const src = singlePrev?.currentSrc || singlePrev?.src || '';
-    if (src && !src.includes('ai4.png') && !src.endsWith('/undefined')) {
-      avatarMemCache.set(cacheKey, src);
-      return src;
-    }
+    const singlePrev = document.getElementById('avatar_load_preview');
+    if (singlePrev?.src && !singlePrev.src.includes('ai4.png')) return singlePrev.src;
   } catch (_) {}
   return '';
 }
@@ -457,11 +458,25 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
-// === [v1.9.0 第 1 段到此完整结束！] ===
- // === [v1.8.9 第 2 段起点：紧接第 1 段末尾粘贴] ===
+// === [v1.9.1 纯净救援版 第 1 段完！清空原 index.js 粘贴此段，回“继续”发第 2 段] ===
+ // === [v1.9.1 第 2 段起点：紧接第 1 段末尾粘贴（第 2 节 ~ 第 3 节）] ===
+
+function resolveCleanTavernBgUrl() {
+  try {
+    const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
+    for (let i = 0; i < candidates.length; i++) {
+      const el = document.querySelector(candidates[i]);
+      if (!el) continue;
+      const bgImg = window.getComputedStyle(el).backgroundImage || '';
+      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+      if (m && m[1] && !m[1].includes('transparent') && m[1] !== 'none') return String(m[1]);
+    }
+  } catch (_) {}
+  return '';
+}
 
 // =========================================================================
-// 二、好感继承/防吃书洗白提示词 & 8 款版式 + 色环色卡合并接口与默认配置底座
+// 二、好感继承/防吃书洗白提示词 & 8 款版式 + 色卡合并接口与默认配置底座
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -510,7 +525,7 @@ const BASE_JSON_SCHEMA = `
   "characterMinds": [
     {
       "name": "角色准确名字（优先严格匹配【当前在场主要角色名单】，路人配角归入 npcs）",
-      "affectionNote": "若聊天或系统摘录中含有好感度/爱意值/信任度等数值，在此保留最新累计值（如：好感度 69 / 100）；无数值体系则留空或保持原值",
+      "affectionNote": "若聊天或系统摘录中含有好感度/爱意值/信任度等数值，在此保留最新累计值（如：好感度 55%）；无数值体系则留空或保持原值",
       "careerLine": "角色独立于感情线之外的个人事业/公务重任/江湖危机/副本主线目标与最新幕后进展",
       "selfBase": "融合前史根基与本幕经历后，角色当下的真实内心情感底色与顾虑（如实保留深浅，不与外在边界混同）",
       "surfaceView": "继承过往已知信息并叠加本幕新认知：两人当前的表面客观关系阶段与角色目前仅知的信息（User未亲口松口前严禁脑补双向定情！）",
@@ -672,7 +687,7 @@ function createEmptyChatData(defaultCharName) {
     sendModules: { acts: true, mind: true, userNote: true, secret: true, snapshot: true },
     sumIncludeOldActs: true, sumMutePrevActs: false, sumAttachPersonaBio: true, autoCreateCharCards: false,
     affectionBoost: true,
-    actionLock: 'normal', // 'normal' | 'anti_peacock' | 'substantive' | 'both'
+    actionLock: 'normal',
     initiativeGear: 1, secretGear: 2, activeCharIdx: 0,
     profiles: [createSingleProfile(defaultCharName || '主控角色')],
     locks: { userNote: true, hardFacts: false },
@@ -711,11 +726,9 @@ function createDefaultSettings() {
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
 }
-// === [v1.8.9 第 2 段到此完整结束！回复“继续”获取第 3 段] ===
- // === [v1.8.9 第 3 段起点：紧接第 2 段末尾粘贴（第 3 节零阻塞存储 ~ 第 4 节通用边界档位与导图引擎）] ===
 
 // =========================================================================
-// 三、千楼零阻塞持久化引擎（切断 saveChat 误调 + 书架去套娃后台空闲写盘）
+// 三、纯净稳定持久化底座（启动零额外读盘 + 575楼轻量Metadata防抖保存）
 // =========================================================================
 
 let globalSettings = createDefaultSettings();
@@ -740,16 +753,7 @@ let isInPreviewState = false;
 let prePreviewBackup = null;
 let diagnosticLogs = [];
 let mountedCache = { chatId: '', len: -1, lastMesRef: null, indices: [] };
-let normalizedRefWeakSet = new WeakSet();
 let renderedTabsSet = new Set();
-
-function runInIdle(fn) {
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => { try { fn(); } catch (_) {} }, { timeout: 2200 });
-  } else {
-    setTimeout(() => { try { fn(); } catch (_) {} }, 180);
-  }
-}
 
 function getAllPromptPresets() { return [...BUILTIN_PROMPTS, ...(globalSettings.userPromptPresets || [])]; }
 function getAllSideStoryPresets() { return [...BUILTIN_SIDE_STORIES, ...(globalSettings.sideStoryPresets || [])]; }
@@ -790,9 +794,7 @@ function saveSideStoryVault(newList) {
       if (oldRaw) localStorage.setItem(STORAGE_VAULT_KEY + '_bak', oldRaw);
     }
     vaultMemCache = result;
-    runInIdle(() => {
-      try { localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(result)); } catch (_) {}
-    });
+    localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(result));
     return true;
   } catch (e) {
     console.warn('[HeartEcho] Vault save warning:', e);
@@ -839,22 +841,20 @@ function extractAiCustomTitle(rawText, fallbackTitle) {
   const grabComment = key => {
     const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'i');
     const m = str.match(reg);
-    const val = m ? m.at(1) : '';
-    return val ? String(val).replace(/[\r\n<>]/g, '').trim() : '';
+    return (m && m[1]) ? String(m[1]).replace(/[\r\n<>]/g, '').trim() : '';
   };
   const meta = { coords: grabComment('COORDS').slice(0, 64), epigraph: grabComment('EPIGRAPH').slice(0, 120) };
   const mTitle = str.match(/<!--\s*TITLE\s*[:：]\s*([\s\S]*?)-->/i);
-  const rawT = mTitle ? mTitle.at(1) : '';
-  if (rawT) {
-    const t = String(rawT).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
-    const cleanedBody = str.replace(mTitle.at(0), '').trim();
+  if (mTitle && mTitle[1]) {
+    const t = String(mTitle[1]).replace(/[\r\n<>]/g, '').trim().slice(0, 32);
+    const cleanedBody = str.replace(mTitle[0], '').trim();
     if (t) return { title: t, body: cleanedBody, meta };
   }
   return { title: fallbackTitle || '番外手札', body: str.trim(), meta };
 }
 
 function pushDiagnosticLog(entry) {
-  if (diagnosticLogs.at(0) === entry) return;
+  if (diagnosticLogs[0] === entry) return;
   diagnosticLogs.unshift(entry);
   if (diagnosticLogs.length > 5) diagnosticLogs.length = 5;
 }
@@ -1018,7 +1018,6 @@ function loadGlobalSettings() {
     if (!['off', 'auto'].includes(globalSettings.ssAutoMode)) globalSettings.ssAutoMode = 'off';
     if (typeof globalSettings.ssContextFloors !== 'number' || isNaN(globalSettings.ssContextFloors) || globalSettings.ssContextFloors < 0) globalSettings.ssContextFloors = 15;
 
-    // ★ 启动期零外部存储解析：直接放行自添字库(uf_)与自定色卡(cpal_)，推迟到点开阅读器时再按需读取！
     globalSettings.ssSkinLayout = normalizeSkinOptionId(globalSettings.ssSkinLayout, LEGACY_LAYOUT_MAP, SS_LAYOUTS, 'modern_note');
     const rawPal = String(globalSettings.ssSkinPalette || '');
     if (rawPal !== 'custom_live' && !rawPal.startsWith('cpal_')) {
@@ -1086,20 +1085,15 @@ function loadGlobalSettings() {
   } catch (_) {}
 }
 
-let globalSaveTimer = null;
 function saveGlobalSettings() {
-  if (globalSaveTimer) clearTimeout(globalSaveTimer);
-  globalSaveTimer = setTimeout(() => {
-    globalSaveTimer = null;
-    try {
-      localStorage.setItem(STORAGE_GLOBAL_KEY, JSON.stringify(globalSettings));
-      const ctx = getCtx();
-      const extRoot = ctx.extensionSettings || window.extension_settings;
-      if (extRoot) extRoot[PLUGIN_ID] = globalSettings;
-      ctx.saveSettingsDebounced?.();
-      window.saveSettingsDebounced?.();
-    } catch (_) {}
-  }, 250);
+  try {
+    localStorage.setItem(STORAGE_GLOBAL_KEY, JSON.stringify(globalSettings));
+    const ctx = getCtx();
+    const extRoot = ctx.extensionSettings || window.extension_settings;
+    if (extRoot) extRoot[PLUGIN_ID] = globalSettings;
+    ctx.saveSettingsDebounced?.();
+    window.saveSettingsDebounced?.();
+  } catch (_) {}
 }
 
 function normalizeActMode(act) {
@@ -1111,7 +1105,6 @@ function normalizeActMode(act) {
 }
 
 function normalizeDataShape(d, defaultName, chatIdHint) {
-  if (d && normalizedRefWeakSet.has(d)) return d;
   const base = createEmptyChatData(defaultName);
   if (!Array.isArray(d.profiles) || !d.profiles.length) {
     const migrated = createSingleProfile(defaultName);
@@ -1156,7 +1149,6 @@ function normalizeDataShape(d, defaultName, chatIdHint) {
   d.sideStories = [];
   d.history = Array.isArray(d.history) ? d.history : [];
   if (d.history.length > 6) d.history.length = 6;
-  normalizedRefWeakSet.add(d);
   return d;
 }
 
@@ -1176,7 +1168,7 @@ function getWorkingData() {
   return getActiveChatData();
 }
 
-function getCurrentProfile(d) { return d.profiles[d.activeCharIdx] || d.profiles.at(0); }
+function getCurrentProfile(d) { return d.profiles[d.activeCharIdx] || d.profiles[0]; }
 
 function recordMindTimelineNodes(d, actTitle) {
   d.mindTimeline = Array.isArray(d.mindTimeline) ? d.mindTimeline : [];
@@ -1237,8 +1229,7 @@ function scheduleLightweightMetadataSave(forceNow) {
   if (metaSaveDebounceTimer) clearTimeout(metaSaveDebounceTimer);
   metaSaveDebounceTimer = setTimeout(() => {
     metaSaveDebounceTimer = null;
-    if (!isValidActiveChat()) return;
-    if (isTavernGeneratingMainChat()) { scheduleLightweightMetadataSave(false); return; }
+    if (!isValidActiveChat() || isTavernGeneratingMainChat()) return;
     const ctx = getCtx();
     try {
       if (typeof window.saveMetadataDebounced === 'function') window.saveMetadataDebounced();
@@ -1254,13 +1245,9 @@ function loadShelf() {
   return shelfMemCache;
 }
 
-function saveShelfToStorage(shelfObj, immediate) {
+function saveShelfToStorage(shelfObj) {
   shelfMemCache = shelfObj || {};
-  const flush = () => {
-    try { localStorage.setItem(STORAGE_SHELF_KEY, JSON.stringify(shelfMemCache)); } catch (_) {}
-  };
-  if (immediate) flush();
-  else runInIdle(flush);
+  try { localStorage.setItem(STORAGE_SHELF_KEY, JSON.stringify(shelfMemCache)); } catch (_) {}
 }
 
 function rescueStoriesFromShelfOnce() {
@@ -1292,18 +1279,18 @@ async function saveWorkingData(alsoTouchedChatMessages) {
     const shelf = loadShelf();
     const { charName, chatId } = remoteEditTarget;
     shelf[charName] = shelf[charName] || {};
-    const firstProf = d.profiles?.at(0) || {};
+    const firstProf = d.profiles?.[0] || {};
     shelf[charName][chatId] = {
       chatId, charName, pendingSync: true, updatedAt: new Date().toLocaleString(), updatedTs: d.updatedAt,
       lastFloor: d.lastSummarizedFloor, innerVoice: firstProf.innerVoice || '', sceneBridge: d.snapshot?.sceneBridge || '',
       actsCount: (d.acts || []).length, fullText: buildFormattedPromptBlock(d, false, false), structured: buildSlimShelfStructured(d)
     };
-    saveShelfToStorage(shelf, false);
+    saveShelfToStorage(shelf);
     const ctx = getCtx();
     if (isValidActiveChat() && ctx.chatId === chatId) {
       ctx.chatMetadata.extensions[PLUGIN_ID] = JSON.parse(JSON.stringify(d));
       shelf[charName][chatId].pendingSync = false;
-      saveShelfToStorage(shelf, false);
+      saveShelfToStorage(shelf);
       scheduleLightweightMetadataSave(false);
     }
     return true;
@@ -1322,27 +1309,25 @@ async function saveWorkingData(alsoTouchedChatMessages) {
 function scheduleShelfSyncDebounced(chatData) {
   if (!isValidActiveChat()) return;
   const ctx = getCtx();
-  const charName = ctx.name2 || (chatData.profiles?.at(0)?.name) || '未知角色';
+  const charName = ctx.name2 || (chatData.profiles?.[0]?.name) || '未知角色';
   const chatId = ctx.chatId;
   if (!chatId) return;
   if (shelfIdleTimer) clearTimeout(shelfIdleTimer);
   shelfIdleTimer = setTimeout(() => {
     shelfIdleTimer = null;
-    runInIdle(() => {
-      try {
-        const oldShelf = loadShelf();
-        const firstProf = chatData.profiles?.at(0) || {};
-        const nowTs = Date.now();
-        oldShelf[charName] = oldShelf[charName] || {};
-        oldShelf[charName][chatId] = {
-          chatId, charName, pendingSync: false, updatedAt: new Date(nowTs).toLocaleString(), updatedTs: nowTs,
-          lastFloor: chatData.lastSummarizedFloor, innerVoice: firstProf.innerVoice || '', sceneBridge: chatData.snapshot?.sceneBridge || '',
-          actsCount: (chatData.acts || []).length, fullText: buildFormattedPromptBlock(chatData, false, false), structured: buildSlimShelfStructured(chatData)
-        };
-        saveShelfToStorage(oldShelf, true);
-      } catch (_) {}
-    });
-  }, 600);
+    try {
+      const oldShelf = loadShelf();
+      const firstProf = chatData.profiles?.[0] || {};
+      const nowTs = Date.now();
+      oldShelf[charName] = oldShelf[charName] || {};
+      oldShelf[charName][chatId] = {
+        chatId, charName, pendingSync: false, updatedAt: new Date(nowTs).toLocaleString(), updatedTs: nowTs,
+        lastFloor: chatData.lastSummarizedFloor, innerVoice: firstProf.innerVoice || '', sceneBridge: chatData.snapshot?.sceneBridge || '',
+        actsCount: (chatData.acts || []).length, fullText: buildFormattedPromptBlock(chatData, false, false), structured: buildSlimShelfStructured(chatData)
+      };
+      saveShelfToStorage(oldShelf);
+    } catch (_) {}
+  }, 800);
 }
 
 async function checkAndApplyPendingShelfSync() {
@@ -1358,7 +1343,7 @@ async function checkAndApplyPendingShelfSync() {
       ctx.chatMetadata = ctx.chatMetadata || {};
       ctx.chatMetadata.extensions = ctx.chatMetadata.extensions || {};
       ctx.chatMetadata.extensions[PLUGIN_ID] = merged;
-      item.pendingSync = false; saveShelfToStorage(shelf, false);
+      item.pendingSync = false; saveShelfToStorage(shelf);
       scheduleLightweightMetadataSave(true);
       showToast('已同步书架跨窗编辑存档', 'ok');
     }
@@ -1366,17 +1351,17 @@ async function checkAndApplyPendingShelfSync() {
 }
 
 function saveEmergencyFloorBackup(actionLabel) {
-  runInIdle(() => {
-    try {
-      const ctx = getCtx();
-      if (!isValidActiveChat()) return;
-      localStorage.setItem(STORAGE_EMERGENCY_KEY, JSON.stringify({
-        time: new Date().toLocaleString(), chatId: ctx.chatId, action: actionLabel,
-        totalFloors: ctx.chat.length, tailSample: ctx.chat.slice(-6)
-      }));
-    } catch (_) {}
-  });
+  try {
+    const ctx = getCtx();
+    if (!isValidActiveChat()) return;
+    localStorage.setItem(STORAGE_EMERGENCY_KEY, JSON.stringify({
+      time: new Date().toLocaleString(), chatId: ctx.chatId, action: actionLabel,
+      totalFloors: ctx.chat.length, tailSample: ctx.chat.slice(-6)
+    }));
+  } catch (_) {}
 }
+// === [v1.9.1 纯净救援版 第 2 段到此完整结束！回“继续”发第 3 段] ===
+ // === [v1.9.1 第 3 段起点：紧接第 2 段末尾粘贴（第 4 节上篇：通用边界档位与书页导图引擎）] ===
 
 // =========================================================================
 // 四、全卡通用去题材化「外在边界四档」+ 四态防降智锁 + 超清导图引擎
@@ -1440,7 +1425,7 @@ function getRecentTwoFloorsHaystack() {
   for (let i = chat.length - 1; i >= 0 && recentTexts.length < 2; i--) {
     const m = chat[i];
     if (!m || m.is_system || isSummaryFloorMessage(m)) continue;
-    recentTexts.push(String(m.mes || m.content || '').toLowerCase());
+    recentTexts.push(String(m.mes || m.content || '').slice(0, 2500).toLowerCase());
   }
   return recentTexts.join('\n');
 }
@@ -1476,7 +1461,7 @@ function getEffectiveActsForPrompt(d, allowKeywordWake) {
 function buildCompactArcTrajectory(d, charName) {
   const nodes = (Array.isArray(d?.mindTimeline) ? d.mindTimeline : []).filter(n => n && (!charName || n.charName === charName));
   if (nodes.length < 2) return '';
-  const picked = [nodes.at(0)];
+  const picked = [nodes[0]];
   if (nodes.length >= 4) picked.push(nodes[Math.floor(nodes.length / 2)]);
   if (nodes.length >= 3) picked.push(nodes[nodes.length - 2]);
   picked.push(nodes[nodes.length - 1]);
@@ -1634,14 +1619,14 @@ function getStoryEffectiveSkinCfg(storyObj, overrideCfg) {
 
   ensureArtisticWebFontsLoaded(merged.font, merged.titleFont, merged.spanRules);
 
-  const defaultWarmPal = SS_PALETTES.find(x => x.id === 'warm_book') || SS_PALETTES.at(0);
+  const defaultWarmPal = SS_PALETTES[1] || SS_PALETTES[0];
   const palObj = (merged.palette === 'custom_live' && merged.customPalObj?.paper)
     ? merged.customPalObj
     : (allPals.find(x => x.id === merged.palette) || defaultWarmPal);
-  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS.at(0);
-  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS.at(0);
+  const layoutObj = SS_LAYOUTS.find(x => x.id === merged.layout) || SS_LAYOUTS[0];
+  const fontObj = allFonts.find(x => x.id === merged.font) || BUILTIN_SS_FONTS[0];
   const titleFontObj = (merged.titleFont && merged.titleFont !== 'same') ? (allFonts.find(x => x.id === merged.titleFont) || fontObj) : fontObj;
-  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES.at(2);
+  const sizeObj = SS_SIZES.find(x => x.id === merged.size) || SS_SIZES[2];
   return { cfg: merged, layoutObj, palObj, fontObj, titleFontObj, sizeObj };
 }
 
@@ -1706,7 +1691,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   const rawChar = String(storyObj?.charName || getCtx().name2 || '').trim();
   const charName = escapeHtml(rawChar);
   const showAttr = !!cfg.showCharAttr && !!rawChar;
-  const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ').at(0));
+  const timeStr = escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ')[0]);
   const recNo = String(storyObj?.ts || 108).slice(-3);
 
   const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
@@ -1718,15 +1703,15 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   if (cfg.heroMode === 'avatar') heroUrl = getActiveCharacterAvatarUrl(rawChar);
   else if (cfg.heroMode === 'custom') {
     const hList = loadHeroAssets();
-    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList.at(0);
+    const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList[0];
     if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl;
   }
 
   let bgUrl = '';
-  if (cfg.bgMode === 'tavern') bgUrl = getActiveTavernBgUrl();
+  if (cfg.bgMode === 'tavern') bgUrl = resolveCleanTavernBgUrl();
   else if (cfg.bgMode === 'custom') {
     const bList = loadBgAssets();
-    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList.at(0);
+    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
     if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl;
   }
   const hasBgImg = !!bgUrl;
@@ -1933,7 +1918,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
   const totalW = w + pad * 2;
   const totalH = h + pad * 2;
   const scale = Math.max(1.5, Math.min(2.5, Math.floor((14500 / Math.max(totalW, totalH)) * 10) / 10));
-  const dashPattern = Array.of(3, 3);
+  const dashPattern = [3, 3];
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(totalW * scale);
@@ -2156,7 +2141,7 @@ async function exportElementAsPngImage(sourceEl, titleName, outerBgColor, fontId
     const tokenReg = /[a-zA-Z0-9_.'\-:/]+|\s+|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\s]/g;
     let tm;
     while ((tm = tokenReg.exec(rawStr)) !== null) {
-      const tok = tm.at(0);
+      const tok = tm[0];
       if (!tok.trim()) continue;
       rng.setStart(tNode, tm.index);
       rng.setEnd(tNode, tm.index + tok.length);
@@ -2215,17 +2200,12 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.8.9 第 3 段到此完整结束！回复“继续”获取第 4 段] ===
- // === [v1.8.9 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇四态防降智锁组装 ~ 第 6 节流式通信）] ===
-
-let bioFastCache = { charKey: '', charBio: '', personaKey: '', personaBio: '' };
-let haystackFastCache = { chatId: '', len: -1, lastMesRef: null, text: '' };
+// === [v1.9.1 纯净救援版 第 3 段到此完整结束！回“继续”发第 4 段] ===
+ // === [v1.9.1 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
     const ctx = getCtx();
-    const cKey = String(ctx.characterId ?? '');
-    if (cKey && bioFastCache.charKey === cKey && bioFastCache.charBio) return bioFastCache.charBio;
     const ch = ctx.characters?.[ctx.characterId];
     if (!ch) return '';
     const desc = String(ch.description || ch.data?.description || '').trim();
@@ -2233,10 +2213,7 @@ function getActiveCharacterBaseBio() {
     const parts = [];
     if (desc) parts.push(desc);
     if (pers) parts.push('性格补充：' + pers);
-    const out = parts.join('\n').slice(0, 3600);
-    bioFastCache.charKey = cKey;
-    bioFastCache.charBio = out;
-    return out;
+    return parts.join('\n').slice(0, 3600);
   } catch (_) { return ''; }
 }
 
@@ -2244,9 +2221,6 @@ function getActiveUserPersonaBio() {
   try {
     const ctx = getCtx();
     const chatMeta = ctx.chatMetadata || window.chat_metadata || {};
-    const pCacheKey = `${ctx.characterId ?? ''}::${chatMeta.persona || ''}::${ctx.name1 || ''}`;
-    if (bioFastCache.personaKey === pCacheKey && bioFastCache.personaBio) return bioFastCache.personaBio;
-
     const pu = ctx.powerUserSettings || window.power_user || {};
     const descs = pu.persona_descriptions || {};
     const personasMap = pu.personas || {};
@@ -2281,31 +2255,9 @@ function getActiveUserPersonaBio() {
     }
     if (!matchedDesc) return '';
     const uName = matchedName || ctx.name1 || window.name1 || 'User';
-    const out = `主控(${uName})基础设定：\n${matchedDesc.slice(0, 2400)}`;
-    bioFastCache.personaKey = pCacheKey;
-    bioFastCache.personaBio = out;
-    return out;
+    return `主控(${uName})基础设定：\n${matchedDesc.slice(0, 2400)}`;
   } catch (_) { return ''; }
 }
-
-getRecentTwoFloorsHaystack = function () {
-  if (!isValidActiveChat()) return '';
-  const ctx = getCtx();
-  const chat = ctx.chat || [];
-  const lastRef = chat.length ? chat[chat.length - 1]?.mes : null;
-  if (haystackFastCache.chatId === ctx.chatId && haystackFastCache.len === chat.length && haystackFastCache.lastMesRef === lastRef) {
-    return haystackFastCache.text;
-  }
-  const recentTexts = [];
-  for (let i = chat.length - 1; i >= 0 && recentTexts.length < 2; i--) {
-    const m = chat[i];
-    if (!m || m.is_system || isSummaryFloorMessage(m)) continue;
-    recentTexts.push(String(m.mes || m.content || '').slice(0, 2500).toLowerCase());
-  }
-  const joined = recentTexts.join('\n');
-  haystackFastCache = { chatId: ctx.chatId, len: chat.length, lastMesRef: lastRef, text: joined };
-  return joined;
-};
 
 function getTriggeredFlashbacks(d) {
   const list = Array.isArray(d?.flashbacks) ? d.flashbacks.filter(f => f && f.enabled !== false && f.content && f.keywords) : [];
@@ -2345,7 +2297,6 @@ function buildMacroArchiveBlock(d, includeSnapshotInChronology) {
   return `<heart_echo_archive>\n【时空顺序护栏：①若上方存在第0楼开场白，第0楼仅作文风质感参考，其初始时间与初始低好感度早已过去；②本档案记录按时间先后排列的过往历史与上次截止切口；③紧接在本档案之后的所有聊天楼层，均为上次总结之后最新发生的实时对话！】\n${lines.join('\n')}\n</heart_echo_archive>`;
 }
 
-// ★ 核心组装：内外分离边界四档 + 四态防降智行为锁（anti_peacock / substantive / both）
 function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFullSnapshot) {
   const mods = d.sendModules || { acts: true, mind: true, userNote: true, secret: true, snapshot: true };
   const lines = [];
@@ -2500,7 +2451,7 @@ function computeEffectivePayloadPreview(d) {
   return { modeDesc: '全后台隐形喂AI生效中（严格按过往->新对话时间序排列）', totalTokens: estimateTokenCount(macro + '\n' + dyn), previewText: [macro, dyn].filter(Boolean).join('\n\n====================\n\n') || '（当前档案为空）' };
 }
 
-function invalidateMountedCache() { mountedCache.len = -1; haystackFastCache.len = -1; }
+function invalidateMountedCache() { mountedCache.len = -1; }
 
 function findMountedSummaryFloors() {
   if (!isValidActiveChat()) return [];
@@ -2596,7 +2547,7 @@ function getFastPresetNamesList() {
     Object.keys(window.openai_setting_names).forEach(add);
   }
   if (!names.length) add('当前使用中的预设');
-  return { names, activeName: names.at(0) || '' };
+  return { names, activeName: names[0] || '' };
 }
 
 async function fetchPromptsOfSinglePreset(presetName, isCurrentActive) {
@@ -2668,7 +2619,9 @@ function getCharacterBoundWorldBook() {
   try {
     const ctx = getCtx();
     const ch = ctx.characters?.[ctx.characterId];
-    return ch?.data?.extensions?.world || document.querySelector('#character_world')?.selectedOptions?.item(0)?.text?.trim() || '';
+    const sel = document.querySelector('#character_world');
+    const optTxt = (sel && sel.selectedOptions && sel.selectedOptions[0]) ? sel.selectedOptions[0].text.trim() : '';
+    return ch?.data?.extensions?.world || optTxt || '';
   } catch (_) { return ''; }
 }
 
@@ -2935,7 +2888,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
               const j = JSON.parse(dataStr);
               if (j?.error) logItem.errorDetail = String(j.error.message || JSON.stringify(j.error)).slice(0, 260);
               if (j?.promptFeedback?.blockReason) finishReason = 'BLOCK:' + j.promptFeedback.blockReason;
-              const ch0 = Array.isArray(j?.choices) ? j.choices.at(0) : null;
+              const ch0 = Array.isArray(j?.choices) ? j.choices[0] : null;
               if (ch0?.finish_reason) finishReason = ch0.finish_reason;
               const rDelta = ch0?.delta?.reasoning_content ?? ch0?.delta?.thinking ?? '';
               if (rDelta) {
@@ -3003,7 +2956,7 @@ async function callCleanLLM(systemPrompt, userContent, onStreamProgress, skipPre
           if (idx < targetPlans.length - 1) continue;
           break;
         }
-        const firstChoice = Array.isArray(data?.choices) ? data.choices.at(0) : null;
+        const firstChoice = Array.isArray(data?.choices) ? data.choices[0] : null;
         const msgBody = firstChoice?.message?.content || '';
         const finishR = firstChoice?.finish_reason || '';
         if (msgBody && msgBody.trim()) {
@@ -3094,8 +3047,8 @@ function salvageAffectionScoreFromRaw(rawStr) {
   const reg = /(好感度?|爱意值?|心动值?|信任度?|羁绊值?|亲密度?|攻略度?|Affection|Favorability)\s*[:：=】\]\|]?\s*([+\-]?\d+(?:\.\d+)?(?:\s*\/\s*\d+|%)?)/gi;
   let m;
   while ((m = reg.exec(s)) !== null) {
-    const kLabel = m.at(1) || '好感度';
-    const vVal = String(m.at(2) || '').trim();
+    const kLabel = m[1] || '好感度';
+    const vVal = String(m[2] || '').trim();
     if (vVal) matches.push(`${kLabel}: ${vVal}`);
     if (matches.length >= 4) break;
   }
@@ -3173,22 +3126,31 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e, latestScoreHint };
 }
-// === [v1.8.9 第 4 段到此完整结束！回复“继续”获取第 5 段] ===
- // === [v1.8.9 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上篇：自绘下拉混排笔与辅助弹窗）] ===
+// === [v1.9.1 纯净救援版 第 4 段到此完整结束！回“继续”发第 5 段] ===
+ // === [v1.9.1 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：防锁屏挂载+混排笔+色环阅读器）] ===
 
 // =========================================================================
-// 七、弹窗系统、ZeoSeven智能字库与自绘分类下拉框「局部混排笔」
+// 七、防锁屏安全挂载锁、自绘下拉混排笔与智能色环/缩放双轴阅读器
 // =========================================================================
 
 let mainPanelBound = false;
 
+// ★ 双重防锁屏保护：挂载 DOM 后第一时间焊死所有退出关闭键，任何极端报错也绝不锁死手机屏幕！
 function ensureMainPanelMounted() {
+  injectFailsafeCoreStyles();
   if (!document.getElementById('he-root')) {
     mountFullPanelDOM();
   }
   if (!mainPanelBound && document.getElementById('he-root')) {
     mainPanelBound = true;
-    bindPanelEvents();
+    try {
+      bindPanelEvents();
+    } catch (err) {
+      console.error('[HeartEcho] bindPanelEvents error:', err);
+      document.querySelector('[data-act="close-panel"]')?.addEventListener('click', () => {
+        document.getElementById('he-backdrop')?.classList.remove('he-open');
+      });
+    }
   }
 }
 
@@ -3348,8 +3310,8 @@ function openCustomFontManagerModal(onUpdated) {
     const raw = bodyEl.querySelector('#he-cf-smart-paste')?.value || '';
     const urlM = raw.match(/https?:\/\/[^\s'")<>]+/i);
     const famM = raw.match(/font-family\s*:\s*['"]?([^;,'"\n}]+)['"]?/i);
-    const urlHit = urlM ? urlM.at(0) : '';
-    const famHit = famM ? famM.at(1) : '';
+    const urlHit = (urlM && urlM[0]) ? urlM[0] : '';
+    const famHit = (famM && famM[1]) ? famM[1] : '';
     if (urlHit) bodyEl.querySelector('#he-cf-url').value = urlHit;
     if (famHit) {
       const cleanFam = famHit.trim();
@@ -3377,7 +3339,8 @@ function openCustomFontManagerModal(onUpdated) {
   const fInp = bodyEl.querySelector('#he-cf-json-file');
   bodyEl.querySelector('#he-cf-imp-btn')?.addEventListener('click', () => fInp?.click());
   fInp?.addEventListener('change', async e => {
-    const f = Array.from(e.target.files || []).shift();
+    const files = e.target.files;
+    const f = (files && files[0]) ? files[0] : null;
     if (!f) return;
     try {
       const parsed = JSON.parse(await f.text());
@@ -3616,6 +3579,576 @@ function openConfirmDialog(title, descHtml, confirmLabel, onConfirm) {
   });
 }
 
+let cachedStageSelection = '';
+let selectionWatcherBound = false;
+
+function ensureStageSelectionWatcher() {
+  if (selectionWatcherBound) return;
+  selectionWatcherBound = true;
+  document.addEventListener('selectionchange', () => {
+    try {
+      const viewer = document.getElementById('he-theater-viewer');
+      if (!viewer || !viewer.classList.contains('he-open')) return;
+      const sel = window.getSelection?.();
+      if (!sel || !sel.rangeCount) return;
+      const txt = String(sel.toString() || '').replace(/[\r\n]+/g, ' ').trim();
+      if (!txt || txt.length > 48) return;
+      const stage = document.getElementById('he-tv-stage');
+      if (stage && (stage.contains(sel.anchorNode) || stage.contains(sel.focusNode))) {
+        cachedStageSelection = txt;
+      }
+    } catch (_) {}
+  });
+}
+
+let cachedWheelImageData = null;
+
+function drawHueSatWheelOnCanvas(cv, curH, curS, curL) {
+  if (!cv) return;
+  const size = 116;
+  const r = size / 2;
+  const c2d = cv.getContext('2d');
+  if (!cachedWheelImageData) {
+    const imgData = c2d.createImageData(size, size);
+    const data = imgData.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - r + 0.5;
+        const dy = y - r + 0.5;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const idx = (y * size + x) * 4;
+        if (dist > r) { data[idx + 3] = 0; continue; }
+        const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+        const sat = Math.min(100, (dist / r) * 100);
+        const hex = hslToHex(hue, sat, 52);
+        const num = parseInt(hex.slice(1), 16);
+        data[idx] = (num >> 16) & 255;
+        data[idx + 1] = (num >> 8) & 255;
+        data[idx + 2] = num & 255;
+        data[idx + 3] = dist > r - 1.2 ? Math.round((r - dist) * 210) : 255;
+      }
+    }
+    cachedWheelImageData = imgData;
+  }
+  c2d.clearRect(0, 0, size, size);
+  c2d.putImageData(cachedWheelImageData, 0, 0);
+
+  const rad = (curH * Math.PI) / 180;
+  const dist = (Math.max(0, Math.min(100, curS)) / 100) * (r - 4);
+  const px = r + Math.cos(rad) * dist;
+  const py = r + Math.sin(rad) * dist;
+  c2d.beginPath();
+  c2d.arc(px, py, 5.5, 0, Math.PI * 2);
+  c2d.fillStyle = hslToHex(curH, curS, curL);
+  c2d.fill();
+  c2d.lineWidth = 2;
+  c2d.strokeStyle = curL > 55 ? '#1a1a1d' : '#ffffff';
+  c2d.stroke();
+}
+
+function openTheaterViewerModal(storyObj) {
+  ensureMainPanelMounted();
+  ensureStageSelectionWatcher();
+  cachedStageSelection = '';
+
+  const viewer = document.getElementById('he-theater-viewer');
+  const titleEl = document.getElementById('he-tv-title');
+  const drawerEl = document.getElementById('he-tv-skin-drawer');
+  const toggleBtn = document.getElementById('he-tv-toggle-skin');
+  const brushTopBtn = document.getElementById('he-tv-brush-btn');
+  const bodyEl = document.getElementById('he-tv-body');
+  if (!viewer || !titleEl || !bodyEl || !storyObj) return;
+
+  const hasRawHtml = storyContainsRawHtml(storyObj);
+  let forceSkinView = !hasRawHtml;
+  let drawerOpen = false;
+  let expandPanel = '';
+  let wheelTarget = 'paper';
+  let stageRafId = 0;
+  const savedScrollMap = { lay: 0, pal: 0, fnt: 0, tfnt: 0, sz: 0, hero: 0, bg: 0 };
+
+  const effInit = getStoryEffectiveSkinCfg(storyObj);
+  let curCfg = JSON.parse(JSON.stringify(effInit.cfg));
+
+  function getActivePalObjNow() { return getStoryEffectiveSkinCfg(storyObj, curCfg).palObj; }
+
+  function syncTopModalTitle() {
+    const prefix = (curCfg.showCharAttr && storyObj.charName) ? `[${storyObj.charName}] ` : '';
+    titleEl.textContent = `${prefix}${storyObj.title || '番外手札'}`;
+    if (brushTopBtn) {
+      const cnt = Array.isArray(curCfg.spanRules) ? curCfg.spanRules.length : 0;
+      brushTopBtn.style.display = forceSkinView ? 'inline-flex' : 'none';
+      brushTopBtn.classList.toggle('he-btn-primary', cnt > 0);
+      brushTopBtn.innerHTML = `${ICONS.edit} <span>混排${cnt ? '(' + cnt + ')' : ''}</span>`;
+    }
+  }
+  syncTopModalTitle();
+
+  function captureDrawerScrollPositions() {
+    if (!drawerEl) return;
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
+      const k = el.getAttribute('data-scroll-key');
+      if (k) savedScrollMap[k] = el.scrollLeft;
+    });
+  }
+
+  function restoreDrawerScrollPositions(autoCenterFirstOpen) {
+    if (!drawerEl) return;
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
+      const k = el.getAttribute('data-scroll-key');
+      if (!k) return;
+      if (autoCenterFirstOpen && savedScrollMap[k] === 0) {
+        const activeBtn = el.querySelector('.is-on');
+        if (activeBtn && activeBtn.offsetLeft > el.clientWidth * 0.65) {
+          savedScrollMap[k] = Math.max(0, activeBtn.offsetLeft - Math.round(el.clientWidth * 0.35));
+        }
+      }
+      el.scrollLeft = savedScrollMap[k] || 0;
+    });
+  }
+
+  function persistSkinToVault() {
+    const vault = loadSideStoryVault().slice();
+    const found = vault.find(x => x.id === storyObj.id);
+    if (found) {
+      found.skinCfg = JSON.parse(JSON.stringify(curCfg));
+      if (!hasRawHtml) found.renderMode = 'skin';
+      saveSideStoryVault(vault);
+    }
+    storyObj.skinCfg = JSON.parse(JSON.stringify(curCfg));
+    globalSettings.ssSkinLayout = curCfg.layout;
+    globalSettings.ssSkinPalette = curCfg.palette;
+    globalSettings.ssCustomPalObj = curCfg.customPalObj || null;
+    globalSettings.ssSkinFont = curCfg.font;
+    globalSettings.ssTitleFont = curCfg.titleFont || 'same';
+    globalSettings.ssSkinSize = curCfg.size;
+    globalSettings.ssShowCharAttr = !!curCfg.showCharAttr;
+    globalSettings.ssHeroMode = curCfg.heroMode || 'off';
+    globalSettings.ssHeroHeight = Number(curCfg.heroHeight) || 250;
+    globalSettings.ssHeroScale = Number(curCfg.heroScale) || 100;
+    globalSettings.ssHeroPosX = Number(curCfg.heroPosX ?? 50);
+    globalSettings.ssHeroPos = Number(curCfg.heroPos ?? 18);
+    globalSettings.ssHeroFeather = Number(curCfg.heroFeather ?? 55);
+    globalSettings.ssHeroBlur = Number(curCfg.heroBlur ?? 0);
+    globalSettings.ssHeroAssetId = curCfg.heroAssetId || '';
+    globalSettings.ssBgMode = curCfg.bgMode || 'off';
+    globalSettings.ssBgOpacity = Number(curCfg.bgOpacity ?? 85);
+    globalSettings.ssBgScale = Number(curCfg.bgScale) || 100;
+    globalSettings.ssBgRepeat = curCfg.bgRepeat || 'repeat';
+    globalSettings.ssBgAssetId = curCfg.bgAssetId || '';
+    globalSettings.ssShowHeroAvatar = curCfg.heroMode === 'avatar';
+    saveGlobalSettings();
+    syncTopModalTitle();
+    if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
+  }
+
+  function syncToggleBtnLabel() {
+    if (!toggleBtn) return;
+    toggleBtn.classList.toggle('he-btn-primary', drawerOpen);
+    toggleBtn.innerHTML = `${ICONS.palette} <span>${drawerOpen ? '收起' : '装帧'}</span>`;
+  }
+
+  function triggerOpenSpanBrush() {
+    const liveSel = String(window.getSelection?.()?.toString() || '').replace(/[\r\n]+/g, ' ').trim();
+    const pickedWord = liveSel || cachedStageSelection;
+    openSpanBrushModal(curCfg, pickedWord, () => {
+      persistSkinToVault();
+      if (drawerOpen) renderDrawerControls(false);
+      refreshStageOnly(true);
+    });
+  }
+  if (brushTopBtn) brushTopBtn.onclick = e => { e.stopPropagation(); triggerOpenSpanBrush(); };
+
+  function buildFontCategoryGridHtml(allFonts, curVal, attrName, includeSame) {
+    const groups = [
+      { key: 'song', title: '清瘦宋明 · 正文耐读' },
+      { key: 'calli', title: '江湖行楷 · 手写书法' },
+      { key: 'en', title: '西文花体 · 画报混排' },
+      { key: 'other', title: '现代黑体 & 自添字库' }
+    ];
+    let html = `<div class="he-expand-box">`;
+    if (includeSame) html += `<div class="he-row"><button type="button" class="he-pill-chip ${curVal === 'same' ? 'is-on' : ''}" ${attrName}="same">跟随正文字体</button></div>`;
+    groups.forEach(g => {
+      const items = allFonts.filter(f => (g.key === 'other' ? (f.cat === 'other' || f.cat === 'custom' || !f.cat) : f.cat === g.key));
+      if (!items.length) return;
+      html += `<div style="font-size:11px; color:var(--he-muted); font-weight:600; margin-top:2px;">${g.title}</div><div class="he-expand-grid">` +
+        items.map(f => `<button type="button" class="he-pill-chip ${curVal === f.id ? 'is-on' : ''}" ${attrName}="${escapeHtml(f.id)}" style="justify-content:center !important;">${escapeHtml(f.short)}</button>`).join('') + `</div>`;
+    });
+    html += `</div>`;
+    return html;
+  }
+
+  function renderDrawerControls(isFirstExpand) {
+    if (!drawerEl) return;
+    if (!isFirstExpand) captureDrawerScrollPositions();
+    drawerEl.classList.toggle('he-open', drawerOpen);
+    syncToggleBtnLabel();
+    if (!drawerOpen) return;
+
+    if (!forceSkinView && hasRawHtml) {
+      drawerEl.innerHTML = `<div class="he-row" style="justify-content:space-between; width:100%;"><span class="he-hint">当前正在浏览「AI 原版网页排版」</span><button type="button" class="he-btn he-btn-primary" id="he-tv-try-skin">${ICONS.palette} <span>试穿换肤书页卡片</span></button></div>`;
+      drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
+        e.stopPropagation(); forceSkinView = true; syncTopModalTitle(); renderDrawerControls(true); refreshStageOnly(true);
+      });
+      return;
+    }
+
+    const allFonts = getAllAvailableSkinFonts();
+    const customPals = loadCustomPalettes();
+    const heroAssets = loadHeroAssets();
+    const bgAssets = loadBgAssets();
+
+    const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
+    const builtinSwatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
+    const customSwatches = customPals.map(p => `<span class="he-asset-wrap"><button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button><button type="button" class="he-mini-del" data-del-cpal="${escapeHtml(p.id)}" title="删除此色卡">×</button></span>`).join('');
+
+    const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
+    const curTitleFnt = curCfg.titleFont || 'same';
+    const titleFntPills = `<button type="button" class="he-pill-chip ${curTitleFnt === 'same' ? 'is-on' : ''}" data-tv-tfnt="same">同正文</button>` +
+      allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curTitleFnt ? 'is-on' : ''}" data-tv-tfnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
+    const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
+
+    const heroThumbs = heroAssets.map(a => `<span class="he-asset-wrap"><button type="button" class="he-asset-thumb ${curCfg.heroMode === 'custom' && curCfg.heroAssetId === a.id ? 'is-on' : ''}" data-tv-hero-ast="${escapeHtml(a.id)}"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button><button type="button" class="he-mini-del" data-del-hero-id="${escapeHtml(a.id)}" title="直接删除">×</button></span>`).join('');
+    const bgThumbs = bgAssets.map(a => `<span class="he-asset-wrap"><button type="button" class="he-asset-thumb ${curCfg.bgMode === 'custom' && curCfg.bgAssetId === a.id ? 'is-on' : ''}" data-tv-bg-ast="${escapeHtml(a.id)}"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button><button type="button" class="he-mini-del" data-del-bg-id="${escapeHtml(a.id)}" title="直接删除">×</button></span>`).join('');
+    const repLabelMap = { repeat: '平铺不拉伸', cover: '单张铺满', top: '顶部单张' };
+
+    const activePalNow = getActivePalObjNow();
+    const curTargetHex = wheelTarget === 'text' ? activePalNow.text : (wheelTarget === 'accent' ? activePalNow.accent : activePalNow.paper);
+    const curHsl = hexToHsl(curTargetHex);
+
+    const wheelPanelHtml = expandPanel === 'pal_wheel' ? `
+      <div class="he-expand-box" id="he-wheel-panel">
+        <div class="he-row" style="justify-content:space-between;">
+          <div class="he-row">
+            <button type="button" class="he-pill-chip ${wheelTarget === 'paper' ? 'is-on' : ''}" data-wh-target="paper">调纸底(智能配字)</button>
+            <button type="button" class="he-pill-chip ${wheelTarget === 'text' ? 'is-on' : ''}" data-wh-target="text">单调字色</button>
+            <button type="button" class="he-pill-chip ${wheelTarget === 'accent' ? 'is-on' : ''}" data-wh-target="accent">单调强调色</button>
+          </div>
+          <button type="button" class="he-btn he-btn-primary" id="he-wh-save-card" style="height:26px !important; min-height:26px !important; padding:0 9px !important;">${ICONS.plus} <span>存为色卡</span></button>
+        </div>
+        <div class="he-row" style="gap:14px !important; align-items:center !important; flex-wrap:nowrap !important;">
+          <canvas id="he-hsl-wheel-cv" width="116" height="116" style="width:116px !important; height:116px !important; flex:0 0 116px !important; border-radius:50% !important; cursor:crosshair !important; touch-action:none !important; box-shadow:0 2px 10px rgba(0,0,0,0.35) !important;"></canvas>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <div class="he-row" style="justify-content:space-between;">
+              <span class="he-hint">明度深浅 (<span id="he-wh-l-lbl">${curHsl.l}</span>%)</span>
+              <input class="he-input he-inline-inp" id="he-wh-hex-inp" value="${escapeHtml(curTargetHex)}" style="width:86px !important; height:25px !important; padding:2px 6px !important; font-family:monospace; font-size:12px !important;" />
+            </div>
+            <input type="range" id="he-wh-l-range" min="4" max="98" value="${curHsl.l}" style="width:100% !important; accent-color:var(--he-accent) !important;" />
+          </div>
+        </div>
+      </div>` : '';
+
+    const layExpandHtml = expandPanel === 'lay' ? `<div class="he-expand-box"><div class="he-expand-grid">${SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}" style="justify-content:center !important;">${escapeHtml(x.short)}</button>`).join('')}</div></div>` : '';
+    const fntExpandHtml = expandPanel === 'fnt' ? buildFontCategoryGridHtml(allFonts, curCfg.font, 'data-tv-fnt', false) : '';
+    const tfntExpandHtml = expandPanel === 'tfnt' ? buildFontCategoryGridHtml(allFonts, curTitleFnt, 'data-tv-tfnt', true) : '';
+
+    drawerEl.innerHTML = `
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">版式</span>
+        <div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>
+        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 7px !important;"><span>工坊</span></button>` : ''}
+        <button type="button" class="he-pill-chip ${expandPanel === 'lay' ? 'is-on' : ''}" data-tv-exp="lay">${expandPanel === 'lay' ? '收起▲' : '全部▼'}</button>
+      </div>
+      ${layExpandHtml}
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">纸墨</span>
+        <div class="he-chip-scroll" data-scroll-key="pal">${customSwatches}${builtinSwatches}</div>
+        <button type="button" class="he-pill-chip ${expandPanel === 'pal_wheel' || curCfg.palette === 'custom_live' ? 'is-on' : ''}" data-tv-exp="pal_wheel">${expandPanel === 'pal_wheel' ? '收色环▲' : '🎨色环'}</button>
+      </div>
+      ${wheelPanelHtml}
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">正文</span>
+        <div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div>
+        <button type="button" class="he-pill-chip ${expandPanel === 'fnt' ? 'is-on' : ''}" data-tv-exp="fnt">${expandPanel === 'fnt' ? '收起▲' : '全部▼'}</button>
+        <button type="button" class="he-btn" id="he-tv-add-font" style="height:26px !important; min-height:26px !important; padding:0 7px !important;">${ICONS.plus}<span>字库</span></button>
+      </div>
+      ${fntExpandHtml}
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">标题</span>
+        <div class="he-chip-scroll" data-scroll-key="tfnt">${titleFntPills}</div>
+        <button type="button" class="he-pill-chip ${expandPanel === 'tfnt' ? 'is-on' : ''}" data-tv-exp="tfnt">${expandPanel === 'tfnt' ? '收起▲' : '全部▼'}</button>
+      </div>
+      ${tfntExpandHtml}
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">字号</span>
+        <div class="he-chip-scroll" data-scroll-key="sz">
+          ${szPills}
+          <button type="button" class="he-pill-chip ${(curCfg.spanRules && curCfg.spanRules.length) ? 'is-on' : ''}" id="he-tv-drawer-brush">混排笔(${(curCfg.spanRules || []).length})</button>
+          <button type="button" class="he-pill-chip ${curCfg.showCharAttr ? 'is-on' : ''}" id="he-tv-toggle-attr">${curCfg.showCharAttr ? '署名:显' : '署名:隐'}</button>
+          ${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}
+        </div>
+      </div>
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">顶图</span>
+        <div class="he-chip-scroll" data-scroll-key="hero">
+          <input type="file" id="he-tv-up-hero" accept="image/*" style="display:none !important;" />
+          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'off' ? 'is-on' : ''}" data-tv-hmode="off">关</button>
+          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'avatar' ? 'is-on' : ''}" data-tv-hmode="avatar">角色头像</button>
+          <button type="button" class="he-pill-chip" id="he-tv-btn-up-hero">+选顶图</button>
+          ${heroThumbs}
+          ${curCfg.heroMode !== 'off' ? `
+            <span class="he-num-chip">缩<input type="number" id="he-tv-inp-hsc" min="50" max="300" value="${curCfg.heroScale ?? 100}" />%</span>
+            <span class="he-num-chip">横X<input type="number" id="he-tv-inp-hpx" min="0" max="100" value="${curCfg.heroPosX ?? 50}" />%</span>
+            <span class="he-num-chip">纵Y<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos ?? 18}" />%</span>
+            <span class="he-num-chip">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span>
+            <span class="he-num-chip">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span>
+            <span class="he-num-chip">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>
+          ` : ''}
+        </div>
+      </div>
+      <div class="he-drawer-row">
+        <span class="he-drawer-lbl">透底</span>
+        <div class="he-chip-scroll" data-scroll-key="bg">
+          <input type="file" id="he-tv-up-bg" accept="image/*" style="display:none !important;" />
+          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'off' ? 'is-on' : ''}" data-tv-bgmode="off">纯纸无图</button>
+          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'tavern' ? 'is-on' : ''}" data-tv-bgmode="tavern">酒馆背景</button>
+          <button type="button" class="he-pill-chip" id="he-tv-btn-up-bg">+选透底图</button>
+          ${bgThumbs}
+          ${curCfg.bgMode !== 'off' ? `
+            <span class="he-num-chip">纸雾<input type="number" id="he-tv-inp-bgop" min="0" max="100" value="${curCfg.bgOpacity}" />%</span>
+            <span class="he-num-chip">缩放<input type="number" id="he-tv-inp-bgsc" min="20" max="250" value="${curCfg.bgScale}" />%</span>
+            <button type="button" class="he-pill-chip is-on" id="he-tv-cycle-bgrep">${repLabelMap[curCfg.bgRepeat] || '平铺不拉伸'}</button>
+          ` : ''}
+        </div>
+      </div>`;
+
+    restoreDrawerScrollPositions(!!isFirstExpand);
+    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(sc => {
+      sc.addEventListener('scroll', () => { const k = sc.getAttribute('data-scroll-key'); if (k) savedScrollMap[k] = sc.scrollLeft; }, { passive: true });
+    });
+
+    drawerEl.querySelectorAll('[data-tv-exp]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const t = b.getAttribute('data-tv-exp'); expandPanel = (expandPanel === t) ? '' : t; renderDrawerControls(false);
+    }));
+
+    if (expandPanel === 'pal_wheel') {
+      const wheelCv = drawerEl.querySelector('#he-hsl-wheel-cv');
+      const lRange = drawerEl.querySelector('#he-wh-l-range');
+      const lLbl = drawerEl.querySelector('#he-wh-l-lbl');
+      const hexInp = drawerEl.querySelector('#he-wh-hex-inp');
+      let liveH = curHsl.h, liveS = curHsl.s, liveL = curHsl.l;
+      drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
+
+      const applyWheelHex = newHex => {
+        const basePal = getActivePalObjNow();
+        curCfg.customPalObj = buildSmartPaletteFromPaperHex(basePal.paper, basePal, wheelTarget, newHex);
+        curCfg.palette = 'custom_live';
+        if (hexInp && document.activeElement !== hexInp) hexInp.value = newHex;
+        if (lLbl) lLbl.textContent = String(liveL);
+        drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
+        refreshStageOnly(false);
+      };
+
+      let wheelDragging = false;
+      const pickFromPointer = ev => {
+        const rect = wheelCv.getBoundingClientRect();
+        const r = rect.width / 2;
+        const dx = ev.clientX - rect.left - r;
+        const dy = ev.clientY - rect.top - r;
+        liveH = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
+        liveS = Math.round(Math.min(100, (Math.sqrt(dx * dx + dy * dy) / r) * 100));
+        applyWheelHex(hslToHex(liveH, liveS, liveL));
+      };
+      wheelCv?.addEventListener('pointerdown', ev => { ev.stopPropagation(); wheelDragging = true; try { wheelCv.setPointerCapture(ev.pointerId); } catch (_) {} pickFromPointer(ev); });
+      wheelCv?.addEventListener('pointermove', ev => { if (wheelDragging) pickFromPointer(ev); });
+      const endWheelDrag = ev => { if (!wheelDragging) return; wheelDragging = false; try { wheelCv.releasePointerCapture(ev.pointerId); } catch (_) {} persistSkinToVault(); };
+      wheelCv?.addEventListener('pointerup', endWheelDrag);
+      wheelCv?.addEventListener('pointercancel', endWheelDrag);
+      lRange?.addEventListener('input', () => { liveL = parseInt(lRange.value, 10) || 50; applyWheelHex(hslToHex(liveH, liveS, liveL)); });
+      lRange?.addEventListener('change', () => persistSkinToVault());
+      hexInp?.addEventListener('change', () => {
+        let v = (hexInp.value || '').trim();
+        if (/^[0-9a-fA-F]{6}$/.test(v)) v = '#' + v;
+        if (/^#[0-9a-fA-F]{3,6}$/.test(v)) {
+          const parsed = hexToHsl(v); liveH = parsed.h; liveS = parsed.s; liveL = parsed.l;
+          if (lRange) lRange.value = String(liveL);
+          applyWheelHex(v); persistSkinToVault();
+        }
+      });
+      drawerEl.querySelectorAll('[data-wh-target]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); wheelTarget = b.getAttribute('data-wh-target') || 'paper'; renderDrawerControls(false); }));
+      drawerEl.querySelector('#he-wh-save-card')?.addEventListener('click', e => {
+        e.stopPropagation();
+        const palNow = getActivePalObjNow();
+        const list = loadCustomPalettes().slice();
+        const newId = 'cpal_' + Date.now();
+        list.unshift(Object.assign({}, palNow, { id: newId, short: '自定' + (list.length + 1), name: `自定色卡 #${list.length + 1} (${palNow.paper})` }));
+        saveCustomPalettes(list); curCfg.palette = newId;
+        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+        showToast('已存入纸墨色板！', 'ok');
+      });
+    }
+
+    drawerEl.querySelectorAll('[data-tv-lay]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); curCfg.layout = b.getAttribute('data-tv-lay'); if (expandPanel === 'lay') expandPanel = ''; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); }));
+    drawerEl.querySelectorAll('[data-tv-pal]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); curCfg.palette = b.getAttribute('data-tv-pal');
+      const hitPal = getAllAvailablePalettes().find(x => x.id === curCfg.palette);
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+      if (hitPal) showToast(`纸墨：${hitPal.short}`, 'ok', null, 1200);
+    }));
+    drawerEl.querySelectorAll('[data-del-cpal]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const cid = b.getAttribute('data-del-cpal');
+      saveCustomPalettes(loadCustomPalettes().filter(x => x.id !== cid));
+      if (curCfg.palette === cid) curCfg.palette = 'warm_book';
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+    drawerEl.querySelectorAll('[data-tv-fnt]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); curCfg.font = b.getAttribute('data-tv-fnt'); ensureCloudFontLoaded(curCfg.font); if (expandPanel === 'fnt') expandPanel = ''; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); }));
+    drawerEl.querySelectorAll('[data-tv-tfnt]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); curCfg.titleFont = b.getAttribute('data-tv-tfnt') || 'same'; if (curCfg.titleFont !== 'same') ensureCloudFontLoaded(curCfg.titleFont); if (expandPanel === 'tfnt') expandPanel = ''; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); }));
+    drawerEl.querySelectorAll('[data-tv-sz]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); curCfg.size = b.getAttribute('data-tv-sz'); persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); }));
+    drawerEl.querySelector('#he-tv-drawer-brush')?.addEventListener('click', e => { e.stopPropagation(); triggerOpenSpanBrush(); });
+    drawerEl.querySelector('#he-tv-toggle-attr')?.addEventListener('click', e => { e.stopPropagation(); curCfg.showCharAttr = !curCfg.showCharAttr; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); });
+
+    drawerEl.querySelectorAll('[data-tv-hmode]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); curCfg.heroMode = b.getAttribute('data-tv-hmode');
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+
+    const bindNumLive = (sel, field, minV, maxV, defV, isFloat) => {
+      const inp = drawerEl.querySelector(sel);
+      if (!inp) return;
+      inp.addEventListener('input', () => { const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10); if (!isNaN(v) && v >= minV && v <= maxV) { curCfg[field] = v; refreshStageOnly(false); } });
+      inp.addEventListener('change', () => { const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10); curCfg[field] = isNaN(v) ? defV : Math.max(minV, Math.min(maxV, v)); inp.value = String(curCfg[field]); persistSkinToVault(); refreshStageOnly(true); });
+    };
+    bindNumLive('#he-tv-inp-hsc', 'heroScale', 50, 300, 100, false);
+    bindNumLive('#he-tv-inp-hpx', 'heroPosX', 0, 100, 50, false);
+    bindNumLive('#he-tv-inp-hp', 'heroPos', 0, 100, 18, false);
+    bindNumLive('#he-tv-inp-hh', 'heroHeight', 60, 600, 250, false);
+    bindNumLive('#he-tv-inp-hf', 'heroFeather', 0, 95, 55, false);
+    bindNumLive('#he-tv-inp-hb', 'heroBlur', 0, 15, 0, true);
+    bindNumLive('#he-tv-inp-bgop', 'bgOpacity', 0, 100, 85, false);
+    bindNumLive('#he-tv-inp-bgsc', 'bgScale', 20, 250, 100, false);
+
+    const upHeroInp = drawerEl.querySelector('#he-tv-up-hero');
+    drawerEl.querySelector('#he-tv-btn-up-hero')?.addEventListener('click', e => { e.stopPropagation(); upHeroInp?.click(); });
+    upHeroInp?.addEventListener('change', async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const dataUrl = await compressVisualFileToDataUrl(f);
+        const list = loadHeroAssets().slice(); const newId = 'hero_' + Date.now();
+        list.unshift({ id: newId, dataUrl }); saveHeroAssets(list);
+        curCfg.heroMode = 'custom'; curCfg.heroAssetId = newId;
+        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+      } catch (_) { showToast('读取顶图失败', 'err'); }
+    });
+    drawerEl.querySelectorAll('[data-tv-hero-ast]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const aid = b.getAttribute('data-tv-hero-ast');
+      if (curCfg.heroMode === 'custom' && curCfg.heroAssetId === aid) curCfg.heroMode = 'off';
+      else { curCfg.heroMode = 'custom'; curCfg.heroAssetId = aid; }
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+    drawerEl.querySelectorAll('[data-del-hero-id]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const delId = b.getAttribute('data-del-hero-id');
+      saveHeroAssets(loadHeroAssets().filter(x => x.id !== delId));
+      if (curCfg.heroMode === 'custom' && curCfg.heroAssetId === delId) { curCfg.heroAssetId = ''; curCfg.heroMode = 'off'; }
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+
+    drawerEl.querySelectorAll('[data-tv-bgmode]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); curCfg.bgMode = b.getAttribute('data-tv-bgmode');
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+    const upBgInp = drawerEl.querySelector('#he-tv-up-bg');
+    drawerEl.querySelector('#he-tv-btn-up-bg')?.addEventListener('click', e => { e.stopPropagation(); upBgInp?.click(); });
+    upBgInp?.addEventListener('change', async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const dataUrl = await compressVisualFileToDataUrl(f);
+        const list = loadBgAssets().slice(); const newId = 'bg_' + Date.now();
+        list.unshift({ id: newId, dataUrl }); saveBgAssets(list);
+        curCfg.bgMode = 'custom'; curCfg.bgAssetId = newId;
+        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+      } catch (_) { showToast('读取透底图失败', 'err'); }
+    });
+    drawerEl.querySelectorAll('[data-tv-bg-ast]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const aid = b.getAttribute('data-tv-bg-ast');
+      if (curCfg.bgMode === 'custom' && curCfg.bgAssetId === aid) curCfg.bgMode = 'off';
+      else { curCfg.bgMode = 'custom'; curCfg.bgAssetId = aid; }
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+    drawerEl.querySelectorAll('[data-del-bg-id]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const delId = b.getAttribute('data-del-bg-id');
+      saveBgAssets(loadBgAssets().filter(x => x.id !== delId));
+      if (curCfg.bgMode === 'custom' && curCfg.bgAssetId === delId) { curCfg.bgAssetId = ''; curCfg.bgMode = 'off'; }
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    }));
+    drawerEl.querySelector('#he-tv-cycle-bgrep')?.addEventListener('click', e => {
+      e.stopPropagation(); const order = ['repeat', 'cover', 'top'];
+      curCfg.bgRepeat = order[(order.indexOf(curCfg.bgRepeat || 'repeat') + 1) % order.length];
+      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
+    });
+    drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
+      e.stopPropagation(); openCustomFontManagerModal(newId => { if (newId) curCfg.font = newId; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); });
+    });
+    drawerEl.querySelector('#he-tv-edit-tpl')?.addEventListener('click', e => {
+      e.stopPropagation(); openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); });
+    });
+    drawerEl.querySelector('#he-tv-back-raw')?.addEventListener('click', e => {
+      e.stopPropagation(); forceSkinView = false; syncTopModalTitle(); renderDrawerControls(false); refreshStageOnly(true);
+    });
+  }
+
+  function doFlushStageDom() {
+    ensureArtisticWebFontsLoaded(curCfg.font, curCfg.titleFont, curCfg.spanRules);
+    const existingStage = bodyEl.querySelector('#he-tv-stage');
+    if (existingStage) existingStage.innerHTML = renderStoryStageHtml(storyObj, forceSkinView, curCfg);
+    else bodyEl.innerHTML = `<div id="he-tv-img-result" style="display:none; width:100%; max-width:650px; margin-bottom:12px;" class="he-card"></div><div id="he-tv-stage" style="width:100%; display:flex; justify-content:center;">${renderStoryStageHtml(storyObj, forceSkinView, curCfg)}</div>`;
+  }
+
+  function refreshStageOnly(immediate) {
+    if (immediate) { if (stageRafId) { cancelAnimationFrame(stageRafId); stageRafId = 0; } doFlushStageDom(); return; }
+    if (stageRafId) return;
+    stageRafId = requestAnimationFrame(() => { stageRafId = 0; doFlushStageDom(); });
+  }
+
+  bodyEl.onclick = e => { const red = e.target.closest('.he-redact-bar'); if (red) { e.stopPropagation(); red.classList.toggle('is-open'); } };
+  if (toggleBtn) toggleBtn.onclick = e => { e.stopPropagation(); drawerOpen = !drawerOpen; renderDrawerControls(drawerOpen); };
+
+  bodyEl.innerHTML = '';
+  renderDrawerControls(true);
+  refreshStageOnly(true);
+  viewer.classList.add('he-open');
+
+  const imgBtn = document.getElementById('he-tv-save-img');
+  const htmlBtn = document.getElementById('he-tv-save-html');
+  const copyBtn = document.getElementById('he-tv-copy-txt');
+
+  if (imgBtn) {
+    imgBtn.onclick = async e => {
+      e.stopPropagation();
+      const stageNode = bodyEl.querySelector('#he-tv-stage .he-stage-wrap') || bodyEl.querySelector('#he-tv-stage .he-theater-sandbox') || bodyEl.querySelector('#he-tv-stage');
+      const eff = getStoryEffectiveSkinCfg(storyObj, curCfg);
+      const outerBg = forceSkinView ? eff.palObj.bg : '#141519';
+      const fontIds = [eff.cfg.font];
+      if (eff.cfg.titleFont && eff.cfg.titleFont !== 'same') fontIds.push(eff.cfg.titleFont);
+      (eff.cfg.spanRules || []).forEach(r => { if (r?.font && r.font !== 'same') fontIds.push(r.font); });
+      const origHtml = imgBtn.innerHTML;
+      imgBtn.innerHTML = `<span>绘图中...</span>`;
+      try {
+        const dataUrl = await exportElementAsPngImage(stageNode, storyObj.title || '番外卡片', outerBg, fontIds);
+        const resBox = bodyEl.querySelector('#he-tv-img-result');
+        if (resBox && dataUrl) {
+          resBox.style.display = 'flex';
+          resBox.innerHTML = `<div class="he-card-head"><span>超清全字长图已生成！（长按下方图片即可存相册）</span><button type="button" class="he-btn" id="he-tv-hide-img">${ICONS.close}</button></div><img src="${dataUrl}" alt="番外长图" style="width:100%; height:auto; border-radius:6px; border:1px solid var(--he-border);" />`;
+          resBox.querySelector('#he-tv-hide-img')?.addEventListener('click', ev => { ev.stopPropagation(); resBox.style.display = 'none'; });
+          bodyEl.scrollTop = 0;
+        }
+        showToast('超清全字长图已生成！', 'ok');
+      } catch (err) {
+        downloadStandaloneHtmlCard(storyObj, forceSkinView, curCfg);
+        showErrorAlertModal('生成长图受限', '已自动导出独立 .html 纪念卡！', String(err?.message || err));
+      } finally { imgBtn.innerHTML = origHtml; }
+    };
+  }
+  if (htmlBtn) htmlBtn.onclick = e => { e.stopPropagation(); downloadStandaloneHtmlCard(storyObj, forceSkinView, curCfg); showToast('已导出独立 .html 纪念卡', 'ok'); };
+  if (copyBtn) copyBtn.onclick = async e => { e.stopPropagation(); const txt = forceSkinView ? normalizeTextForSkinEngine(storyObj.content || '') : extractPlainTextFromHtml(storyObj.content || ''); if (await copyTextSafe(txt || storyObj.content || '')) showToast('已复制番外正文', 'ok'); };
+}
+
+function closeTheaterViewerModal() {
+  try { document.activeElement?.blur?.(); } catch (_) {}
+  document.getElementById('he-theater-viewer')?.classList.remove('he-open');
+}
+// === [v1.9.1 纯净救援版 第 5 段到此完整结束！回“继续”发第 6A 段] ===
+ // === [v1.9.1 第 6A 段起点：紧接第 5 段末尾粘贴（openMergeActsModal ~ openSideStoryModal）] ===
+
 function openMergeActsModal(d, selectedIndices, onConfirmMerge) {
   const titlesPreview = selectedIndices.map(i => `第 ${i + 1} 幕《${d.acts[i]?.title || '未命名'}》`).join(' + ');
   openSubModal(`浓缩合并勾选分幕（共 ${selectedIndices.length} 幕）`, `<div class="he-card"><div class="he-hint" style="color:var(--he-text) !important;">即将合并：<b>${escapeHtml(titlesPreview)}</b>。</div><div><div class="he-label"><span>本次合并侧重叮嘱（选填）：</span></div><textarea class="he-textarea" id="he-merge-custom-note" style="min-height:76px;" placeholder="例：重点保留关键原话；已痊愈旧伤不要再提..."></textarea></div><div class="he-row" style="justify-content:flex-end; margin-top:4px;"><button type="button" class="he-btn" id="he-mg-cancel"><span>取消</span></button><button type="button" class="he-btn he-btn-primary" id="he-mg-ok">${ICONS.spark} <span>开始定向合并</span></button></div></div>`, false, body => {
@@ -3629,7 +4162,7 @@ function openPayloadPreviewModal(d) {
   const hits = getTriggeredFlashbacks(d);
   const wokeActs = getEffectiveActsForPrompt(d, true).filter(x => x.woke);
   const hitTip = `当轮唤醒：${wokeActs.length} 幕休眠旧卷 + ${hits.length} 条条件反射（未触发休眠项 0 消耗）`;
-  openSubModal(`本轮实际发给 AI 的记忆负载预览`, `<div class="he-card" style="padding:9px 12px;"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px;"><b>当前状态：</b>${escapeHtml(info.modeDesc)}</span><span class="he-badge">预估约 ${info.totalTokens} Tokens</span></div><div class="he-hint">${escapeHtml(hitTip)} · 500+高楼建议将旧分幕切为「休眠词唤醒」，可显著加快模型首字响应！</div></div><textarea class="he-textarea" id="he-payload-prev-ta" readonly style="min-height:46vh; font-family:monospace; font-size:12px !important; line-height:1.55 !important;"></textarea><div class="he-row" style="justify-content:flex-end;"><button type="button" class="he-btn" id="he-prev-copy"><span>复制组装原文</span></button><button type="button" class="he-btn he-btn-primary" id="he-prev-close"><span>关闭</span></button></div>`, false, body => {
+  openSubModal(`本轮实际发给 AI 的记忆负载预览`, `<div class="he-card" style="padding:9px 12px;"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px;"><b>当前状态：</b>${escapeHtml(info.modeDesc)}</span><span class="he-badge">预估约 ${info.totalTokens} Tokens</span></div><div class="he-hint">${escapeHtml(hitTip)} · 高楼层建议将旧分幕切为「休眠词唤醒」，可显著加快模型首字响应！</div></div><textarea class="he-textarea" id="he-payload-prev-ta" readonly style="min-height:46vh; font-family:monospace; font-size:12px !important; line-height:1.55 !important;"></textarea><div class="he-row" style="justify-content:flex-end;"><button type="button" class="he-btn" id="he-prev-copy"><span>复制组装原文</span></button><button type="button" class="he-btn he-btn-primary" id="he-prev-close"><span>关闭</span></button></div>`, false, body => {
     const ta = body.querySelector('#he-payload-prev-ta'); if (ta) ta.value = info.previewText || '';
     body.querySelector('#he-prev-copy')?.addEventListener('click', async () => { if (await copyTextSafe(info.previewText || '')) showToast('已复制本轮注入原文', 'ok'); });
     body.querySelector('#he-prev-close')?.addEventListener('click', closeSubModal);
@@ -3660,6 +4193,591 @@ function openMindTimelineModal(d) {
   }
   openSubModal(`心路回响演进轴`, `<div></div>`, false, body => renderView(body));
 }
+
+function openSideStoryWbPickerModal(d, fromSummaryTab) {
+  const books = getFastWorldBookNamesList();
+  if (!books.length) { showToast('未检测到可用的世界书', 'err'); return; }
+  const bound = getCharacterBoundWorldBook();
+  books.sort((a, b) => (a === bound ? -1 : (b === bound ? 1 : a.localeCompare(b))));
+  let curBook = bound || books[0];
+  let entries = [];
+  const pickedMap = new Map((d.ssPickedWbEntries || []).map(it => [it.key, it]));
+
+  openSubModal(
+    `勾选本卡世界书前史/补充人设`,
+    `<div class="he-row" style="justify-content:space-between;">
+      <select class="he-select he-inline-sel" id="he-sswb-book-sel" style="max-width:240px !important;">
+        ${books.map(b => `<option value="${escapeHtml(b)}" ${b === curBook ? 'selected' : ''}>${escapeHtml(b)}${b === bound ? ' (绑定)' : ''}</option>`).join('')}
+      </select>
+      <div class="he-row">
+        <button type="button" class="he-btn" id="he-sswb-cancel">${ICONS.back} <span>返回</span></button>
+        <button type="button" class="he-btn he-btn-danger" id="he-sswb-clear"><span>清空</span></button>
+        <button type="button" class="he-btn he-btn-primary" id="he-sswb-done">${ICONS.check} <span>保存返回</span></button>
+      </div>
+    </div>
+    <input class="he-input" id="he-sswb-filter" placeholder="输入关键词过滤条目名称..." />
+    <div id="he-sswb-list" style="display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow-y:auto; touch-action:pan-y !important; -webkit-overflow-scrolling:touch !important;"></div>`,
+    false,
+    body => {
+      const listEl = body.querySelector('#he-sswb-list');
+      const filterInp = body.querySelector('#he-sswb-filter');
+      const loadBook = async bName => {
+        curBook = bName;
+        listEl.innerHTML = `<div class="he-hint">正在读取《${escapeHtml(bName)}》...</div>`;
+        entries = await fetchEntriesOfWorldBook(bName);
+        renderList();
+      };
+      const renderList = () => {
+        const q = (filterInp?.value || '').trim().toLowerCase();
+        const shown = entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.content.toLowerCase().includes(q));
+        listEl.innerHTML = shown.map((ent, idx) => {
+          const k = `${curBook}::${ent.name}`;
+          const checked = pickedMap.has(k) ? 'checked' : '';
+          return `<label class="he-card" style="cursor:pointer; padding:8px 10px;"><div class="he-row"><input type="checkbox" class="he-sswb-chk" data-idx="${idx}" data-k="${escapeHtml(k)}" ${checked} /><b>${escapeHtml(ent.name)}</b>${ent.disabled ? '<span class="he-badge">未启用</span>' : ''}</div><div class="he-hint">${escapeHtml(ent.content.slice(0, 80))}...</div></label>`;
+        }).join('') || `<div class="he-hint">无匹配条目</div>`;
+        listEl.querySelectorAll('.he-sswb-chk').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const ent = shown[parseInt(chk.getAttribute('data-idx'), 10)];
+            const k = chk.getAttribute('data-k');
+            if (!ent || !k) return;
+            if (chk.checked) pickedMap.set(k, { key: k, name: ent.name, content: ent.content });
+            else pickedMap.delete(k);
+          });
+        });
+      };
+      loadBook(curBook);
+      body.querySelector('#he-sswb-book-sel')?.addEventListener('change', e => loadBook(e.target.value));
+      filterInp?.addEventListener('input', renderList);
+      body.querySelector('#he-sswb-cancel')?.addEventListener('click', () => { if (fromSummaryTab) closeSubModal(); else openSideStoryModal(d); });
+      body.querySelector('#he-sswb-clear')?.addEventListener('click', () => { pickedMap.clear(); renderList(); });
+      body.querySelector('#he-sswb-done')?.addEventListener('click', async () => {
+        d.ssPickedWbEntries = Array.from(pickedMap.values());
+        await saveWorkingData(false);
+        if (fromSummaryTab) { closeSubModal(); renderSingleTabLazy('npcs', true); showToast(`已保存 ${d.ssPickedWbEntries.length} 条世界书补充人设`, 'ok'); }
+        else openSideStoryModal(d);
+      });
+    }
+  );
+}
+
+function pickRandomBlindSideStoryPreset() {
+  const all = getAllSideStoryPresets();
+  const poolIds = Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? new Set(globalSettings.ssBlindPool) : null;
+  const candidates = poolIds ? all.filter(p => poolIds.has(p.id)) : all;
+  const list = candidates.length ? candidates : all;
+  return list[Math.floor(Math.random() * list.length)] || BUILTIN_SIDE_STORIES[0];
+}
+
+async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext, onBtnProgress, isAutoTrigger) {
+  if (isSummarizing) {
+    if (!isAutoTrigger) showToast('已有生成任务运行中，请稍候', 'err');
+    return null;
+  }
+  const sysInstruction = String(presetObj?.content || '').trim();
+  const rMode = presetObj?.renderMode || (presetObj?.htmlMode === false ? 'skin' : 'html');
+  const isSkinMode = rMode === 'skin';
+  if (!sysInstruction) return null;
+
+  const ctx = getCtx();
+  const curCharName = remoteEditTarget
+    ? remoteEditTarget.charName
+    : (getCurrentProfile(d)?.name && getCurrentProfile(d).name !== '主控角色' ? getCurrentProfile(d).name : (ctx.name2 || '角色'));
+  const curChatId = remoteEditTarget ? remoteEditTarget.chatId : (ctx.chatId || '');
+  const tplShortName = String(presetObj?.name || '番外').replace(/^\[.*?\]\s*/, '').slice(0, 14);
+  const floorDepth = Math.max(0, Math.min(200, parseInt(globalSettings.ssContextFloors, 10) ?? 15));
+
+  const ctxBlocks = [];
+  if (d.ssAttachCardDesc !== false) { const bio = getActiveCharacterBaseBio(); if (bio) ctxBlocks.push(`【角色卡原始基础人设】\n${bio}`); }
+  if (d.ssAttachUserPersona !== false) { const uBio = getActiveUserPersonaBio(); if (uBio) ctxBlocks.push(`【酒馆主控(User)面具设定】\n${uBio}`); }
+  if (Array.isArray(d.ssPickedWbEntries) && d.ssPickedWbEntries.length) ctxBlocks.push(`【精选世界书补充设定】\n` + d.ssPickedWbEntries.map(e => `• [${e.name}]：${e.content}`).join('\n'));
+  if (attachContext !== false) {
+    ctxBlocks.push(`【当前角色(${curCharName})心智与记忆档案】\n${buildFormattedPromptBlock(d, false, false)}`);
+    if (isValidActiveChat() && floorDepth > 0) {
+      const total = (ctx.chat || []).length;
+      const slice = extractChatSliceText(Math.max(0, total - floorDepth), Math.max(0, total - 1), '');
+      if (slice.text) ctxBlocks.push(`【最近 ${floorDepth} 楼现场对话片段】\n${slice.text}`);
+    }
+  }
+  if (extraNote) ctxBlocks.push(`【本次特别命题与细节要求（最高优先级）】：${extraNote}`);
+  const userCtxText = ctxBlocks.join('\n\n') || '请依据创作主题开始设计。';
+
+  const styleAddon = (globalSettings.enableSideStoryStyle !== false && globalSettings.sideStoryStylePrompt?.trim())
+    ? `\n\n【行文文风与去八股审美要求】：\n${globalSettings.sideStoryStylePrompt.trim()}`
+    : '';
+
+  isSummarizing = true;
+  updateFabBusyBadge(true, isAutoTrigger ? '盲盒番外' : '写番外');
+
+  const sys = (isSkinMode
+    ? `${LITERARY_SKIN_TEXT_PROTOCOL}\n\n【本次创作主题要求】：\n${sysInstruction}`
+    : `${MODERN_UI_HTML_PROTOCOL}\n\n【本次创作主题与现代UI载体要求】：\n${sysInstruction}`) + styleAddon;
+
+  const res = await callCleanLLM(sys, userCtxText, len => {
+    updateFabBusyBadge(true, `${len}字`);
+    if (typeof onBtnProgress === 'function') onBtnProgress(len);
+  }, true, `${curCharName}·番外《${tplShortName}》`);
+
+  isSummarizing = false;
+  updateFabBusyBadge(false);
+  if (!res?.text) {
+    if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
+    return null;
+  }
+
+  const stripped = stripModelReasoningBlocks(res.text);
+  const { title: aiTitle, body: cleanBody, meta: aiMeta } = extractAiCustomTitle(stripped, extraNote ? extraNote.slice(0, 18) : tplShortName);
+  const initSkinCfg = {
+    layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'modern_note',
+    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'warm_book',
+    customPalObj: globalSettings.ssCustomPalObj || null,
+    font: globalSettings.ssSkinFont || 'chuxia',
+    titleFont: globalSettings.ssTitleFont || 'same',
+    size: globalSettings.ssSkinSize || 'md',
+    showCharAttr: !!globalSettings.ssShowCharAttr,
+    heroMode: globalSettings.ssHeroMode || 'off',
+    heroHeight: Number(globalSettings.ssHeroHeight) || 250,
+    heroScale: Number(globalSettings.ssHeroScale) || 100,
+    heroPosX: Number(globalSettings.ssHeroPosX ?? 50),
+    heroPos: Number(globalSettings.ssHeroPos ?? 18),
+    heroFeather: Number(globalSettings.ssHeroFeather ?? 55),
+    heroBlur: Number(globalSettings.ssHeroBlur ?? 0),
+    heroAssetId: globalSettings.ssHeroAssetId || '',
+    bgMode: globalSettings.ssBgMode || 'off',
+    bgOpacity: Number(globalSettings.ssBgOpacity ?? 85),
+    bgScale: Number(globalSettings.ssBgScale) || 100,
+    bgRepeat: globalSettings.ssBgRepeat || 'repeat',
+    bgAssetId: globalSettings.ssBgAssetId || '',
+    spanRules: []
+  };
+
+  const savedStory = addStoryToGlobalVault({
+    charName: curCharName, chatId: curChatId, templateName: tplShortName,
+    renderMode: isSkinMode ? 'skin' : 'html', htmlMode: !isSkinMode, skinCfg: initSkinCfg, meta: aiMeta,
+    title: aiTitle, time: new Date().toLocaleString(), content: cleanBody
+  });
+
+  if (isValidActiveChat()) {
+    d.lastSideStoryFloor = Math.max(0, (ctx.chat || []).length - 1);
+    await saveWorkingData(false);
+  }
+  if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
+  flashFabDoneCheckmark();
+  showToast(`番外《${aiTitle}》已入馆 · 点此赏阅混排`, 'ok', () => openTheaterViewerModal(savedStory), 5000);
+  return savedStory;
+}
+
+function openSideStoryModal(d) {
+  const ctx = getCtx();
+  const activeCharDefault = remoteEditTarget
+    ? remoteEditTarget.charName
+    : (getCurrentProfile(d)?.name && getCurrentProfile(d).name !== '主控角色' ? getCurrentProfile(d).name : (ctx.name2 || ''));
+  const activeChatId = remoteEditTarget ? remoteEditTarget.chatId : (ctx.chatId || '');
+  const vaultInit = loadSideStoryVault();
+  const hasCurrentCharStories = activeCharDefault && vaultInit.some(s => s.charName === activeCharDefault);
+
+  let attachContext = true;
+  let vaultTab = 'all';
+  let charFilter = hasCurrentCharStories ? activeCharDefault : 'ALL';
+  let onlyCurrentChat = false;
+  let searchKw = '';
+  let pageLimit = 15;
+  let batchMode = false;
+  let searchTimer = null;
+  const selectedBatchIds = new Set();
+
+  function renderBox(body) {
+    const prevNoteEl = body.querySelector('#he-ss-extra-note');
+    if (prevNoteEl) ssDraftExtraNote = prevNoteEl.value;
+
+    const allPresets = getAllSideStoryPresets();
+    const allFonts = getAllAvailableSkinFonts();
+    const allPals = getAllAvailablePalettes();
+    const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
+    const promptText = curPrm.builtin ? curPrm.content : (globalSettings.customSideStoryPrompt || curPrm.content);
+    const curRenderMode = globalSettings.customSideStoryRenderMode || curPrm.renderMode || 'skin';
+    const isSkinMode = curRenderMode === 'skin';
+    const wbPickedCnt = Array.isArray(d.ssPickedWbEntries) ? d.ssPickedWbEntries.length : 0;
+
+    const vault = loadSideStoryVault();
+    const starredTotal = vault.filter(s => s.starred).length;
+    const unstarredTotal = vault.length - starredTotal;
+    const allCharsInVault = Array.from(new Set([activeCharDefault, ...vault.map(s => s.charName)].filter(Boolean)));
+    if (charFilter !== 'ALL' && !allCharsInVault.includes(charFilter)) charFilter = 'ALL';
+
+    const filteredList = vault.filter(st => {
+      if (vaultTab === 'starred' && !st.starred) return false;
+      if (charFilter !== 'ALL' && st.charName !== charFilter) return false;
+      if (onlyCurrentChat && activeChatId && st.chatId !== activeChatId) return false;
+      if (searchKw) {
+        const q = searchKw.toLowerCase();
+        if (!`${st.charName || ''} ${st.title || ''} ${st.templateName || ''} ${st.chatId || ''}`.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+
+    const visibleSlice = filteredList.slice(0, pageLimit);
+    const hasMore = filteredList.length > pageLimit;
+
+    const selHtml = allPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+    const layOpts = SS_LAYOUTS.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinLayout ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+    const palOpts = allPals.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinPalette ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+    const fntOpts = allFonts.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinFont ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+
+    const blindSet = new Set(Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? globalSettings.ssBlindPool : allPresets.map(p => p.id));
+    const blindPoolChecksHtml = allPresets.map(p => `<label class="he-mod-chk-label"><input type="checkbox" class="he-ss-pool-chk" value="${escapeHtml(p.id)}" ${blindSet.has(p.id) ? 'checked' : ''} /><span>${escapeHtml(p.name.replace(/^\[.*?\]\s*/, ''))}</span></label>`).join('');
+    const charFilterOpts = `<option value="ALL" ${charFilter === 'ALL' ? 'selected' : ''}>全部角色总馆 (${vault.length})</option>` +
+      allCharsInVault.map(cn => `<option value="${escapeHtml(cn)}" ${charFilter === cn ? 'selected' : ''}>角色：${escapeHtml(cn)} (${vault.filter(s => s.charName === cn).length})</option>`).join('');
+
+    const archiveHtml = !visibleSlice.length
+      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 混排存图」可体验智能色环、顶图自由缩放平移与分类字库！</div>`
+      : visibleSlice.map((st, idx) => {
+        const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
+        const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
+        return `
+          <details class="he-fold he-ss-item-fold" data-ss-id="${escapeHtml(st.id)}" ${idx === 0 && !batchMode ? 'open' : ''}>
+            <summary>
+              <span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1; min-width:0;">
+                ${batchMode ? `<input type="checkbox" class="he-ss-batch-chk" data-id="${escapeHtml(st.id)}" ${isChecked} onclick="event.stopPropagation();" />` : ''}
+                <button type="button" class="he-star-btn ${st.starred ? 'is-starred' : ''}" data-ss-star="${escapeHtml(st.id)}">${st.starred ? ICONS.starFill : ICONS.star}</button>
+                <span class="he-char-tag">${escapeHtml(st.charName || '角色')}</span>
+                <span style="word-break:break-all;">${escapeHtml(st.title || '番外手札')}</span>
+                ${st.templateName ? `<span class="he-badge">${escapeHtml(st.templateName)}</span>` : ''}
+                <small style="color:var(--he-muted); font-weight:normal;">${escapeHtml(st.time || '')}${shortBranch ? ' · #' + escapeHtml(shortBranch) : ''}</small>
+              </span>
+            </summary>
+            <div class="he-fold-form">
+              <div class="he-ss-preview-wrap" id="he-ss-slot-${escapeHtml(st.id)}">${idx === 0 && !batchMode ? renderStoryStageHtml(st) : ''}</div>
+              <div class="he-row" style="justify-content:space-between; margin-top:4px;">
+                <div class="he-row">
+                  <button type="button" class="he-btn he-btn-primary" data-ss-full="${escapeHtml(st.id)}">${ICONS.palette} <span>全屏阅读 / 混排存图</span></button>
+                  <button type="button" class="he-btn" data-ss-follow="${escapeHtml(st.id)}">${ICONS.spark} <span>追问彩蛋</span></button>
+                  <button type="button" class="he-btn" data-ss-rename="${escapeHtml(st.id)}">${ICONS.edit} <span>改名</span></button>
+                </div>
+                <div class="he-row">
+                  <button type="button" class="he-btn" data-ss-html="${escapeHtml(st.id)}">${ICONS.download} <span>存HTML</span></button>
+                  <button type="button" class="he-btn" data-ss-copy="${escapeHtml(st.id)}"><span>复制字</span></button>
+                  <button type="button" class="he-btn he-btn-danger" data-ss-del="${escapeHtml(st.id)}">${ICONS.trash}</button>
+                </div>
+              </div>
+            </div>
+          </details>`;
+      }).join('') + (hasMore ? `<button type="button" class="he-btn" id="he-ss-load-more" style="width:100% !important;"><span>展开更多记录（剩余 ${filteredList.length - pageLimit} 篇）</span></button>` : '');
+
+    body.innerHTML = `
+      <div class="he-card">
+        <div class="he-card-head">
+          <span>心动番外创作台</span>
+          <div class="he-row">
+            <button type="button" class="he-btn" id="he-ss-open-fonts">${ICONS.feather} <span>字库</span></button>
+            <button type="button" class="he-btn" id="he-ss-open-workshop">${ICONS.code} <span>工坊</span></button>
+            <button type="button" class="he-btn he-btn-primary" id="he-ss-save-prm"><span>存指令</span></button>
+            <button type="button" class="he-btn" id="he-ss-new-prm">${ICONS.plus} <span>新建</span></button>
+            <button type="button" class="he-btn he-btn-danger" id="he-ss-del-prm">${ICONS.trash}</button>
+          </div>
+        </div>
+        <select class="he-select" id="he-ss-preset-sel">${selHtml}</select>
+        <div class="he-row" style="justify-content:space-between; background:var(--he-input-bg); padding:7px 9px; border-radius:6px; border:1px solid var(--he-border);">
+          <div class="he-row">
+            <span class="he-label" style="margin:0;">生成样式：</span>
+            <select class="he-select he-inline-sel" id="he-ss-render-mode" style="padding:4px 8px !important; max-width:260px !important;">
+              <option value="skin" ${isSkinMode ? 'selected' : ''}>换肤书页卡片 (支持色环/缩放构图/混排)</option>
+              <option value="html" ${!isSkinMode ? 'selected' : ''}>AI 自由画网页 (论坛盖楼/手机备忘录)</option>
+            </select>
+          </div>
+          ${isSkinMode ? `<div class="he-row"><select class="he-select he-inline-sel" id="he-ss-def-lay" style="padding:4px 8px !important; max-width:140px !important;">${layOpts}</select><select class="he-select he-inline-sel" id="he-ss-def-pal" style="padding:4px 8px !important; max-width:140px !important;">${palOpts}</select><select class="he-select he-inline-sel" id="he-ss-def-fnt" style="padding:4px 8px !important; max-width:140px !important;">${fntOpts}</select></div>` : ''}
+        </div>
+        <div class="he-label"><span>${curPrm.builtin ? '当前玩法指令（内置只读，点右侧放大修改可另存）' : '当前玩法指令'}</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-prm">${ICONS.max}</button></div>
+        <textarea class="he-textarea" id="he-ss-prompt-ta" ${curPrm.builtin ? 'readonly' : ''} style="min-height:62px;">${escapeHtml(promptText)}</textarea>
+        <input class="he-input" id="he-ss-extra-note" value="${escapeHtml(ssDraftExtraNote)}" placeholder="临时命题或情境补充（选填）" />
+        <div class="he-mod-checks" style="align-items:center;">
+          <span class="he-mod-chk-label"><input type="checkbox" id="he-ss-attach-ctx" ${attachContext ? 'checked' : ''} /><span>带记忆与近</span><input type="number" class="he-input he-inline-inp" id="he-ss-ctx-floors" min="0" max="200" value="${globalSettings.ssContextFloors ?? 15}" style="width:52px !important; padding:2px 5px !important; font-size:12px !important; text-align:center;" /><span>楼正文</span></span>
+          <label class="he-mod-chk-label"><input type="checkbox" id="he-ss-card-desc" ${d.ssAttachCardDesc !== false ? 'checked' : ''} /> 角色人设</label>
+          <label class="he-mod-chk-label"><input type="checkbox" id="he-ss-user-persona" ${d.ssAttachUserPersona !== false ? 'checked' : ''} /> 绑定面具</label>
+          <button type="button" class="he-btn ${wbPickedCnt ? 'he-btn-primary' : ''}" id="he-ss-pick-wb-btn">${ICONS.book} <span>世界书 (${wbPickedCnt})</span></button>
+        </div>
+        <details class="he-fold">
+          <summary><span>${ICONS.dice} 盲盒池 & 定时自动生成设置</span></summary>
+          <div class="he-fold-form">
+            <div class="he-mod-checks">${blindPoolChecksHtml}</div>
+            <div class="he-row" style="margin-top:4px;"><select class="he-select he-inline-sel" id="he-ss-auto-mode"><option value="off" ${globalSettings.ssAutoMode !== 'auto' ? 'selected' : ''}>关闭自动生成</option><option value="auto" ${globalSettings.ssAutoMode === 'auto' ? 'selected' : ''}>每满 N 楼自动抽盲盒</option></select><span class="he-label">间隔 N：</span><input class="he-input he-inline-inp" type="number" id="he-ss-auto-int" value="${globalSettings.ssAutoInterval || 30}" /></div>
+          </div>
+        </details>
+        <details class="he-fold">
+          <summary><span>${ICONS.feather} 番外全局文笔调料盒（文风与去八股）</span></summary>
+          <div class="he-fold-form">
+            <div class="he-row" style="justify-content:space-between;"><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-ss-enable-style" ${globalSettings.enableSideStoryStyle !== false ? 'checked' : ''} /><span>启用文风要求</span></label><div class="he-row"><button type="button" class="he-btn" id="he-ss-imp-preset"><span>从预设导入</span></button><button type="button" class="he-btn he-btn-primary" id="he-ss-save-style"><span>保存调料盒</span></button></div></div>
+            <div class="he-label"><span>文风词条内容</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-style">${ICONS.max}</button></div>
+            <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:60px;">${escapeHtml(globalSettings.sideStoryStylePrompt || '')}</textarea>
+          </div>
+        </details>
+        <div class="he-row" style="justify-content:flex-end;">
+          <button type="button" class="he-btn he-btn-danger" id="he-ss-abort-btn" style="display:${isSummarizing ? 'inline-flex' : 'none'};">${ICONS.stop} <span>停止</span></button>
+          <button type="button" class="he-btn" id="he-ss-blind-btn">${ICONS.dice} <span>随机盲盒</span></button>
+          <button type="button" class="he-btn he-btn-primary" id="he-ss-run-btn">${ICONS.spark} <span>${isSummarizing ? '生成中...' : '开始生成'}</span></button>
+        </div>
+      </div>
+      <div class="he-card">
+        <div class="he-card-head">
+          <div class="he-row">
+            <button type="button" class="he-btn ${vaultTab === 'all' ? 'he-btn-primary' : ''}" id="he-vt-all"><span>最近 (${unstarredTotal}/100)</span></button>
+            <button type="button" class="he-btn ${vaultTab === 'starred' ? 'he-btn-primary' : ''}" id="he-vt-star">${ICONS.starFill} <span>星标 (${starredTotal})</span></button>
+          </div>
+          <button type="button" class="he-btn ${batchMode ? 'he-btn-primary' : ''}" id="he-vt-batch-toggle">${ICONS.listCheck} <span>${batchMode ? '退出批量' : '批量/导存'}</span></button>
+        </div>
+        <div class="he-row" style="justify-content:space-between;">
+          <select class="he-select he-inline-sel" id="he-vt-char-sel" style="max-width:190px !important;">${charFilterOpts}</select>
+          <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-vt-only-chat" ${onlyCurrentChat ? 'checked' : ''} /><span>仅本分支</span></label>
+          <input class="he-input" id="he-vt-search" value="${escapeHtml(searchKw)}" placeholder="搜标题/角色..." style="flex:1; min-width:110px !important;" />
+        </div>
+        ${batchMode ? `<div class="he-card" style="padding:8px 10px;"><div class="he-row" style="justify-content:space-between;"><div class="he-row"><button type="button" class="he-btn" id="he-vt-sel-all"><span>全选</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-batch-star">${ICONS.starFill} <span>加星标</span></button><button type="button" class="he-btn he-btn-danger" id="he-vt-batch-del">${ICONS.trash} <span>删勾选(${selectedBatchIds.size})</span></button></div><div class="he-row"><input type="file" id="he-vt-imp-file" accept=".json,application/json" style="display:none !important;" /><button type="button" class="he-btn" id="he-vt-exp-btn">${ICONS.download} <span>导出包</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-imp-btn">${ICONS.plus} <span>导入包</span></button></div></div></div>` : ''}
+        <div style="display:flex; flex-direction:column; gap:8px;">${archiveHtml}</div>
+      </div>`;
+
+    activeSideStoryRefreshHook = () => { if (document.body.contains(body)) renderBox(body); };
+
+    body.querySelector('#he-ss-open-fonts')?.addEventListener('click', () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      openCustomFontManagerModal(newId => { if (newId) { globalSettings.ssSkinFont = newId; saveGlobalSettings(); } renderBox(body); });
+    });
+    body.querySelector('#he-ss-open-workshop')?.addEventListener('click', () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      openCustomSkinWorkshopModal(() => renderBox(body));
+    });
+    body.querySelector('#he-ss-extra-note')?.addEventListener('input', e => { ssDraftExtraNote = e.target.value; });
+    body.querySelector('#he-ss-ctx-floors')?.addEventListener('change', e => {
+      const n = parseInt(e.target.value, 10);
+      globalSettings.ssContextFloors = isNaN(n) ? 15 : Math.max(0, Math.min(200, n));
+      e.target.value = String(globalSettings.ssContextFloors); saveGlobalSettings();
+    });
+    body.querySelector('#he-ss-ctx-floors')?.addEventListener('click', e => e.stopPropagation());
+    body.querySelector('#he-ss-render-mode')?.addEventListener('change', e => {
+      globalSettings.customSideStoryRenderMode = e.target.value || 'skin';
+      if (!curPrm.builtin) { const t = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id); if (t) t.renderMode = globalSettings.customSideStoryRenderMode; }
+      saveGlobalSettings(); renderBox(body);
+    });
+    body.querySelector('#he-ss-def-lay')?.addEventListener('change', e => { globalSettings.ssSkinLayout = e.target.value; saveGlobalSettings(); renderBox(body); });
+    body.querySelector('#he-ss-def-pal')?.addEventListener('change', e => { globalSettings.ssSkinPalette = e.target.value; saveGlobalSettings(); renderBox(body); });
+    body.querySelector('#he-ss-def-fnt')?.addEventListener('change', e => { globalSettings.ssSkinFont = e.target.value; ensureCloudFontLoaded(globalSettings.ssSkinFont); saveGlobalSettings(); renderBox(body); });
+
+    body.querySelectorAll('.he-ss-item-fold').forEach(fold => fold.addEventListener('toggle', () => {
+      if (!fold.open) return;
+      const sid = fold.getAttribute('data-ss-id');
+      const slot = document.getElementById('he-ss-slot-' + sid);
+      const found = loadSideStoryVault().find(x => x.id === sid);
+      if (slot && !slot.innerHTML && found) slot.innerHTML = renderStoryStageHtml(found);
+    }));
+    body.querySelectorAll('[data-ss-star]').forEach(btn => btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      const list = loadSideStoryVault().slice(); const target = list.find(x => x.id === btn.getAttribute('data-ss-star'));
+      if (target) { target.starred = !target.starred; saveSideStoryVault(list); renderBox(body); showToast(target.starred ? '已加入★星标珍藏' : '已移出星标', 'ok'); }
+    }));
+    body.querySelector('#he-vt-all')?.addEventListener('click', () => { vaultTab = 'all'; pageLimit = 15; renderBox(body); });
+    body.querySelector('#he-vt-star')?.addEventListener('click', () => { vaultTab = 'starred'; pageLimit = 15; renderBox(body); });
+    body.querySelector('#he-vt-char-sel')?.addEventListener('change', e => { charFilter = e.target.value || 'ALL'; pageLimit = 15; renderBox(body); });
+    body.querySelector('#he-vt-only-chat')?.addEventListener('change', e => { onlyCurrentChat = !!e.target.checked; pageLimit = 15; renderBox(body); });
+    body.querySelector('#he-vt-search')?.addEventListener('input', e => {
+      const val = e.target.value || '';
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchKw = val; pageLimit = 15; renderBox(body);
+        const inp = body.querySelector('#he-vt-search');
+        if (inp) { inp.focus(); inp.setSelectionRange(searchKw.length, searchKw.length); }
+      }, 220);
+    });
+    body.querySelector('#he-ss-load-more')?.addEventListener('click', () => { pageLimit += 15; renderBox(body); });
+    body.querySelector('#he-vt-batch-toggle')?.addEventListener('click', () => { batchMode = !batchMode; selectedBatchIds.clear(); renderBox(body); });
+    body.querySelectorAll('.he-ss-batch-chk').forEach(chk => chk.addEventListener('change', () => {
+      const id = chk.getAttribute('data-id'); if (chk.checked) selectedBatchIds.add(id); else selectedBatchIds.delete(id);
+      const delSpan = body.querySelector('#he-vt-batch-del span'); if (delSpan) delSpan.textContent = `删勾选(${selectedBatchIds.size})`;
+    }));
+    body.querySelector('#he-vt-sel-all')?.addEventListener('click', () => { visibleSlice.forEach(s => selectedBatchIds.add(s.id)); renderBox(body); });
+    body.querySelector('#he-vt-batch-star')?.addEventListener('click', () => {
+      if (!selectedBatchIds.size) { showToast('请先勾选番外', 'err'); return; }
+      const list = loadSideStoryVault().slice(); list.forEach(s => { if (selectedBatchIds.has(s.id)) s.starred = true; });
+      saveSideStoryVault(list); selectedBatchIds.clear(); renderBox(body); showToast('已批量加星标', 'ok');
+    });
+    body.querySelector('#he-vt-batch-del')?.addEventListener('click', () => {
+      if (!selectedBatchIds.size) { showToast('请先勾选要删除的番外', 'err'); return; }
+      openConfirmDialog('批量删除番外', `确定删除勾选的 <b>${selectedBatchIds.size}</b> 篇番外吗？`, '确认删除', () => {
+        saveSideStoryVault(loadSideStoryVault().filter(s => !selectedBatchIds.has(s.id)));
+        selectedBatchIds.clear(); openSideStoryModal(d); showToast('已批量删除', 'ok');
+      });
+    });
+    body.querySelector('#he-vt-exp-btn')?.addEventListener('click', () => {
+      const exportTarget = selectedBatchIds.size ? loadSideStoryVault().filter(s => selectedBatchIds.has(s.id)) : filteredList;
+      if (!exportTarget.length) { showToast('暂无可导出番外', 'err'); return; }
+      const blob = new Blob([JSON.stringify({ backupType: 'heart_echo_sidestories_v1', exportedAt: new Date().toLocaleString(), count: exportTarget.length, stories: exportTarget }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `心语番外合集_${exportTarget.length}篇_${Date.now()}.json`;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+    });
+    const impFile = body.querySelector('#he-vt-imp-file');
+    body.querySelector('#he-vt-imp-btn')?.addEventListener('click', () => impFile?.click());
+    impFile?.addEventListener('change', async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        const arr = Array.isArray(parsed?.stories) ? parsed.stories : (Array.isArray(parsed) ? parsed : []);
+        const vaultCur = loadSideStoryVault().slice(); const idSet = new Set(vaultCur.map(x => x.id)); let addCnt = 0;
+        arr.forEach(it => { if (it && it.content && !idSet.has(it.id)) { idSet.add(it.id || ('imp_' + Date.now() + addCnt)); vaultCur.push(Object.assign({ id: 'imp_' + Date.now() + '_' + addCnt, ts: Date.now() }, it)); addCnt++; } });
+        saveSideStoryVault(vaultCur); renderBox(body); showToast(`成功导入 ${addCnt} 篇番外！`, 'ok');
+      } catch (_) { showToast('番外文件解析失败', 'err'); }
+    });
+
+    const syncBlindPool = () => { const picked = []; body.querySelectorAll('.he-ss-pool-chk:checked').forEach(c => picked.push(c.value)); globalSettings.ssBlindPool = picked; saveGlobalSettings(); };
+    body.querySelectorAll('.he-ss-pool-chk').forEach(c => c.addEventListener('change', syncBlindPool));
+    body.querySelector('#he-ss-auto-mode')?.addEventListener('change', e => { globalSettings.ssAutoMode = e.target.value || 'off'; saveGlobalSettings(); renderBox(body); });
+    body.querySelector('#he-ss-auto-int')?.addEventListener('change', e => { globalSettings.ssAutoInterval = Math.max(5, parseInt(e.target.value, 10) || 30); saveGlobalSettings(); });
+    body.querySelector('#he-ss-abort-btn')?.addEventListener('click', () => { abortCurrentLLMTask(); renderBox(body); });
+
+    body.querySelector('#he-ss-zoom-prm')?.addEventListener('click', async () => {
+      const ta = body.querySelector('#he-ss-prompt-ta'); if (!ta) return;
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      const edited = await openCustomInputModal(`全屏编辑指令 · ${curPrm.name}`, curPrm.builtin ? '修改后点确定将自动另存为新玩法：' : '', ta.value, true, '');
+      if (edited === null) return;
+      if (curPrm.builtin) {
+        if (edited.trim() === curPrm.content.trim()) return;
+        const newId = 'ss_user_' + Date.now();
+        globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: curRenderMode, name: '定制·' + curPrm.name.replace(/^\[.*?\]\s*/, ''), content: edited });
+        globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = edited;
+        saveGlobalSettings(); renderBox(body); showToast('已另存为新玩法！', 'ok');
+      } else {
+        ta.value = edited; const target = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id);
+        if (target) target.content = edited; globalSettings.customSideStoryPrompt = edited; saveGlobalSettings(); showToast('已保存指令', 'ok');
+      }
+    });
+    body.querySelector('#he-ss-zoom-style')?.addEventListener('click', async () => {
+      const ta = body.querySelector('#he-ss-style-ta'); if (!ta) return;
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      const edited = await openCustomInputModal('全屏编辑文风调料盒', '', ta.value, true, '');
+      if (edited === null) return;
+      ta.value = edited; globalSettings.sideStoryStylePrompt = edited; saveGlobalSettings(); showToast('已保存调料盒', 'ok');
+    });
+
+    body.querySelector('#he-ss-attach-ctx')?.addEventListener('change', e => { attachContext = !!e.target.checked; });
+    body.querySelector('#he-ss-card-desc')?.addEventListener('change', async e => { d.ssAttachCardDesc = !!e.target.checked; await saveWorkingData(false); });
+    body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await saveWorkingData(false); });
+    body.querySelector('#he-ss-pick-wb-btn')?.addEventListener('click', () => { ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote; openSideStoryWbPickerModal(d, false); });
+    body.querySelector('#he-ss-enable-style')?.addEventListener('change', e => { globalSettings.enableSideStoryStyle = !!e.target.checked; saveGlobalSettings(); });
+    body.querySelector('#he-ss-save-style')?.addEventListener('click', e => {
+      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || '';
+      globalSettings.enableSideStoryStyle = !!body.querySelector('#he-ss-enable-style')?.checked;
+      saveGlobalSettings(); flashButtonSaved(e.currentTarget, '已保存'); showToast('已保存调料盒', 'ok');
+    });
+    body.querySelector('#he-ss-imp-preset')?.addEventListener('click', () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || '';
+      openImportStPresetModal('sidestyle');
+    });
+    body.querySelector('#he-ss-preset-sel')?.addEventListener('change', e => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      const found = getAllSideStoryPresets().find(p => p.id === e.target.value);
+      if (found) {
+        globalSettings.activeSideStoryId = found.id; globalSettings.customSideStoryPrompt = found.content;
+        globalSettings.customSideStoryRenderMode = found.renderMode || 'skin';
+        if (found.defLayout) globalSettings.ssSkinLayout = found.defLayout;
+        if (found.defPalette) globalSettings.ssSkinPalette = found.defPalette;
+        saveGlobalSettings(); renderBox(body);
+      }
+    });
+    body.querySelector('#he-ss-new-prm')?.addEventListener('click', async () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      const name = await openCustomInputModal('新建番外玩法', '请输入新模板名称：', '自定义番外玩法', false, '');
+      if (!name || !name.trim()) return;
+      const baseVal = body.querySelector('#he-ss-prompt-ta')?.value || ''; const rMode = body.querySelector('#he-ss-render-mode')?.value || 'skin';
+      const newId = 'ss_user_' + Date.now();
+      globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: rMode, name: name.trim(), content: baseVal });
+      globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = baseVal; globalSettings.customSideStoryRenderMode = rMode;
+      saveGlobalSettings(); renderBox(body); showToast(`已新建【${name.trim()}】`, 'ok');
+    });
+    body.querySelector('#he-ss-save-prm')?.addEventListener('click', async () => {
+      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
+      const curVal = body.querySelector('#he-ss-prompt-ta')?.value || ''; const rMode = body.querySelector('#he-ss-render-mode')?.value || 'skin';
+      if (curPrm.builtin) {
+        const copyName = await openCustomInputModal('另存为专属玩法', '请输入新名称：', curPrm.name.replace(/^\[.*?\]\s*/, '定制·'), false, '');
+        if (!copyName || !copyName.trim()) return;
+        const newId = 'ss_user_' + Date.now();
+        globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: rMode, name: copyName.trim(), content: curVal });
+        globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = curVal; globalSettings.customSideStoryRenderMode = rMode;
+        saveGlobalSettings(); renderBox(body); showToast(`已另存为【${copyName.trim()}】`, 'ok'); return;
+      }
+      const target = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id);
+      if (target) { target.content = curVal; target.renderMode = rMode; globalSettings.customSideStoryPrompt = curVal; globalSettings.customSideStoryRenderMode = rMode; saveGlobalSettings(); showToast(`已保存【${target.name}】`, 'ok'); }
+    });
+    body.querySelector('#he-ss-del-prm')?.addEventListener('click', () => {
+      if (curPrm.builtin) { showToast('内置模板不可删除', 'err'); return; }
+      globalSettings.sideStoryPresets = globalSettings.sideStoryPresets.filter(p => p.id !== curPrm.id);
+      globalSettings.activeSideStoryId = BUILTIN_SIDE_STORIES[0].id; globalSettings.customSideStoryPrompt = BUILTIN_SIDE_STORIES[0].content; globalSettings.customSideStoryRenderMode = 'skin';
+      saveGlobalSettings(); renderBox(body); showToast('已删除自定义玩法', 'ok');
+    });
+
+    body.querySelector('#he-ss-run-btn')?.addEventListener('click', async () => {
+      const flInp = body.querySelector('#he-ss-ctx-floors');
+      if (flInp) globalSettings.ssContextFloors = Math.max(0, Math.min(200, parseInt(flInp.value, 10) || 15));
+      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value ?? globalSettings.sideStoryStylePrompt;
+      saveGlobalSettings();
+      const runBtn = body.querySelector('#he-ss-run-btn');
+      const customObj = { name: curPrm.name, renderMode: body.querySelector('#he-ss-render-mode')?.value || 'skin', defLayout: globalSettings.ssSkinLayout, defPalette: globalSettings.ssSkinPalette, content: (body.querySelector('#he-ss-prompt-ta')?.value || '').trim() };
+      const extra = (body.querySelector('#he-ss-extra-note')?.value || '').trim(); ssDraftExtraNote = extra;
+      if (runBtn) runBtn.innerHTML = `${ICONS.spark} <span>创作中...</span>`;
+      const okStory = await executeSideStoryGeneration(d, customObj, extra, attachContext, len => { if (runBtn && document.body.contains(runBtn)) runBtn.innerHTML = `${ICONS.spark} <span>${len}字...</span>`; }, false);
+      if (okStory) ssDraftExtraNote = '';
+    });
+
+    body.querySelector('#he-ss-blind-btn')?.addEventListener('click', async () => {
+      syncBlindPool();
+      const flInp = body.querySelector('#he-ss-ctx-floors');
+      if (flInp) globalSettings.ssContextFloors = Math.max(0, Math.min(200, parseInt(flInp.value, 10) || 15));
+      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value ?? globalSettings.sideStoryStylePrompt;
+      saveGlobalSettings();
+      const pickedPreset = pickRandomBlindSideStoryPreset(); const blindBtn = body.querySelector('#he-ss-blind-btn');
+      const extra = (body.querySelector('#he-ss-extra-note')?.value || '').trim(); ssDraftExtraNote = extra;
+      showToast(`盲盒抽中：${pickedPreset.name.replace(/^\[.*?\]\s*/, '')}`, 'ok');
+      if (blindBtn) blindBtn.innerHTML = `${ICONS.dice} <span>生成中...</span>`;
+      const okStory = await executeSideStoryGeneration(d, pickedPreset, extra, attachContext, len => { if (blindBtn && document.body.contains(blindBtn)) blindBtn.innerHTML = `${ICONS.dice} <span>${len}字...</span>`; }, false);
+      if (okStory) ssDraftExtraNote = '';
+    });
+
+    const findById = sid => loadSideStoryVault().find(x => x.id === sid);
+    body.querySelectorAll('[data-ss-full]').forEach(b => b.addEventListener('click', () => { const st = findById(b.getAttribute('data-ss-full')); if (st) openTheaterViewerModal(st); }));
+    body.querySelectorAll('[data-ss-rename]').forEach(b => b.addEventListener('click', async () => {
+      const list = loadSideStoryVault().slice(); const st = list.find(x => x.id === b.getAttribute('data-ss-rename')); if (!st) return;
+      const newT = await openCustomInputModal('修改番外标题', '', st.title || '', false, '');
+      if (newT === null || !newT.trim()) return;
+      st.title = newT.trim(); saveSideStoryVault(list); renderBox(body); showToast('已更新标题', 'ok');
+    }));
+    body.querySelectorAll('[data-ss-html]').forEach(b => b.addEventListener('click', () => { const st = findById(b.getAttribute('data-ss-html')); if (st) { downloadStandaloneHtmlCard(st); showToast('已导出 .html', 'ok'); } }));
+    body.querySelectorAll('[data-ss-copy]').forEach(b => b.addEventListener('click', async () => {
+      const st = findById(b.getAttribute('data-ss-copy')); if (!st) return;
+      const plain = !storyContainsRawHtml(st) ? normalizeTextForSkinEngine(st.content) : extractPlainTextFromHtml(st.content);
+      if (await copyTextSafe(plain || st.content || '')) showToast('已复制纯文本', 'ok');
+    }));
+    body.querySelectorAll('[data-ss-del]').forEach(b => b.addEventListener('click', () => { saveSideStoryVault(loadSideStoryVault().filter(x => x.id !== b.getAttribute('data-ss-del'))); renderBox(body); showToast('已移除番外', 'ok'); }));
+    body.querySelectorAll('[data-ss-follow]').forEach(b => b.addEventListener('click', async () => {
+      if (isSummarizing) { showToast('已有任务进行中', 'err'); return; }
+      const list = loadSideStoryVault().slice(); const st = list.find(x => x.id === b.getAttribute('data-ss-follow')); if (!st) return;
+      const ask = await openCustomInputModal(`追问彩蛋 · 《${st.title || '番外'}》`, '输入你想探查的后续或背面涂改痕迹：', '翻看纸张背面被涂掉的一行小字与TA写完后的隐秘反应', true, '');
+      if (!ask || !ask.trim()) return;
+      isSummarizing = true; updateFabBusyBadge(true, '续写彩蛋'); b.innerHTML = `<span>续写中...</span>`;
+      const isStSkin = !storyContainsRawHtml(st);
+      const sys = isStSkin ? `请针对追问续写一段 250~550 字纯文本彩蛋补遗（可用 ~~划掉的字~~ 与 [批：心理批注]，严禁输出HTML标签）。` : `请针对追问设计一段内联 style HTML 彩蛋补遗卡片（250~550字，严禁 <script>）。`;
+      const prevPlain = isStSkin ? normalizeTextForSkinEngine(st.content) : extractPlainTextFromHtml(st.content);
+      const usr = `【角色(${st.charName || ''})心智】\n${buildDynamicControlBlock(d, false, false)}\n\n【原番外摘要】\n${prevPlain.slice(0, 1200)}\n\n【追问要求】\n${ask.trim()}`;
+      const res = await callCleanLLM(sys, usr, len => updateFabBusyBadge(true, `${len}字`), true, '番外彩蛋续写');
+      isSummarizing = false; updateFabBusyBadge(false);
+      if (!res?.text) { if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook(); return; }
+      const appendix = stripModelReasoningBlocks(res.text).replace(/<!--\s*(?:TITLE|COORDS|EPIGRAPH|AMBIENT)\s*[:：][\s\S]*?-->/gi, '').trim();
+      st.content = isStSkin ? `${st.content}\n\n> ✦ 追问彩蛋（${ask.trim().slice(0, 22)}）\n\n${appendix}` : `${st.content}\n<div style="margin-top:14px;">${appendix}</div>`;
+      saveSideStoryVault(list); if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
+      flashFabDoneCheckmark(); showToast(`彩蛋已追加 · 点此查看`, 'ok', () => openTheaterViewerModal(st), 4500);
+    }));
+  }
+  openSubModal(`心动番外总馆`, `<div></div>`, false, body => {
+    body.addEventListener('click', e => { const red = e.target.closest('.he-redact-bar'); if (red) { e.stopPropagation(); red.classList.toggle('is-open'); } });
+    renderBox(body);
+  });
+}
+// === [v1.9.1 纯净救援版 第 6A 段到此完整结束！回“继续”发第 6B 段] ===
+ // === [v1.9.1 第 6B 段起点：紧接第 6A 段末尾粘贴（openThemePickerModal ~ mountFullPanelDOM）] ===
 
 function openThemePickerModal() {
   const cur = globalSettings.theme || 'auto';
@@ -3774,7 +4892,7 @@ function openDiagnosticModal() {
     const wrap = body.querySelector('#he-diag-detail-wrap');
     if (!wrap) return;
     if (!diagnosticLogs.length) { wrap.innerHTML = `<div class="he-hint">本次打开酒馆后尚未发起过独立 API 请求。</div>`; return; }
-    const item = diagnosticLogs[activeIdx] || diagnosticLogs.at(0);
+    const item = diagnosticLogs[activeIdx] || diagnosticLogs[0];
     const p = item.parsedObj; let foldsHtml = '';
     if (p && !Array.isArray(p)) {
       const actText = p.newAct ? `标题：${p.newAct.title || ''}\n唤醒词：${p.newAct.keywords || ''}\n\n${p.newAct.summary || ''}` : '未生成分幕';
@@ -3793,1357 +4911,6 @@ function openDiagnosticModal() {
       body.querySelectorAll('[data-diag-idx]').forEach((b, i) => b.classList.toggle('he-btn-primary', i === activeIdx));
       renderLogItem(body);
     }));
-  });
-}
-// === [v1.8.9 第 5 段到此完整结束！回复“继续”获取第 6 段] ===
- // === [v1.8.9 第 6 段起点：紧接第 5 段末尾粘贴（第 7 节中篇：60帧色环+分类网格+缩放双轴阅读器）] ===
-
-let cachedStageSelection = '';
-let selectionWatcherBound = false;
-
-function ensureStageSelectionWatcher() {
-  if (selectionWatcherBound) return;
-  selectionWatcherBound = true;
-  document.addEventListener('selectionchange', () => {
-    try {
-      const viewer = document.getElementById('he-theater-viewer');
-      if (!viewer || !viewer.classList.contains('he-open')) return;
-      const sel = window.getSelection?.();
-      if (!sel || !sel.rangeCount) return;
-      const txt = String(sel.toString() || '').replace(/[\r\n]+/g, ' ').trim();
-      if (!txt || txt.length > 48) return;
-      const stage = document.getElementById('he-tv-stage');
-      if (stage && (stage.contains(sel.anchorNode) || stage.contains(sel.focusNode))) {
-        cachedStageSelection = txt;
-      }
-    } catch (_) {}
-  });
-}
-
-let cachedWheelImageData = null;
-
-function drawHueSatWheelOnCanvas(cv, curH, curS, curL) {
-  if (!cv) return;
-  const size = 116;
-  const r = size / 2;
-  const c2d = cv.getContext('2d');
-  if (!cachedWheelImageData) {
-    const imgData = c2d.createImageData(size, size);
-    const data = imgData.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const dx = x - r + 0.5;
-        const dy = y - r + 0.5;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const idx = (y * size + x) * 4;
-        if (dist > r) {
-          data[idx + 3] = 0;
-          continue;
-        }
-        const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
-        const sat = Math.min(100, (dist / r) * 100);
-        const hex = hslToHex(hue, sat, 52);
-        const num = parseInt(hex.slice(1), 16);
-        data[idx] = (num >> 16) & 255;
-        data[idx + 1] = (num >> 8) & 255;
-        data[idx + 2] = num & 255;
-        data[idx + 3] = dist > r - 1.2 ? Math.round((r - dist) * 210) : 255;
-      }
-    }
-    cachedWheelImageData = imgData;
-  }
-  c2d.clearRect(0, 0, size, size);
-  c2d.putImageData(cachedWheelImageData, 0, 0);
-
-  const rad = (curH * Math.PI) / 180;
-  const dist = (Math.max(0, Math.min(100, curS)) / 100) * (r - 4);
-  const px = r + Math.cos(rad) * dist;
-  const py = r + Math.sin(rad) * dist;
-  c2d.beginPath();
-  c2d.arc(px, py, 5.5, 0, Math.PI * 2);
-  c2d.fillStyle = hslToHex(curH, curS, curL);
-  c2d.fill();
-  c2d.lineWidth = 2;
-  c2d.strokeStyle = curL > 55 ? '#1a1a1d' : '#ffffff';
-  c2d.stroke();
-}
-
-function openTheaterViewerModal(storyObj) {
-  ensureMainPanelMounted();
-  ensureStageSelectionWatcher();
-  cachedStageSelection = '';
-
-  const viewer = document.getElementById('he-theater-viewer');
-  const titleEl = document.getElementById('he-tv-title');
-  const drawerEl = document.getElementById('he-tv-skin-drawer');
-  const toggleBtn = document.getElementById('he-tv-toggle-skin');
-  const brushTopBtn = document.getElementById('he-tv-brush-btn');
-  const bodyEl = document.getElementById('he-tv-body');
-  if (!viewer || !titleEl || !bodyEl || !storyObj) return;
-
-  const hasRawHtml = storyContainsRawHtml(storyObj);
-  let forceSkinView = !hasRawHtml;
-  let drawerOpen = false;
-  let expandPanel = '';
-  let wheelTarget = 'paper';
-  let stageRafId = 0;
-  const savedScrollMap = { lay: 0, pal: 0, fnt: 0, tfnt: 0, sz: 0, hero: 0, bg: 0 };
-
-  const effInit = getStoryEffectiveSkinCfg(storyObj);
-  let curCfg = JSON.parse(JSON.stringify(effInit.cfg));
-
-  function getActivePalObjNow() {
-    return getStoryEffectiveSkinCfg(storyObj, curCfg).palObj;
-  }
-
-  function syncTopModalTitle() {
-    const prefix = (curCfg.showCharAttr && storyObj.charName) ? `[${storyObj.charName}] ` : '';
-    titleEl.textContent = `${prefix}${storyObj.title || '番外手札'}`;
-    if (brushTopBtn) {
-      const cnt = Array.isArray(curCfg.spanRules) ? curCfg.spanRules.length : 0;
-      brushTopBtn.style.display = forceSkinView ? 'inline-flex' : 'none';
-      brushTopBtn.classList.toggle('he-btn-primary', cnt > 0);
-      brushTopBtn.innerHTML = `${ICONS.edit} <span>混排${cnt ? '(' + cnt + ')' : ''}</span>`;
-    }
-  }
-  syncTopModalTitle();
-
-  function captureDrawerScrollPositions() {
-    if (!drawerEl) return;
-    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
-      const k = el.getAttribute('data-scroll-key');
-      if (k) savedScrollMap[k] = el.scrollLeft;
-    });
-  }
-
-  function restoreDrawerScrollPositions(autoCenterFirstOpen) {
-    if (!drawerEl) return;
-    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(el => {
-      const k = el.getAttribute('data-scroll-key');
-      if (!k) return;
-      if (autoCenterFirstOpen && savedScrollMap[k] === 0) {
-        const activeBtn = el.querySelector('.is-on');
-        if (activeBtn && activeBtn.offsetLeft > el.clientWidth * 0.65) {
-          savedScrollMap[k] = Math.max(0, activeBtn.offsetLeft - Math.round(el.clientWidth * 0.35));
-        }
-      }
-      el.scrollLeft = savedScrollMap[k] || 0;
-    });
-  }
-
-  function persistSkinToVault() {
-    const vault = loadSideStoryVault().slice();
-    const found = vault.find(x => x.id === storyObj.id);
-    if (found) {
-      found.skinCfg = JSON.parse(JSON.stringify(curCfg));
-      if (!hasRawHtml) found.renderMode = 'skin';
-      saveSideStoryVault(vault);
-    }
-    storyObj.skinCfg = JSON.parse(JSON.stringify(curCfg));
-    globalSettings.ssSkinLayout = curCfg.layout;
-    globalSettings.ssSkinPalette = curCfg.palette;
-    globalSettings.ssCustomPalObj = curCfg.customPalObj || null;
-    globalSettings.ssSkinFont = curCfg.font;
-    globalSettings.ssTitleFont = curCfg.titleFont || 'same';
-    globalSettings.ssSkinSize = curCfg.size;
-    globalSettings.ssShowCharAttr = !!curCfg.showCharAttr;
-    globalSettings.ssHeroMode = curCfg.heroMode || 'off';
-    globalSettings.ssHeroHeight = Number(curCfg.heroHeight) || 250;
-    globalSettings.ssHeroScale = Number(curCfg.heroScale) || 100;
-    globalSettings.ssHeroPosX = Number(curCfg.heroPosX ?? 50);
-    globalSettings.ssHeroPos = Number(curCfg.heroPos ?? 18);
-    globalSettings.ssHeroFeather = Number(curCfg.heroFeather ?? 55);
-    globalSettings.ssHeroBlur = Number(curCfg.heroBlur ?? 0);
-    globalSettings.ssHeroAssetId = curCfg.heroAssetId || '';
-    globalSettings.ssBgMode = curCfg.bgMode || 'off';
-    globalSettings.ssBgOpacity = Number(curCfg.bgOpacity ?? 85);
-    globalSettings.ssBgScale = Number(curCfg.bgScale) || 100;
-    globalSettings.ssBgRepeat = curCfg.bgRepeat || 'repeat';
-    globalSettings.ssBgAssetId = curCfg.bgAssetId || '';
-    globalSettings.ssShowHeroAvatar = curCfg.heroMode === 'avatar';
-    saveGlobalSettings();
-    syncTopModalTitle();
-    if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
-  }
-
-  function syncToggleBtnLabel() {
-    if (!toggleBtn) return;
-    toggleBtn.classList.toggle('he-btn-primary', drawerOpen);
-    toggleBtn.innerHTML = `${ICONS.palette} <span>${drawerOpen ? '收起' : '装帧'}</span>`;
-  }
-
-  function triggerOpenSpanBrush() {
-    const liveSel = String(window.getSelection?.()?.toString() || '').replace(/[\r\n]+/g, ' ').trim();
-    const pickedWord = liveSel || cachedStageSelection;
-    openSpanBrushModal(curCfg, pickedWord, () => {
-      persistSkinToVault();
-      if (drawerOpen) renderDrawerControls(false);
-      refreshStageOnly(true);
-    });
-  }
-
-  if (brushTopBtn) {
-    brushTopBtn.onclick = e => { e.stopPropagation(); triggerOpenSpanBrush(); };
-  }
-
-  function buildFontCategoryGridHtml(allFonts, curVal, attrName, includeSame) {
-    const groups = [
-      { key: 'song', title: '清瘦宋明 · 正文耐读' },
-      { key: 'calli', title: '江湖行楷 · 手写书法' },
-      { key: 'en', title: '西文花体 · 画报混排' },
-      { key: 'other', title: '现代黑体 & 自添字库' }
-    ];
-    let html = `<div class="he-expand-box">`;
-    if (includeSame) {
-      html += `<div class="he-row"><button type="button" class="he-pill-chip ${curVal === 'same' ? 'is-on' : ''}" ${attrName}="same">跟随正文字体</button></div>`;
-    }
-    groups.forEach(g => {
-      const items = allFonts.filter(f => (g.key === 'other' ? (f.cat === 'other' || f.cat === 'custom' || !f.cat) : f.cat === g.key));
-      if (!items.length) return;
-      html += `<div style="font-size:11px; color:var(--he-muted); font-weight:600; margin-top:2px;">${g.title}</div><div class="he-expand-grid">` +
-        items.map(f => `<button type="button" class="he-pill-chip ${curVal === f.id ? 'is-on' : ''}" ${attrName}="${escapeHtml(f.id)}" style="justify-content:center !important;">${escapeHtml(f.short)}</button>`).join('') +
-        `</div>`;
-    });
-    html += `</div>`;
-    return html;
-  }
-
-  function renderDrawerControls(isFirstExpand) {
-    if (!drawerEl) return;
-    if (!isFirstExpand) captureDrawerScrollPositions();
-    drawerEl.classList.toggle('he-open', drawerOpen);
-    syncToggleBtnLabel();
-    if (!drawerOpen) return;
-
-    if (!forceSkinView && hasRawHtml) {
-      drawerEl.innerHTML = `
-        <div class="he-row" style="justify-content:space-between; width:100%;">
-          <span class="he-hint">当前正在浏览「AI 原版网页排版」（原始代码完好保留）</span>
-          <button type="button" class="he-btn he-btn-primary" id="he-tv-try-skin">${ICONS.palette} <span>试穿换肤书页卡片</span></button>
-        </div>`;
-      drawerEl.querySelector('#he-tv-try-skin')?.addEventListener('click', e => {
-        e.stopPropagation();
-        forceSkinView = true; syncTopModalTitle(); renderDrawerControls(true); refreshStageOnly(true);
-      });
-      return;
-    }
-
-    const allFonts = getAllAvailableSkinFonts();
-    const customPals = loadCustomPalettes();
-    const heroAssets = loadHeroAssets();
-    const bgAssets = loadBgAssets();
-
-    const layPills = SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}">${escapeHtml(x.short)}</button>`).join('');
-    const builtinSwatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
-    const customSwatches = customPals.map(p => `
-      <span class="he-asset-wrap">
-        <button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>
-        <button type="button" class="he-mini-del" data-del-cpal="${escapeHtml(p.id)}" title="直接删除此自定色卡">×</button>
-      </span>`).join('');
-
-    const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
-    const curTitleFnt = curCfg.titleFont || 'same';
-    const titleFntPills = `<button type="button" class="he-pill-chip ${curTitleFnt === 'same' ? 'is-on' : ''}" data-tv-tfnt="same">同正文</button>` +
-      allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curTitleFnt ? 'is-on' : ''}" data-tv-tfnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
-    const szPills = SS_SIZES.map(s => `<button type="button" class="he-pill-chip ${s.id === curCfg.size ? 'is-on' : ''}" data-tv-sz="${s.id}">${escapeHtml(s.short)}</button>`).join('');
-
-    const heroThumbs = heroAssets.map(a => `
-      <span class="he-asset-wrap">
-        <button type="button" class="he-asset-thumb ${curCfg.heroMode === 'custom' && curCfg.heroAssetId === a.id ? 'is-on' : ''}" data-tv-hero-ast="${escapeHtml(a.id)}" title="点击启用此顶图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>
-        <button type="button" class="he-mini-del" data-del-hero-id="${escapeHtml(a.id)}" title="直接删除此图">×</button>
-      </span>`).join('');
-
-    const bgThumbs = bgAssets.map(a => `
-      <span class="he-asset-wrap">
-        <button type="button" class="he-asset-thumb ${curCfg.bgMode === 'custom' && curCfg.bgAssetId === a.id ? 'is-on' : ''}" data-tv-bg-ast="${escapeHtml(a.id)}" title="点击启用此透底图"><img src="${escapeHtml(a.dataUrl)}" alt=""/></button>
-        <button type="button" class="he-mini-del" data-del-bg-id="${escapeHtml(a.id)}" title="直接删除此图">×</button>
-      </span>`).join('');
-    const repLabelMap = { repeat: '平铺不拉伸', cover: '单张铺满', top: '顶部单张' };
-
-    const activePalNow = getActivePalObjNow();
-    const curTargetHex = wheelTarget === 'text' ? activePalNow.text : (wheelTarget === 'accent' ? activePalNow.accent : activePalNow.paper);
-    const curHsl = hexToHsl(curTargetHex);
-
-    const wheelPanelHtml = expandPanel === 'pal_wheel' ? `
-      <div class="he-expand-box" id="he-wheel-panel">
-        <div class="he-row" style="justify-content:space-between;">
-          <div class="he-row">
-            <button type="button" class="he-pill-chip ${wheelTarget === 'paper' ? 'is-on' : ''}" data-wh-target="paper">调纸底(智能配字)</button>
-            <button type="button" class="he-pill-chip ${wheelTarget === 'text' ? 'is-on' : ''}" data-wh-target="text">单调字色</button>
-            <button type="button" class="he-pill-chip ${wheelTarget === 'accent' ? 'is-on' : ''}" data-wh-target="accent">单调强调色</button>
-          </div>
-          <button type="button" class="he-btn he-btn-primary" id="he-wh-save-card" style="height:26px !important; min-height:26px !important; padding:0 9px !important;">${ICONS.plus} <span>存为色卡</span></button>
-        </div>
-        <div class="he-row" style="gap:14px !important; align-items:center !important; flex-wrap:nowrap !important;">
-          <canvas id="he-hsl-wheel-cv" width="116" height="116" style="width:116px !important; height:116px !important; flex:0 0 116px !important; border-radius:50% !important; cursor:crosshair !important; touch-action:none !important; box-shadow:0 2px 10px rgba(0,0,0,0.35) !important;"></canvas>
-          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
-            <div class="he-row" style="justify-content:space-between;">
-              <span class="he-hint">明度深浅 (<span id="he-wh-l-lbl">${curHsl.l}</span>%)</span>
-              <input class="he-input he-inline-inp" id="he-wh-hex-inp" value="${escapeHtml(curTargetHex)}" style="width:86px !important; height:25px !important; padding:2px 6px !important; font-family:monospace; font-size:12px !important;" />
-            </div>
-            <input type="range" id="he-wh-l-range" min="4" max="98" value="${curHsl.l}" style="width:100% !important; accent-color:var(--he-accent) !important;" />
-            <div class="he-hint">拖动左侧色环选色相饱和度，拉动滑块调节明暗，下方卡片实时跟手变色！</div>
-          </div>
-        </div>
-      </div>` : '';
-
-    const layExpandHtml = expandPanel === 'lay'
-      ? `<div class="he-expand-box"><div class="he-expand-grid">${SS_LAYOUTS.map(x => `<button type="button" class="he-pill-chip ${x.id === curCfg.layout ? 'is-on' : ''}" data-tv-lay="${x.id}" style="justify-content:center !important;">${escapeHtml(x.short)}</button>`).join('')}</div></div>`
-      : '';
-    const fntExpandHtml = expandPanel === 'fnt' ? buildFontCategoryGridHtml(allFonts, curCfg.font, 'data-tv-fnt', false) : '';
-    const tfntExpandHtml = expandPanel === 'tfnt' ? buildFontCategoryGridHtml(allFonts, curTitleFnt, 'data-tv-tfnt', true) : '';
-
-    drawerEl.innerHTML = `
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">版式</span>
-        <div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>
-        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 7px !important;"><span>工坊</span></button>` : ''}
-        <button type="button" class="he-pill-chip ${expandPanel === 'lay' ? 'is-on' : ''}" data-tv-exp="lay">${expandPanel === 'lay' ? '收起▲' : '全部▼'}</button>
-      </div>
-      ${layExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">纸墨</span>
-        <div class="he-chip-scroll" data-scroll-key="pal">${customSwatches}${builtinSwatches}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'pal_wheel' || curCfg.palette === 'custom_live' ? 'is-on' : ''}" data-tv-exp="pal_wheel">${expandPanel === 'pal_wheel' ? '收色环▲' : '🎨色环'}</button>
-      </div>
-      ${wheelPanelHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">正文</span>
-        <div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'fnt' ? 'is-on' : ''}" data-tv-exp="fnt">${expandPanel === 'fnt' ? '收起▲' : '全部▼'}</button>
-        <button type="button" class="he-btn" id="he-tv-add-font" style="height:26px !important; min-height:26px !important; padding:0 7px !important;">${ICONS.plus}<span>字库</span></button>
-      </div>
-      ${fntExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">标题</span>
-        <div class="he-chip-scroll" data-scroll-key="tfnt">${titleFntPills}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'tfnt' ? 'is-on' : ''}" data-tv-exp="tfnt">${expandPanel === 'tfnt' ? '收起▲' : '全部▼'}</button>
-      </div>
-      ${tfntExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">字号</span>
-        <div class="he-chip-scroll" data-scroll-key="sz">
-          ${szPills}
-          <button type="button" class="he-pill-chip ${(curCfg.spanRules && curCfg.spanRules.length) ? 'is-on' : ''}" id="he-tv-drawer-brush">混排笔(${(curCfg.spanRules || []).length})</button>
-          <button type="button" class="he-pill-chip ${curCfg.showCharAttr ? 'is-on' : ''}" id="he-tv-toggle-attr">${curCfg.showCharAttr ? '署名:显' : '署名:隐'}</button>
-          ${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}
-        </div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">顶图</span>
-        <div class="he-chip-scroll" data-scroll-key="hero">
-          <input type="file" id="he-tv-up-hero" accept="image/*" style="display:none !important;" />
-          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'off' ? 'is-on' : ''}" data-tv-hmode="off">关</button>
-          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'avatar' ? 'is-on' : ''}" data-tv-hmode="avatar">角色头像</button>
-          <button type="button" class="he-pill-chip" id="he-tv-btn-up-hero">+选顶图</button>
-          ${heroThumbs}
-          ${curCfg.heroMode !== 'off' ? `
-            <span class="he-num-chip" title="画面缩放比例 (50~300%，放大>100%可解锁竖图左右平移，<100%自动开启左右柔边)">缩<input type="number" id="he-tv-inp-hsc" min="50" max="300" value="${curCfg.heroScale ?? 100}" />%</span>
-            <span class="he-num-chip" title="水平左右移动 (0=最左, 50=居中, 100=最右)">横X<input type="number" id="he-tv-inp-hpx" min="0" max="100" value="${curCfg.heroPosX ?? 50}" />%</span>
-            <span class="he-num-chip" title="垂直上下移动 (0=最顶, 18=露眉眼, 50=居中, 100=最底)">纵Y<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos ?? 18}" />%</span>
-            <span class="he-num-chip" title="顶图框高度 (60~600px)">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span>
-            <span class="he-num-chip" title="底部羽化比例 (0~95%)">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span>
-            <span class="he-num-chip" title="画面柔焦模糊 (0~15px)">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>
-          ` : ''}
-        </div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">透底</span>
-        <div class="he-chip-scroll" data-scroll-key="bg">
-          <input type="file" id="he-tv-up-bg" accept="image/*" style="display:none !important;" />
-          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'off' ? 'is-on' : ''}" data-tv-bgmode="off">纯纸无图</button>
-          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'tavern' ? 'is-on' : ''}" data-tv-bgmode="tavern">酒馆背景</button>
-          <button type="button" class="he-pill-chip" id="he-tv-btn-up-bg">+选透底图</button>
-          ${bgThumbs}
-          ${curCfg.bgMode !== 'off' ? `
-            <span class="he-num-chip" title="纸雾遮罩浓度 (0=无遮罩原图直出, 85=柔和雾透)">纸雾<input type="number" id="he-tv-inp-bgop" min="0" max="100" value="${curCfg.bgOpacity}" />%</span>
-            <span class="he-num-chip" title="背景底纹缩放比例 (20~250%)">缩放<input type="number" id="he-tv-inp-bgsc" min="20" max="250" value="${curCfg.bgScale}" />%</span>
-            <button type="button" class="he-pill-chip is-on" id="he-tv-cycle-bgrep">${repLabelMap[curCfg.bgRepeat] || '平铺不拉伸'}</button>
-          ` : ''}
-        </div>
-      </div>`;
-
-    restoreDrawerScrollPositions(!!isFirstExpand);
-
-    drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(sc => {
-      sc.addEventListener('scroll', () => {
-        const k = sc.getAttribute('data-scroll-key');
-        if (k) savedScrollMap[k] = sc.scrollLeft;
-      }, { passive: true });
-    });
-
-    drawerEl.querySelectorAll('[data-tv-exp]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const targetExp = b.getAttribute('data-tv-exp');
-      expandPanel = (expandPanel === targetExp) ? '' : targetExp;
-      renderDrawerControls(false);
-    }));
-
-    if (expandPanel === 'pal_wheel') {
-      const wheelCv = drawerEl.querySelector('#he-hsl-wheel-cv');
-      const lRange = drawerEl.querySelector('#he-wh-l-range');
-      const lLbl = drawerEl.querySelector('#he-wh-l-lbl');
-      const hexInp = drawerEl.querySelector('#he-wh-hex-inp');
-      let liveH = curHsl.h, liveS = curHsl.s, liveL = curHsl.l;
-      drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
-
-      const applyWheelHex = newHex => {
-        const basePal = getActivePalObjNow();
-        curCfg.customPalObj = buildSmartPaletteFromPaperHex(basePal.paper, basePal, wheelTarget, newHex);
-        curCfg.palette = 'custom_live';
-        if (hexInp && document.activeElement !== hexInp) hexInp.value = newHex;
-        if (lLbl) lLbl.textContent = String(liveL);
-        drawHueSatWheelOnCanvas(wheelCv, liveH, liveS, liveL);
-        refreshStageOnly(false);
-      };
-
-      let wheelDragging = false;
-      const pickFromPointer = ev => {
-        const rect = wheelCv.getBoundingClientRect();
-        const r = rect.width / 2;
-        const dx = ev.clientX - rect.left - r;
-        const dy = ev.clientY - rect.top - r;
-        liveH = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
-        liveS = Math.round(Math.min(100, (Math.sqrt(dx * dx + dy * dy) / r) * 100));
-        applyWheelHex(hslToHex(liveH, liveS, liveL));
-      };
-      wheelCv?.addEventListener('pointerdown', ev => {
-        ev.stopPropagation(); wheelDragging = true;
-        try { wheelCv.setPointerCapture(ev.pointerId); } catch (_) {}
-        pickFromPointer(ev);
-      });
-      wheelCv?.addEventListener('pointermove', ev => { if (wheelDragging) pickFromPointer(ev); });
-      const endWheelDrag = ev => {
-        if (!wheelDragging) return;
-        wheelDragging = false;
-        try { wheelCv.releasePointerCapture(ev.pointerId); } catch (_) {}
-        persistSkinToVault();
-      };
-      wheelCv?.addEventListener('pointerup', endWheelDrag);
-      wheelCv?.addEventListener('pointercancel', endWheelDrag);
-
-      lRange?.addEventListener('input', () => {
-        liveL = parseInt(lRange.value, 10) || 50;
-        applyWheelHex(hslToHex(liveH, liveS, liveL));
-      });
-      lRange?.addEventListener('change', () => persistSkinToVault());
-
-      hexInp?.addEventListener('change', () => {
-        let v = (hexInp.value || '').trim();
-        if (/^[0-9a-fA-F]{6}$/.test(v)) v = '#' + v;
-        if (/^#[0-9a-fA-F]{3,6}$/.test(v)) {
-          const parsed = hexToHsl(v);
-          liveH = parsed.h; liveS = parsed.s; liveL = parsed.l;
-          if (lRange) lRange.value = String(liveL);
-          applyWheelHex(v);
-          persistSkinToVault();
-        }
-      });
-
-      drawerEl.querySelectorAll('[data-wh-target]').forEach(b => b.addEventListener('click', e => {
-        e.stopPropagation();
-        wheelTarget = b.getAttribute('data-wh-target') || 'paper';
-        renderDrawerControls(false);
-      }));
-
-      drawerEl.querySelector('#he-wh-save-card')?.addEventListener('click', e => {
-        e.stopPropagation();
-        const palNow = getActivePalObjNow();
-        const list = loadCustomPalettes().slice();
-        const newId = 'cpal_' + Date.now();
-        const savedCard = Object.assign({}, palNow, {
-          id: newId,
-          short: '自定' + (list.length + 1),
-          name: `自定色卡 #${list.length + 1} (${palNow.paper})`
-        });
-        list.unshift(savedCard);
-        saveCustomPalettes(list);
-        curCfg.palette = newId;
-        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-        showToast('已存入纸墨色板！（点右上角×可随时移除）', 'ok');
-      });
-    }
-
-    drawerEl.querySelectorAll('[data-tv-lay]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.layout = b.getAttribute('data-tv-lay');
-      if (expandPanel === 'lay') expandPanel = '';
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelectorAll('[data-tv-pal]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.palette = b.getAttribute('data-tv-pal');
-      const hitPal = getAllAvailablePalettes().find(x => x.id === curCfg.palette);
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-      if (hitPal) showToast(`纸墨：${hitPal.short}`, 'ok', null, 1200);
-    }));
-    drawerEl.querySelectorAll('[data-del-cpal]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const cid = b.getAttribute('data-del-cpal');
-      saveCustomPalettes(loadCustomPalettes().filter(x => x.id !== cid));
-      if (curCfg.palette === cid) curCfg.palette = 'warm_book';
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-      showToast('已删除该自定色卡', 'ok');
-    }));
-
-    drawerEl.querySelectorAll('[data-tv-fnt]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.font = b.getAttribute('data-tv-fnt');
-      ensureCloudFontLoaded(curCfg.font);
-      if (expandPanel === 'fnt') expandPanel = '';
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelectorAll('[data-tv-tfnt]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.titleFont = b.getAttribute('data-tv-tfnt') || 'same';
-      if (curCfg.titleFont !== 'same') ensureCloudFontLoaded(curCfg.titleFont);
-      if (expandPanel === 'tfnt') expandPanel = '';
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelectorAll('[data-tv-sz]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.size = b.getAttribute('data-tv-sz');
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelector('#he-tv-drawer-brush')?.addEventListener('click', e => {
-      e.stopPropagation(); triggerOpenSpanBrush();
-    });
-    drawerEl.querySelector('#he-tv-toggle-attr')?.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.showCharAttr = !curCfg.showCharAttr;
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    });
-
-    drawerEl.querySelectorAll('[data-tv-hmode]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation(); curCfg.heroMode = b.getAttribute('data-tv-hmode');
-      if (curCfg.heroMode === 'avatar' && !getActiveCharacterAvatarUrl(storyObj.charName || getCtx().name2 || '')) {
-        showToast('未检测到当前角色头像，可进聊天窗或点 +选顶图', 'err');
-      }
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-
-    const bindNumLive = (sel, field, minV, maxV, defV, isFloat) => {
-      const inp = drawerEl.querySelector(sel);
-      if (!inp) return;
-      inp.addEventListener('input', () => {
-        const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10);
-        if (!isNaN(v) && v >= minV && v <= maxV) { curCfg[field] = v; refreshStageOnly(false); }
-      });
-      inp.addEventListener('change', () => {
-        const v = isFloat ? parseFloat(inp.value) : parseInt(inp.value, 10);
-        curCfg[field] = isNaN(v) ? defV : Math.max(minV, Math.min(maxV, v));
-        inp.value = String(curCfg[field]);
-        persistSkinToVault(); refreshStageOnly(true);
-      });
-    };
-
-    bindNumLive('#he-tv-inp-hsc', 'heroScale', 50, 300, 100, false);
-    bindNumLive('#he-tv-inp-hpx', 'heroPosX', 0, 100, 50, false);
-    bindNumLive('#he-tv-inp-hp', 'heroPos', 0, 100, 18, false);
-    bindNumLive('#he-tv-inp-hh', 'heroHeight', 60, 600, 250, false);
-    bindNumLive('#he-tv-inp-hf', 'heroFeather', 0, 95, 55, false);
-    bindNumLive('#he-tv-inp-hb', 'heroBlur', 0, 15, 0, true);
-    bindNumLive('#he-tv-inp-bgop', 'bgOpacity', 0, 100, 85, false);
-    bindNumLive('#he-tv-inp-bgsc', 'bgScale', 20, 250, 100, false);
-
-    const upHeroInp = drawerEl.querySelector('#he-tv-up-hero');
-    drawerEl.querySelector('#he-tv-btn-up-hero')?.addEventListener('click', e => { e.stopPropagation(); upHeroInp?.click(); });
-    upHeroInp?.addEventListener('change', async e => {
-      const f = Array.from(e.target.files || []).shift();
-      if (!f) return;
-      try {
-        const dataUrl = await compressVisualFileToDataUrl(f);
-        const list = loadHeroAssets().slice();
-        const newId = 'hero_' + Date.now();
-        list.unshift({ id: newId, dataUrl });
-        saveHeroAssets(list);
-        curCfg.heroMode = 'custom'; curCfg.heroAssetId = newId;
-        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-        showToast('顶图已启用！右侧可调缩放与横X/纵Y构图', 'ok');
-      } catch (_) { showToast('读取顶图失败', 'err'); }
-    });
-    drawerEl.querySelectorAll('[data-tv-hero-ast]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const aid = b.getAttribute('data-tv-hero-ast');
-      if (curCfg.heroMode === 'custom' && curCfg.heroAssetId === aid) curCfg.heroMode = 'off';
-      else { curCfg.heroMode = 'custom'; curCfg.heroAssetId = aid; }
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelectorAll('[data-del-hero-id]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const delId = b.getAttribute('data-del-hero-id');
-      saveHeroAssets(loadHeroAssets().filter(x => x.id !== delId));
-      if (curCfg.heroMode === 'custom' && curCfg.heroAssetId === delId) {
-        curCfg.heroAssetId = ''; curCfg.heroMode = 'off';
-      }
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-      showToast('已直接移除该顶图', 'ok');
-    }));
-
-    drawerEl.querySelectorAll('[data-tv-bgmode]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const m = b.getAttribute('data-tv-bgmode');
-      curCfg.bgMode = m;
-      if (m === 'tavern' && !getActiveTavernBgUrl()) showToast('未抓到酒馆背景图，可点 +选透底图', 'err');
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    const upBgInp = drawerEl.querySelector('#he-tv-up-bg');
-    drawerEl.querySelector('#he-tv-btn-up-bg')?.addEventListener('click', e => { e.stopPropagation(); upBgInp?.click(); });
-    upBgInp?.addEventListener('change', async e => {
-      const f = Array.from(e.target.files || []).shift();
-      if (!f) return;
-      try {
-        const dataUrl = await compressVisualFileToDataUrl(f);
-        const list = loadBgAssets().slice();
-        const newId = 'bg_' + Date.now();
-        list.unshift({ id: newId, dataUrl });
-        saveBgAssets(list);
-        curCfg.bgMode = 'custom'; curCfg.bgAssetId = newId;
-        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-        showToast('透底图已启用！', 'ok');
-      } catch (_) { showToast('读取透底图失败', 'err'); }
-    });
-    drawerEl.querySelectorAll('[data-tv-bg-ast]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const aid = b.getAttribute('data-tv-bg-ast');
-      if (curCfg.bgMode === 'custom' && curCfg.bgAssetId === aid) curCfg.bgMode = 'off';
-      else { curCfg.bgMode = 'custom'; curCfg.bgAssetId = aid; }
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    }));
-    drawerEl.querySelectorAll('[data-del-bg-id]').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const delId = b.getAttribute('data-del-bg-id');
-      saveBgAssets(loadBgAssets().filter(x => x.id !== delId));
-      if (curCfg.bgMode === 'custom' && curCfg.bgAssetId === delId) {
-        curCfg.bgAssetId = ''; curCfg.bgMode = 'off';
-      }
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-      showToast('已直接移除该透底图', 'ok');
-    }));
-
-    drawerEl.querySelector('#he-tv-cycle-bgrep')?.addEventListener('click', e => {
-      e.stopPropagation();
-      const order = ['repeat', 'cover', 'top'];
-      curCfg.bgRepeat = order[(order.indexOf(curCfg.bgRepeat || 'repeat') + 1) % order.length];
-      persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-    });
-    drawerEl.querySelector('#he-tv-add-font')?.addEventListener('click', e => {
-      e.stopPropagation();
-      openCustomFontManagerModal(newId => {
-        if (newId) curCfg.font = newId;
-        persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true);
-      });
-    });
-    drawerEl.querySelector('#he-tv-edit-tpl')?.addEventListener('click', e => {
-      e.stopPropagation();
-      openCustomSkinWorkshopModal(() => { curCfg.layout = 'custom_tpl'; persistSkinToVault(); renderDrawerControls(false); refreshStageOnly(true); });
-    });
-    drawerEl.querySelector('#he-tv-back-raw')?.addEventListener('click', e => {
-      e.stopPropagation();
-      forceSkinView = false; syncTopModalTitle(); renderDrawerControls(false); refreshStageOnly(true);
-      showToast('已无损切回原版 HTML！', 'ok');
-    });
-  }
-
-  function doFlushStageDom() {
-    ensureArtisticWebFontsLoaded(curCfg.font, curCfg.titleFont, curCfg.spanRules);
-    const existingStage = bodyEl.querySelector('#he-tv-stage');
-    if (existingStage) {
-      existingStage.innerHTML = renderStoryStageHtml(storyObj, forceSkinView, curCfg);
-    } else {
-      bodyEl.innerHTML = `
-        <div id="he-tv-img-result" style="display:none; width:100%; max-width:650px; margin-bottom:12px;" class="he-card"></div>
-        <div id="he-tv-stage" style="width:100%; display:flex; justify-content:center;">${renderStoryStageHtml(storyObj, forceSkinView, curCfg)}</div>`;
-    }
-  }
-
-  function refreshStageOnly(immediate) {
-    if (immediate) {
-      if (stageRafId) { cancelAnimationFrame(stageRafId); stageRafId = 0; }
-      doFlushStageDom();
-      return;
-    }
-    if (stageRafId) return;
-    stageRafId = requestAnimationFrame(() => {
-      stageRafId = 0;
-      doFlushStageDom();
-    });
-  }
-
-  bodyEl.onclick = e => {
-    const red = e.target.closest('.he-redact-bar');
-    if (red) { e.stopPropagation(); red.classList.toggle('is-open'); }
-  };
-
-  if (toggleBtn) {
-    toggleBtn.onclick = e => { e.stopPropagation(); drawerOpen = !drawerOpen; renderDrawerControls(drawerOpen); };
-  }
-
-  bodyEl.innerHTML = '';
-  renderDrawerControls(true);
-  refreshStageOnly(true);
-  viewer.classList.add('he-open');
-
-  const imgBtn = document.getElementById('he-tv-save-img');
-  const htmlBtn = document.getElementById('he-tv-save-html');
-  const copyBtn = document.getElementById('he-tv-copy-txt');
-
-  if (imgBtn) {
-    imgBtn.onclick = async e => {
-      e.stopPropagation();
-      const stageNode = bodyEl.querySelector('#he-tv-stage .he-stage-wrap') || bodyEl.querySelector('#he-tv-stage .he-theater-sandbox') || bodyEl.querySelector('#he-tv-stage');
-      const eff = getStoryEffectiveSkinCfg(storyObj, curCfg);
-      const outerBg = forceSkinView ? eff.palObj.bg : '#141519';
-      const fontIds = [eff.cfg.font];
-      if (eff.cfg.titleFont && eff.cfg.titleFont !== 'same') fontIds.push(eff.cfg.titleFont);
-      (eff.cfg.spanRules || []).forEach(r => { if (r?.font && r.font !== 'same') fontIds.push(r.font); });
-
-      const origHtml = imgBtn.innerHTML;
-      imgBtn.innerHTML = `<span>绘图中...</span>`;
-      try {
-        const dataUrl = await exportElementAsPngImage(stageNode, storyObj.title || '番外卡片', outerBg, fontIds);
-        const resBox = bodyEl.querySelector('#he-tv-img-result');
-        if (resBox && dataUrl) {
-          resBox.style.display = 'flex';
-          resBox.innerHTML = `
-            <div class="he-card-head">
-              <span>超清全字长图已生成！（长按下方图片即可保存至手机相册）</span>
-              <button type="button" class="he-btn" id="he-tv-hide-img">${ICONS.close}</button>
-            </div>
-            <img src="${dataUrl}" alt="番外长图" style="width:100%; height:auto; border-radius:6px; border:1px solid var(--he-border);" />`;
-          resBox.querySelector('#he-tv-hide-img')?.addEventListener('click', ev => { ev.stopPropagation(); resBox.style.display = 'none'; });
-          bodyEl.scrollTop = 0;
-        }
-        showToast('超清全字长图已生成！长按图片可存相册', 'ok');
-      } catch (err) {
-        downloadStandaloneHtmlCard(storyObj, forceSkinView, curCfg);
-        showErrorAlertModal('生成长图受限', '已自动为您导出独立 .html 纪念卡（用浏览器打开即可查看）！', String(err?.message || err));
-      } finally {
-        imgBtn.innerHTML = origHtml;
-      }
-    };
-  }
-  if (htmlBtn) htmlBtn.onclick = e => { e.stopPropagation(); downloadStandaloneHtmlCard(storyObj, forceSkinView, curCfg); showToast('已导出独立 .html 纪念卡', 'ok'); };
-  if (copyBtn) {
-    copyBtn.onclick = async e => {
-      e.stopPropagation();
-      const txt = forceSkinView ? normalizeTextForSkinEngine(storyObj.content || '') : extractPlainTextFromHtml(storyObj.content || '');
-      if (await copyTextSafe(txt || storyObj.content || '')) showToast('已复制番外正文', 'ok');
-    };
-  }
-}
-
-function closeTheaterViewerModal() {
-  try { document.activeElement?.blur?.(); } catch (_) {}
-  document.getElementById('he-theater-viewer')?.classList.remove('he-open');
-}
-
-function openSideStoryWbPickerModal(d, fromSummaryTab) {
-  const books = getFastWorldBookNamesList();
-  if (!books.length) { showToast('未检测到可用的世界书', 'err'); return; }
-  const bound = getCharacterBoundWorldBook();
-  books.sort((a, b) => (a === bound ? -1 : (b === bound ? 1 : a.localeCompare(b))));
-  let curBook = bound || books.at(0);
-  let entries = [];
-  const pickedMap = new Map((d.ssPickedWbEntries || []).map(it => [it.key, it]));
-
-  openSubModal(
-    `勾选本卡世界书前史/补充人设`,
-    `<div class="he-row" style="justify-content:space-between;">
-      <select class="he-select he-inline-sel" id="he-sswb-book-sel" style="max-width:240px !important;">
-        ${books.map(b => `<option value="${escapeHtml(b)}" ${b === curBook ? 'selected' : ''}>${escapeHtml(b)}${b === bound ? ' (绑定)' : ''}</option>`).join('')}
-      </select>
-      <div class="he-row">
-        <button type="button" class="he-btn" id="he-sswb-cancel">${ICONS.back} <span>返回</span></button>
-        <button type="button" class="he-btn he-btn-danger" id="he-sswb-clear"><span>清空</span></button>
-        <button type="button" class="he-btn he-btn-primary" id="he-sswb-done">${ICONS.check} <span>保存返回</span></button>
-      </div>
-    </div>
-    <input class="he-input" id="he-sswb-filter" placeholder="输入关键词过滤条目名称..." />
-    <div id="he-sswb-list" style="display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow-y:auto; touch-action:pan-y !important; -webkit-overflow-scrolling:touch !important;"></div>`,
-    false,
-    body => {
-      const listEl = body.querySelector('#he-sswb-list');
-      const filterInp = body.querySelector('#he-sswb-filter');
-      const loadBook = async bName => {
-        curBook = bName;
-        listEl.innerHTML = `<div class="he-hint">正在读取《${escapeHtml(bName)}》...</div>`;
-        entries = await fetchEntriesOfWorldBook(bName);
-        renderList();
-      };
-      const renderList = () => {
-        const q = (filterInp?.value || '').trim().toLowerCase();
-        const shown = entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.content.toLowerCase().includes(q));
-        listEl.innerHTML = shown.map((ent, idx) => {
-          const k = `${curBook}::${ent.name}`;
-          const checked = pickedMap.has(k) ? 'checked' : '';
-          return `
-            <label class="he-card" style="cursor:pointer; padding:8px 10px;">
-              <div class="he-row">
-                <input type="checkbox" class="he-sswb-chk" data-idx="${idx}" data-k="${escapeHtml(k)}" ${checked} />
-                <b>${escapeHtml(ent.name)}</b>
-                ${ent.disabled ? '<span class="he-badge">未启用</span>' : ''}
-              </div>
-              <div class="he-hint">${escapeHtml(ent.content.slice(0, 80))}...</div>
-            </label>`;
-        }).join('') || `<div class="he-hint">无匹配条目</div>`;
-        listEl.querySelectorAll('.he-sswb-chk').forEach(chk => {
-          chk.addEventListener('change', () => {
-            const ent = shown[parseInt(chk.getAttribute('data-idx'), 10)];
-            const k = chk.getAttribute('data-k');
-            if (!ent || !k) return;
-            if (chk.checked) pickedMap.set(k, { key: k, name: ent.name, content: ent.content });
-            else pickedMap.delete(k);
-          });
-        });
-      };
-      loadBook(curBook);
-      body.querySelector('#he-sswb-book-sel')?.addEventListener('change', e => loadBook(e.target.value));
-      filterInp?.addEventListener('input', renderList);
-      body.querySelector('#he-sswb-cancel')?.addEventListener('click', () => {
-        if (fromSummaryTab) closeSubModal();
-        else openSideStoryModal(d);
-      });
-      body.querySelector('#he-sswb-clear')?.addEventListener('click', () => { pickedMap.clear(); renderList(); });
-      body.querySelector('#he-sswb-done')?.addEventListener('click', async () => {
-        d.ssPickedWbEntries = Array.from(pickedMap.values());
-        await saveWorkingData(false);
-        if (fromSummaryTab) {
-          closeSubModal();
-          renderSingleTabLazy('npcs', true);
-          showToast(`已保存 ${d.ssPickedWbEntries.length} 条世界书补充人设`, 'ok');
-        } else {
-          openSideStoryModal(d);
-        }
-      });
-    }
-  );
-}
-
-function pickRandomBlindSideStoryPreset() {
-  const all = getAllSideStoryPresets();
-  const poolIds = Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? new Set(globalSettings.ssBlindPool) : null;
-  const candidates = poolIds ? all.filter(p => poolIds.has(p.id)) : all;
-  const list = candidates.length ? candidates : all;
-  return list[Math.floor(Math.random() * list.length)] || BUILTIN_SIDE_STORIES.at(0);
-}
-
-async function executeSideStoryGeneration(d, presetObj, extraNote, attachContext, onBtnProgress, isAutoTrigger) {
-  if (isSummarizing) {
-    if (!isAutoTrigger) showToast('已有生成任务运行中，请稍候', 'err');
-    return null;
-  }
-  const sysInstruction = String(presetObj?.content || '').trim();
-  const rMode = presetObj?.renderMode || (presetObj?.htmlMode === false ? 'skin' : 'html');
-  const isSkinMode = rMode === 'skin';
-  if (!sysInstruction) return null;
-
-  const ctx = getCtx();
-  const curCharName = remoteEditTarget
-    ? remoteEditTarget.charName
-    : (getCurrentProfile(d)?.name && getCurrentProfile(d).name !== '主控角色' ? getCurrentProfile(d).name : (ctx.name2 || '角色'));
-  const curChatId = remoteEditTarget ? remoteEditTarget.chatId : (ctx.chatId || '');
-  const tplShortName = String(presetObj?.name || '番外').replace(/^\[.*?\]\s*/, '').slice(0, 14);
-  const floorDepth = Math.max(0, Math.min(200, parseInt(globalSettings.ssContextFloors, 10) ?? 15));
-
-  const ctxBlocks = [];
-  if (d.ssAttachCardDesc !== false) {
-    const bio = getActiveCharacterBaseBio();
-    if (bio) ctxBlocks.push(`【角色卡原始基础人设】\n${bio}`);
-  }
-  if (d.ssAttachUserPersona !== false) {
-    const uBio = getActiveUserPersonaBio();
-    if (uBio) ctxBlocks.push(`【酒馆主控(User)面具设定】\n${uBio}`);
-  }
-  if (Array.isArray(d.ssPickedWbEntries) && d.ssPickedWbEntries.length) {
-    ctxBlocks.push(`【精选世界书补充设定】\n` + d.ssPickedWbEntries.map(e => `• [${e.name}]：${e.content}`).join('\n'));
-  }
-  if (attachContext !== false) {
-    ctxBlocks.push(`【当前角色(${curCharName})心智与记忆档案】\n${buildFormattedPromptBlock(d, false, false)}`);
-    if (isValidActiveChat() && floorDepth > 0) {
-      const total = (ctx.chat || []).length;
-      const slice = extractChatSliceText(Math.max(0, total - floorDepth), Math.max(0, total - 1), '');
-      if (slice.text) ctxBlocks.push(`【最近 ${floorDepth} 楼现场对话片段】\n${slice.text}`);
-    }
-  }
-  if (extraNote) ctxBlocks.push(`【本次特别命题与细节要求（最高优先级）】：${extraNote}`);
-  const userCtxText = ctxBlocks.join('\n\n') || '请依据创作主题开始设计。';
-
-  const styleAddon = (globalSettings.enableSideStoryStyle !== false && globalSettings.sideStoryStylePrompt?.trim())
-    ? `\n\n【行文文风与去八股审美要求】：\n${globalSettings.sideStoryStylePrompt.trim()}`
-    : '';
-
-  isSummarizing = true;
-  updateFabBusyBadge(true, isAutoTrigger ? '盲盒番外' : '写番外');
-
-  const sys = (isSkinMode
-    ? `${LITERARY_SKIN_TEXT_PROTOCOL}\n\n【本次创作主题要求】：\n${sysInstruction}`
-    : `${MODERN_UI_HTML_PROTOCOL}\n\n【本次创作主题与现代UI载体要求】：\n${sysInstruction}`) + styleAddon;
-
-  const res = await callCleanLLM(sys, userCtxText, len => {
-    updateFabBusyBadge(true, `${len}字`);
-    if (typeof onBtnProgress === 'function') onBtnProgress(len);
-  }, true, `${curCharName}·番外《${tplShortName}》`);
-
-  isSummarizing = false;
-  updateFabBusyBadge(false);
-  if (!res?.text) {
-    if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
-    return null;
-  }
-
-  const stripped = stripModelReasoningBlocks(res.text);
-  const { title: aiTitle, body: cleanBody, meta: aiMeta } = extractAiCustomTitle(stripped, extraNote ? extraNote.slice(0, 18) : tplShortName);
-  const initSkinCfg = {
-    layout: presetObj?.defLayout || globalSettings.ssSkinLayout || 'modern_note',
-    palette: presetObj?.defPalette || globalSettings.ssSkinPalette || 'warm_book',
-    customPalObj: globalSettings.ssCustomPalObj || null,
-    font: globalSettings.ssSkinFont || 'chuxia',
-    titleFont: globalSettings.ssTitleFont || 'same',
-    size: globalSettings.ssSkinSize || 'md',
-    showCharAttr: !!globalSettings.ssShowCharAttr,
-    heroMode: globalSettings.ssHeroMode || 'off',
-    heroHeight: Number(globalSettings.ssHeroHeight) || 250,
-    heroScale: Number(globalSettings.ssHeroScale) || 100,
-    heroPosX: Number(globalSettings.ssHeroPosX ?? 50),
-    heroPos: Number(globalSettings.ssHeroPos ?? 18),
-    heroFeather: Number(globalSettings.ssHeroFeather ?? 55),
-    heroBlur: Number(globalSettings.ssHeroBlur ?? 0),
-    heroAssetId: globalSettings.ssHeroAssetId || '',
-    bgMode: globalSettings.ssBgMode || 'off',
-    bgOpacity: Number(globalSettings.ssBgOpacity ?? 85),
-    bgScale: Number(globalSettings.ssBgScale) || 100,
-    bgRepeat: globalSettings.ssBgRepeat || 'repeat',
-    bgAssetId: globalSettings.ssBgAssetId || '',
-    spanRules: []
-  };
-
-  const savedStory = addStoryToGlobalVault({
-    charName: curCharName, chatId: curChatId, templateName: tplShortName,
-    renderMode: isSkinMode ? 'skin' : 'html', htmlMode: !isSkinMode, skinCfg: initSkinCfg, meta: aiMeta,
-    title: aiTitle, time: new Date().toLocaleString(), content: cleanBody
-  });
-
-  if (isValidActiveChat()) {
-    d.lastSideStoryFloor = Math.max(0, (ctx.chat || []).length - 1);
-    await saveWorkingData(false);
-  }
-  if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
-  flashFabDoneCheckmark();
-  showToast(`番外《${aiTitle}》已入馆 · 点此赏阅混排`, 'ok', () => openTheaterViewerModal(savedStory), 5000);
-  return savedStory;
-}
-// === [v1.8.9 第 6 段到此完整结束！回复“继续”获取第 7A 段] ===
- // === [v1.8.9 第 7A 段起点：紧接第 6 段末尾粘贴（openSideStoryModal ~ openWorldBookModal）] ===
-
-function openSideStoryModal(d) {
-  const ctx = getCtx();
-  const activeCharDefault = remoteEditTarget
-    ? remoteEditTarget.charName
-    : (getCurrentProfile(d)?.name && getCurrentProfile(d).name !== '主控角色' ? getCurrentProfile(d).name : (ctx.name2 || ''));
-  const activeChatId = remoteEditTarget ? remoteEditTarget.chatId : (ctx.chatId || '');
-  const vaultInit = loadSideStoryVault();
-  const hasCurrentCharStories = activeCharDefault && vaultInit.some(s => s.charName === activeCharDefault);
-
-  let attachContext = true;
-  let vaultTab = 'all';
-  let charFilter = hasCurrentCharStories ? activeCharDefault : 'ALL';
-  let onlyCurrentChat = false;
-  let searchKw = '';
-  let pageLimit = 15;
-  let batchMode = false;
-  let searchTimer = null;
-  const selectedBatchIds = new Set();
-
-  function renderBox(body) {
-    const prevNoteEl = body.querySelector('#he-ss-extra-note');
-    if (prevNoteEl) ssDraftExtraNote = prevNoteEl.value;
-
-    const allPresets = getAllSideStoryPresets();
-    const allFonts = getAllAvailableSkinFonts();
-    const allPals = getAllAvailablePalettes();
-    const curPrm = allPresets.find(p => p.id === globalSettings.activeSideStoryId) || BUILTIN_SIDE_STORIES.at(0);
-    const promptText = curPrm.builtin ? curPrm.content : (globalSettings.customSideStoryPrompt || curPrm.content);
-    const curRenderMode = globalSettings.customSideStoryRenderMode || curPrm.renderMode || 'skin';
-    const isSkinMode = curRenderMode === 'skin';
-    const wbPickedCnt = Array.isArray(d.ssPickedWbEntries) ? d.ssPickedWbEntries.length : 0;
-
-    const vault = loadSideStoryVault();
-    const starredTotal = vault.filter(s => s.starred).length;
-    const unstarredTotal = vault.length - starredTotal;
-    const allCharsInVault = Array.from(new Set([activeCharDefault, ...vault.map(s => s.charName)].filter(Boolean)));
-    if (charFilter !== 'ALL' && !allCharsInVault.includes(charFilter)) charFilter = 'ALL';
-
-    const filteredList = vault.filter(st => {
-      if (vaultTab === 'starred' && !st.starred) return false;
-      if (charFilter !== 'ALL' && st.charName !== charFilter) return false;
-      if (onlyCurrentChat && activeChatId && st.chatId !== activeChatId) return false;
-      if (searchKw) {
-        const q = searchKw.toLowerCase();
-        if (!`${st.charName || ''} ${st.title || ''} ${st.templateName || ''} ${st.chatId || ''}`.toLowerCase().includes(q)) return false;
-      }
-      return true;
-    });
-
-    const visibleSlice = filteredList.slice(0, pageLimit);
-    const hasMore = filteredList.length > pageLimit;
-
-    const selHtml = allPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
-    const layOpts = SS_LAYOUTS.map(x => `<option value="${x.id}" ${x.id === globalSettings.ssSkinLayout ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-    const palOpts = allPals.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinPalette ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-    const fntOpts = allFonts.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === globalSettings.ssSkinFont ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
-
-    const blindSet = new Set(Array.isArray(globalSettings.ssBlindPool) && globalSettings.ssBlindPool.length ? globalSettings.ssBlindPool : allPresets.map(p => p.id));
-    const blindPoolChecksHtml = allPresets.map(p => `
-      <label class="he-mod-chk-label">
-        <input type="checkbox" class="he-ss-pool-chk" value="${escapeHtml(p.id)}" ${blindSet.has(p.id) ? 'checked' : ''} />
-        <span>${escapeHtml(p.name.replace(/^\[.*?\]\s*/, ''))}</span>
-      </label>`).join('');
-
-    const charFilterOpts = `<option value="ALL" ${charFilter === 'ALL' ? 'selected' : ''}>全部角色总馆 (${vault.length})</option>` +
-      allCharsInVault.map(cn => `<option value="${escapeHtml(cn)}" ${charFilter === cn ? 'selected' : ''}>角色：${escapeHtml(cn)} (${vault.filter(s => s.charName === cn).length})</option>`).join('');
-
-    const archiveHtml = !visibleSlice.length
-      ? `<div class="he-hint">当前筛选条件下暂无番外。点下方「全屏阅读 / 混排存图」可体验智能色环、顶图自由缩放平移与分类字库！</div>`
-      : visibleSlice.map((st, idx) => {
-        const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
-        const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
-        return `
-          <details class="he-fold he-ss-item-fold" data-ss-id="${escapeHtml(st.id)}" ${idx === 0 && !batchMode ? 'open' : ''}>
-            <summary>
-              <span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1; min-width:0;">
-                ${batchMode ? `<input type="checkbox" class="he-ss-batch-chk" data-id="${escapeHtml(st.id)}" ${isChecked} onclick="event.stopPropagation();" />` : ''}
-                <button type="button" class="he-star-btn ${st.starred ? 'is-starred' : ''}" data-ss-star="${escapeHtml(st.id)}" title="${st.starred ? '取消星标收藏' : '点亮星标永久收藏'}">${st.starred ? ICONS.starFill : ICONS.star}</button>
-                <span class="he-char-tag">${escapeHtml(st.charName || '角色')}</span>
-                <span style="word-break:break-all;">${escapeHtml(st.title || '番外手札')}</span>
-                ${st.templateName ? `<span class="he-badge">${escapeHtml(st.templateName)}</span>` : ''}
-                <small style="color:var(--he-muted); font-weight:normal;">${escapeHtml(st.time || '')}${shortBranch ? ' · #' + escapeHtml(shortBranch) : ''}</small>
-              </span>
-            </summary>
-            <div class="he-fold-form">
-              <div class="he-ss-preview-wrap" id="he-ss-slot-${escapeHtml(st.id)}">${idx === 0 && !batchMode ? renderStoryStageHtml(st) : ''}</div>
-              <div class="he-row" style="justify-content:space-between; margin-top:4px;">
-                <div class="he-row">
-                  <button type="button" class="he-btn he-btn-primary" data-ss-full="${escapeHtml(st.id)}">${ICONS.palette} <span>全屏阅读 / 混排存图</span></button>
-                  <button type="button" class="he-btn" data-ss-follow="${escapeHtml(st.id)}">${ICONS.spark} <span>追问彩蛋</span></button>
-                  <button type="button" class="he-btn" data-ss-rename="${escapeHtml(st.id)}">${ICONS.edit} <span>改名</span></button>
-                </div>
-                <div class="he-row">
-                  <button type="button" class="he-btn" data-ss-html="${escapeHtml(st.id)}">${ICONS.download} <span>存HTML</span></button>
-                  <button type="button" class="he-btn" data-ss-copy="${escapeHtml(st.id)}"><span>复制字</span></button>
-                  <button type="button" class="he-btn he-btn-danger" data-ss-del="${escapeHtml(st.id)}">${ICONS.trash}</button>
-                </div>
-              </div>
-            </div>
-          </details>`;
-      }).join('') + (hasMore ? `<button type="button" class="he-btn" id="he-ss-load-more" style="width:100% !important;"><span>展开更多记录（剩余 ${filteredList.length - pageLimit} 篇）</span></button>` : '');
-
-    body.innerHTML = `
-      <div class="he-card">
-        <div class="he-card-head">
-          <span>心动番外创作台</span>
-          <div class="he-row">
-            <button type="button" class="he-btn" id="he-ss-open-fonts">${ICONS.feather} <span>字库</span></button>
-            <button type="button" class="he-btn" id="he-ss-open-workshop">${ICONS.code} <span>工坊</span></button>
-            <button type="button" class="he-btn he-btn-primary" id="he-ss-save-prm"><span>存指令</span></button>
-            <button type="button" class="he-btn" id="he-ss-new-prm">${ICONS.plus} <span>新建</span></button>
-            <button type="button" class="he-btn he-btn-danger" id="he-ss-del-prm">${ICONS.trash}</button>
-          </div>
-        </div>
-        <select class="he-select" id="he-ss-preset-sel">${selHtml}</select>
-        <div class="he-row" style="justify-content:space-between; background:var(--he-input-bg); padding:7px 9px; border-radius:6px; border:1px solid var(--he-border);">
-          <div class="he-row">
-            <span class="he-label" style="margin:0;">生成样式：</span>
-            <select class="he-select he-inline-sel" id="he-ss-render-mode" style="padding:4px 8px !important; max-width:260px !important;">
-              <option value="skin" ${isSkinMode ? 'selected' : ''}>换肤书页卡片 (支持色环/缩放构图/混排)</option>
-              <option value="html" ${!isSkinMode ? 'selected' : ''}>AI 自由画网页 (论坛盖楼/手机备忘录)</option>
-            </select>
-          </div>
-          ${isSkinMode ? `<div class="he-row"><select class="he-select he-inline-sel" id="he-ss-def-lay" style="padding:4px 8px !important; max-width:140px !important;">${layOpts}</select><select class="he-select he-inline-sel" id="he-ss-def-pal" style="padding:4px 8px !important; max-width:140px !important;">${palOpts}</select><select class="he-select he-inline-sel" id="he-ss-def-fnt" style="padding:4px 8px !important; max-width:140px !important;">${fntOpts}</select></div>` : ''}
-        </div>
-        <div class="he-label"><span>${curPrm.builtin ? '当前玩法指令（内置只读，点右侧放大修改可另存）' : '当前玩法指令'}</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-prm">${ICONS.max}</button></div>
-        <textarea class="he-textarea" id="he-ss-prompt-ta" ${curPrm.builtin ? 'readonly' : ''} style="min-height:62px;">${escapeHtml(promptText)}</textarea>
-        <input class="he-input" id="he-ss-extra-note" value="${escapeHtml(ssDraftExtraNote)}" placeholder="临时命题或情境补充（选填）" />
-        <div class="he-mod-checks" style="align-items:center;">
-          <span class="he-mod-chk-label"><input type="checkbox" id="he-ss-attach-ctx" ${attachContext ? 'checked' : ''} /><span>带记忆与近</span><input type="number" class="he-input he-inline-inp" id="he-ss-ctx-floors" min="0" max="200" value="${globalSettings.ssContextFloors ?? 15}" style="width:52px !important; padding:2px 5px !important; font-size:12px !important; text-align:center;" /><span>楼正文</span></span>
-          <label class="he-mod-chk-label"><input type="checkbox" id="he-ss-card-desc" ${d.ssAttachCardDesc !== false ? 'checked' : ''} /> 角色人设</label>
-          <label class="he-mod-chk-label"><input type="checkbox" id="he-ss-user-persona" ${d.ssAttachUserPersona !== false ? 'checked' : ''} /> 绑定面具</label>
-          <button type="button" class="he-btn ${wbPickedCnt ? 'he-btn-primary' : ''}" id="he-ss-pick-wb-btn">${ICONS.book} <span>世界书 (${wbPickedCnt})</span></button>
-        </div>
-        <details class="he-fold">
-          <summary><span>${ICONS.dice} 盲盒池 & 定时自动生成设置（${globalSettings.ssAutoMode === 'auto' ? '每满' + globalSettings.ssAutoInterval + '楼自动写' : '纯手动'}）</span></summary>
-          <div class="he-fold-form">
-            <div class="he-mod-checks">${blindPoolChecksHtml}</div>
-            <div class="he-row" style="margin-top:4px;"><select class="he-select he-inline-sel" id="he-ss-auto-mode"><option value="off" ${globalSettings.ssAutoMode !== 'auto' ? 'selected' : ''}>关闭自动生成</option><option value="auto" ${globalSettings.ssAutoMode === 'auto' ? 'selected' : ''}>每满 N 楼自动抽盲盒</option></select><span class="he-label">间隔 N：</span><input class="he-input he-inline-inp" type="number" id="he-ss-auto-int" value="${globalSettings.ssAutoInterval || 30}" /></div>
-          </div>
-        </details>
-        <details class="he-fold">
-          <summary><span>${ICONS.feather} 番外全局文笔调料盒（文风与去八股）</span></summary>
-          <div class="he-fold-form">
-            <div class="he-row" style="justify-content:space-between;"><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-ss-enable-style" ${globalSettings.enableSideStoryStyle !== false ? 'checked' : ''} /><span>启用文风要求</span></label><div class="he-row"><button type="button" class="he-btn" id="he-ss-imp-preset"><span>从预设导入</span></button><button type="button" class="he-btn he-btn-primary" id="he-ss-save-style"><span>保存调料盒</span></button></div></div>
-            <div class="he-label"><span>文风词条内容</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-style">${ICONS.max}</button></div>
-            <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:60px;">${escapeHtml(globalSettings.sideStoryStylePrompt || '')}</textarea>
-          </div>
-        </details>
-        <div class="he-row" style="justify-content:flex-end;">
-          <button type="button" class="he-btn he-btn-danger" id="he-ss-abort-btn" style="display:${isSummarizing ? 'inline-flex' : 'none'};">${ICONS.stop} <span>停止</span></button>
-          <button type="button" class="he-btn" id="he-ss-blind-btn">${ICONS.dice} <span>随机盲盒</span></button>
-          <button type="button" class="he-btn he-btn-primary" id="he-ss-run-btn">${ICONS.spark} <span>${isSummarizing ? '生成中...' : '开始生成'}</span></button>
-        </div>
-      </div>
-      <div class="he-card">
-        <div class="he-card-head">
-          <div class="he-row">
-            <button type="button" class="he-btn ${vaultTab === 'all' ? 'he-btn-primary' : ''}" id="he-vt-all"><span>最近 (${unstarredTotal}/100)</span></button>
-            <button type="button" class="he-btn ${vaultTab === 'starred' ? 'he-btn-primary' : ''}" id="he-vt-star">${ICONS.starFill} <span>星标 (${starredTotal})</span></button>
-          </div>
-          <button type="button" class="he-btn ${batchMode ? 'he-btn-primary' : ''}" id="he-vt-batch-toggle">${ICONS.listCheck} <span>${batchMode ? '退出批量' : '批量/导存'}</span></button>
-        </div>
-        <div class="he-row" style="justify-content:space-between;">
-          <select class="he-select he-inline-sel" id="he-vt-char-sel" style="max-width:190px !important;">${charFilterOpts}</select>
-          <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-vt-only-chat" ${onlyCurrentChat ? 'checked' : ''} /><span>仅本分支</span></label>
-          <input class="he-input" id="he-vt-search" value="${escapeHtml(searchKw)}" placeholder="搜标题/角色..." style="flex:1; min-width:110px !important;" />
-        </div>
-        ${batchMode ? `<div class="he-card" style="padding:8px 10px;"><div class="he-row" style="justify-content:space-between;"><div class="he-row"><button type="button" class="he-btn" id="he-vt-sel-all"><span>全选</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-batch-star">${ICONS.starFill} <span>加星标</span></button><button type="button" class="he-btn he-btn-danger" id="he-vt-batch-del">${ICONS.trash} <span>删勾选(${selectedBatchIds.size})</span></button></div><div class="he-row"><input type="file" id="he-vt-imp-file" accept=".json,application/json" style="display:none !important;" /><button type="button" class="he-btn" id="he-vt-exp-btn">${ICONS.download} <span>导出包</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-imp-btn">${ICONS.plus} <span>导入包</span></button></div></div></div>` : ''}
-        <div style="display:flex; flex-direction:column; gap:8px;">${archiveHtml}</div>
-      </div>`;
-
-    activeSideStoryRefreshHook = () => { if (document.body.contains(body)) renderBox(body); };
-
-    body.querySelector('#he-ss-open-fonts')?.addEventListener('click', () => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      openCustomFontManagerModal(newId => { if (newId) { globalSettings.ssSkinFont = newId; saveGlobalSettings(); } renderBox(body); });
-    });
-    body.querySelector('#he-ss-open-workshop')?.addEventListener('click', () => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      openCustomSkinWorkshopModal(() => renderBox(body));
-    });
-    body.querySelector('#he-ss-extra-note')?.addEventListener('input', e => { ssDraftExtraNote = e.target.value; });
-    body.querySelector('#he-ss-ctx-floors')?.addEventListener('change', e => {
-      const n = parseInt(e.target.value, 10);
-      globalSettings.ssContextFloors = isNaN(n) ? 15 : Math.max(0, Math.min(200, n));
-      e.target.value = String(globalSettings.ssContextFloors); saveGlobalSettings();
-    });
-    body.querySelector('#he-ss-ctx-floors')?.addEventListener('click', e => e.stopPropagation());
-    body.querySelector('#he-ss-render-mode')?.addEventListener('change', e => {
-      globalSettings.customSideStoryRenderMode = e.target.value || 'skin';
-      if (!curPrm.builtin) { const t = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id); if (t) t.renderMode = globalSettings.customSideStoryRenderMode; }
-      saveGlobalSettings(); renderBox(body);
-    });
-    body.querySelector('#he-ss-def-lay')?.addEventListener('change', e => { globalSettings.ssSkinLayout = e.target.value; saveGlobalSettings(); renderBox(body); });
-    body.querySelector('#he-ss-def-pal')?.addEventListener('change', e => { globalSettings.ssSkinPalette = e.target.value; saveGlobalSettings(); renderBox(body); });
-    body.querySelector('#he-ss-def-fnt')?.addEventListener('change', e => { globalSettings.ssSkinFont = e.target.value; ensureCloudFontLoaded(globalSettings.ssSkinFont); saveGlobalSettings(); renderBox(body); });
-
-    body.querySelectorAll('.he-ss-item-fold').forEach(fold => fold.addEventListener('toggle', () => {
-      if (!fold.open) return;
-      const sid = fold.getAttribute('data-ss-id');
-      const slot = body.querySelector(`#he-ss-slot-${CSS.escape(sid)}`);
-      const found = loadSideStoryVault().find(x => x.id === sid);
-      if (slot && !slot.innerHTML && found) slot.innerHTML = renderStoryStageHtml(found);
-    }));
-    body.querySelectorAll('[data-ss-star]').forEach(btn => btn.addEventListener('click', e => {
-      e.preventDefault(); e.stopPropagation();
-      const list = loadSideStoryVault().slice(); const target = list.find(x => x.id === btn.getAttribute('data-ss-star'));
-      if (target) { target.starred = !target.starred; saveSideStoryVault(list); renderBox(body); showToast(target.starred ? '已加入★星标珍藏' : '已移出星标', 'ok'); }
-    }));
-    body.querySelector('#he-vt-all')?.addEventListener('click', () => { vaultTab = 'all'; pageLimit = 15; renderBox(body); });
-    body.querySelector('#he-vt-star')?.addEventListener('click', () => { vaultTab = 'starred'; pageLimit = 15; renderBox(body); });
-    body.querySelector('#he-vt-char-sel')?.addEventListener('change', e => { charFilter = e.target.value || 'ALL'; pageLimit = 15; renderBox(body); });
-    body.querySelector('#he-vt-only-chat')?.addEventListener('change', e => { onlyCurrentChat = !!e.target.checked; pageLimit = 15; renderBox(body); });
-
-    body.querySelector('#he-vt-search')?.addEventListener('input', e => {
-      const val = e.target.value || '';
-      if (searchTimer) clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => {
-        searchKw = val; pageLimit = 15; renderBox(body);
-        const inp = body.querySelector('#he-vt-search');
-        if (inp) { inp.focus(); inp.setSelectionRange(searchKw.length, searchKw.length); }
-      }, 220);
-    });
-    body.querySelector('#he-ss-load-more')?.addEventListener('click', () => { pageLimit += 15; renderBox(body); });
-    body.querySelector('#he-vt-batch-toggle')?.addEventListener('click', () => { batchMode = !batchMode; selectedBatchIds.clear(); renderBox(body); });
-    body.querySelectorAll('.he-ss-batch-chk').forEach(chk => chk.addEventListener('change', () => {
-      const id = chk.getAttribute('data-id'); if (chk.checked) selectedBatchIds.add(id); else selectedBatchIds.delete(id);
-      const delSpan = body.querySelector('#he-vt-batch-del span'); if (delSpan) delSpan.textContent = `删勾选(${selectedBatchIds.size})`;
-    }));
-    body.querySelector('#he-vt-sel-all')?.addEventListener('click', () => { visibleSlice.forEach(s => selectedBatchIds.add(s.id)); renderBox(body); });
-    body.querySelector('#he-vt-batch-star')?.addEventListener('click', () => {
-      if (!selectedBatchIds.size) { showToast('请先勾选番外', 'err'); return; }
-      const list = loadSideStoryVault().slice(); list.forEach(s => { if (selectedBatchIds.has(s.id)) s.starred = true; });
-      saveSideStoryVault(list); selectedBatchIds.clear(); renderBox(body); showToast('已批量加星标', 'ok');
-    });
-    body.querySelector('#he-vt-batch-del')?.addEventListener('click', () => {
-      if (!selectedBatchIds.size) { showToast('请先勾选要删除的番外', 'err'); return; }
-      openConfirmDialog('批量删除番外', `确定删除勾选的 <b>${selectedBatchIds.size}</b> 篇番外吗？`, '确认删除', () => {
-        saveSideStoryVault(loadSideStoryVault().filter(s => !selectedBatchIds.has(s.id)));
-        selectedBatchIds.clear(); openSideStoryModal(d); showToast('已批量删除', 'ok');
-      });
-    });
-    body.querySelector('#he-vt-exp-btn')?.addEventListener('click', () => {
-      const exportTarget = selectedBatchIds.size ? loadSideStoryVault().filter(s => selectedBatchIds.has(s.id)) : filteredList;
-      if (!exportTarget.length) { showToast('暂无可导出番外', 'err'); return; }
-      const blob = new Blob([JSON.stringify({ backupType: 'heart_echo_sidestories_v1', exportedAt: new Date().toLocaleString(), count: exportTarget.length, stories: exportTarget }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `心语番外合集_${exportTarget.length}篇_${Date.now()}.json`;
-      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
-    });
-    const impFile = body.querySelector('#he-vt-imp-file');
-    body.querySelector('#he-vt-imp-btn')?.addEventListener('click', () => impFile?.click());
-    impFile?.addEventListener('change', async e => {
-      const f = Array.from(e.target.files || []).shift(); if (!f) return;
-      try {
-        const parsed = JSON.parse(await f.text());
-        const arr = Array.isArray(parsed?.stories) ? parsed.stories : (Array.isArray(parsed) ? parsed : []);
-        const vaultCur = loadSideStoryVault().slice(); const idSet = new Set(vaultCur.map(x => x.id)); let addCnt = 0;
-        arr.forEach(it => { if (it && it.content && !idSet.has(it.id)) { idSet.add(it.id || ('imp_' + Date.now() + addCnt)); vaultCur.push(Object.assign({ id: 'imp_' + Date.now() + '_' + addCnt, ts: Date.now() }, it)); addCnt++; } });
-        saveSideStoryVault(vaultCur); renderBox(body); showToast(`成功导入 ${addCnt} 篇番外！`, 'ok');
-      } catch (_) { showToast('番外文件解析失败', 'err'); }
-    });
-
-    const syncBlindPool = () => { const picked = []; body.querySelectorAll('.he-ss-pool-chk:checked').forEach(c => picked.push(c.value)); globalSettings.ssBlindPool = picked; saveGlobalSettings(); };
-    body.querySelectorAll('.he-ss-pool-chk').forEach(c => c.addEventListener('change', syncBlindPool));
-    body.querySelector('#he-ss-auto-mode')?.addEventListener('change', e => { globalSettings.ssAutoMode = e.target.value || 'off'; saveGlobalSettings(); renderBox(body); });
-    body.querySelector('#he-ss-auto-int')?.addEventListener('change', e => { globalSettings.ssAutoInterval = Math.max(5, parseInt(e.target.value, 10) || 30); saveGlobalSettings(); });
-    body.querySelector('#he-ss-abort-btn')?.addEventListener('click', () => { abortCurrentLLMTask(); renderBox(body); });
-
-    body.querySelector('#he-ss-zoom-prm')?.addEventListener('click', async () => {
-      const ta = body.querySelector('#he-ss-prompt-ta'); if (!ta) return;
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      const edited = await openCustomInputModal(`全屏编辑指令 · ${curPrm.name}`, curPrm.builtin ? '修改后点确定将自动另存为新玩法：' : '', ta.value, true, '');
-      if (edited === null) return;
-      if (curPrm.builtin) {
-        if (edited.trim() === curPrm.content.trim()) return;
-        const newId = 'ss_user_' + Date.now();
-        globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: curRenderMode, name: '定制·' + curPrm.name.replace(/^\[.*?\]\s*/, ''), content: edited });
-        globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = edited;
-        saveGlobalSettings(); renderBox(body); showToast('已另存为新玩法！', 'ok');
-      } else {
-        ta.value = edited; const target = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id);
-        if (target) target.content = edited; globalSettings.customSideStoryPrompt = edited; saveGlobalSettings(); showToast('已保存指令', 'ok');
-      }
-    });
-    body.querySelector('#he-ss-zoom-style')?.addEventListener('click', async () => {
-      const ta = body.querySelector('#he-ss-style-ta'); if (!ta) return;
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      const edited = await openCustomInputModal('全屏编辑文风调料盒', '', ta.value, true, '');
-      if (edited === null) return;
-      ta.value = edited; globalSettings.sideStoryStylePrompt = edited; saveGlobalSettings(); showToast('已保存调料盒', 'ok');
-    });
-
-    body.querySelector('#he-ss-attach-ctx')?.addEventListener('change', e => { attachContext = !!e.target.checked; });
-    body.querySelector('#he-ss-card-desc')?.addEventListener('change', async e => { d.ssAttachCardDesc = !!e.target.checked; await saveWorkingData(false); });
-    body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await saveWorkingData(false); });
-    body.querySelector('#he-ss-pick-wb-btn')?.addEventListener('click', () => { ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote; openSideStoryWbPickerModal(d, false); });
-    body.querySelector('#he-ss-enable-style')?.addEventListener('change', e => { globalSettings.enableSideStoryStyle = !!e.target.checked; saveGlobalSettings(); });
-    body.querySelector('#he-ss-save-style')?.addEventListener('click', e => {
-      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || '';
-      globalSettings.enableSideStoryStyle = !!body.querySelector('#he-ss-enable-style')?.checked;
-      saveGlobalSettings(); flashButtonSaved(e.currentTarget, '已保存'); showToast('已保存调料盒', 'ok');
-    });
-    body.querySelector('#he-ss-imp-preset')?.addEventListener('click', () => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || '';
-      openImportStPresetModal('sidestyle');
-    });
-    body.querySelector('#he-ss-preset-sel')?.addEventListener('change', e => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      const found = getAllSideStoryPresets().find(p => p.id === e.target.value);
-      if (found) {
-        globalSettings.activeSideStoryId = found.id; globalSettings.customSideStoryPrompt = found.content;
-        globalSettings.customSideStoryRenderMode = found.renderMode || 'skin';
-        if (found.defLayout) globalSettings.ssSkinLayout = found.defLayout;
-        if (found.defPalette) globalSettings.ssSkinPalette = found.defPalette;
-        saveGlobalSettings(); renderBox(body);
-      }
-    });
-    body.querySelector('#he-ss-new-prm')?.addEventListener('click', async () => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      const name = await openCustomInputModal('新建番外玩法', '请输入新模板名称：', '自定义番外玩法', false, '');
-      if (!name || !name.trim()) return;
-      const baseVal = body.querySelector('#he-ss-prompt-ta')?.value || ''; const rMode = body.querySelector('#he-ss-render-mode')?.value || 'skin';
-      const newId = 'ss_user_' + Date.now();
-      globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: rMode, name: name.trim(), content: baseVal });
-      globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = baseVal; globalSettings.customSideStoryRenderMode = rMode;
-      saveGlobalSettings(); renderBox(body); showToast(`已新建【${name.trim()}】`, 'ok');
-    });
-    body.querySelector('#he-ss-save-prm')?.addEventListener('click', async () => {
-      ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? ssDraftExtraNote;
-      const curVal = body.querySelector('#he-ss-prompt-ta')?.value || ''; const rMode = body.querySelector('#he-ss-render-mode')?.value || 'skin';
-      if (curPrm.builtin) {
-        const copyName = await openCustomInputModal('另存为专属玩法', '请输入新名称：', curPrm.name.replace(/^\[.*?\]\s*/, '定制·'), false, '');
-        if (!copyName || !copyName.trim()) return;
-        const newId = 'ss_user_' + Date.now();
-        globalSettings.sideStoryPresets.push({ id: newId, builtin: false, renderMode: rMode, name: copyName.trim(), content: curVal });
-        globalSettings.activeSideStoryId = newId; globalSettings.customSideStoryPrompt = curVal; globalSettings.customSideStoryRenderMode = rMode;
-        saveGlobalSettings(); renderBox(body); showToast(`已另存为【${copyName.trim()}】`, 'ok'); return;
-      }
-      const target = globalSettings.sideStoryPresets.find(p => p.id === curPrm.id);
-      if (target) { target.content = curVal; target.renderMode = rMode; globalSettings.customSideStoryPrompt = curVal; globalSettings.customSideStoryRenderMode = rMode; saveGlobalSettings(); showToast(`已保存【${target.name}】`, 'ok'); }
-    });
-    body.querySelector('#he-ss-del-prm')?.addEventListener('click', () => {
-      if (curPrm.builtin) { showToast('内置模板不可删除', 'err'); return; }
-      globalSettings.sideStoryPresets = globalSettings.sideStoryPresets.filter(p => p.id !== curPrm.id);
-      globalSettings.activeSideStoryId = BUILTIN_SIDE_STORIES.at(0).id; globalSettings.customSideStoryPrompt = BUILTIN_SIDE_STORIES.at(0).content; globalSettings.customSideStoryRenderMode = 'skin';
-      saveGlobalSettings(); renderBox(body); showToast('已删除自定义玩法', 'ok');
-    });
-
-    body.querySelector('#he-ss-run-btn')?.addEventListener('click', async () => {
-      const flInp = body.querySelector('#he-ss-ctx-floors');
-      if (flInp) globalSettings.ssContextFloors = Math.max(0, Math.min(200, parseInt(flInp.value, 10) || 15));
-      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value ?? globalSettings.sideStoryStylePrompt;
-      saveGlobalSettings();
-      const runBtn = body.querySelector('#he-ss-run-btn');
-      const customObj = { name: curPrm.name, renderMode: body.querySelector('#he-ss-render-mode')?.value || 'skin', defLayout: globalSettings.ssSkinLayout, defPalette: globalSettings.ssSkinPalette, content: (body.querySelector('#he-ss-prompt-ta')?.value || '').trim() };
-      const extra = (body.querySelector('#he-ss-extra-note')?.value || '').trim(); ssDraftExtraNote = extra;
-      if (runBtn) runBtn.innerHTML = `${ICONS.spark} <span>创作中...</span>`;
-      const okStory = await executeSideStoryGeneration(d, customObj, extra, attachContext, len => { if (runBtn && document.body.contains(runBtn)) runBtn.innerHTML = `${ICONS.spark} <span>${len}字...</span>`; }, false);
-      if (okStory) ssDraftExtraNote = '';
-    });
-
-    body.querySelector('#he-ss-blind-btn')?.addEventListener('click', async () => {
-      syncBlindPool();
-      const flInp = body.querySelector('#he-ss-ctx-floors');
-      if (flInp) globalSettings.ssContextFloors = Math.max(0, Math.min(200, parseInt(flInp.value, 10) || 15));
-      globalSettings.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value ?? globalSettings.sideStoryStylePrompt;
-      saveGlobalSettings();
-      const pickedPreset = pickRandomBlindSideStoryPreset(); const blindBtn = body.querySelector('#he-ss-blind-btn');
-      const extra = (body.querySelector('#he-ss-extra-note')?.value || '').trim(); ssDraftExtraNote = extra;
-      showToast(`盲盒抽中：${pickedPreset.name.replace(/^\[.*?\]\s*/, '')}`, 'ok');
-      if (blindBtn) blindBtn.innerHTML = `${ICONS.dice} <span>生成中...</span>`;
-      const okStory = await executeSideStoryGeneration(d, pickedPreset, extra, attachContext, len => { if (blindBtn && document.body.contains(blindBtn)) blindBtn.innerHTML = `${ICONS.dice} <span>${len}字...</span>`; }, false);
-      if (okStory) ssDraftExtraNote = '';
-    });
-
-    const findById = sid => loadSideStoryVault().find(x => x.id === sid);
-    body.querySelectorAll('[data-ss-full]').forEach(b => b.addEventListener('click', () => { const st = findById(b.getAttribute('data-ss-full')); if (st) openTheaterViewerModal(st); }));
-    body.querySelectorAll('[data-ss-rename]').forEach(b => b.addEventListener('click', async () => {
-      const list = loadSideStoryVault().slice(); const st = list.find(x => x.id === b.getAttribute('data-ss-rename')); if (!st) return;
-      const newT = await openCustomInputModal('修改番外标题', '', st.title || '', false, '');
-      if (newT === null || !newT.trim()) return;
-      st.title = newT.trim(); saveSideStoryVault(list); renderBox(body); showToast('已更新标题', 'ok');
-    }));
-    body.querySelectorAll('[data-ss-html]').forEach(b => b.addEventListener('click', () => { const st = findById(b.getAttribute('data-ss-html')); if (st) { downloadStandaloneHtmlCard(st); showToast('已导出 .html', 'ok'); } }));
-    body.querySelectorAll('[data-ss-copy]').forEach(b => b.addEventListener('click', async () => {
-      const st = findById(b.getAttribute('data-ss-copy')); if (!st) return;
-      const plain = !storyContainsRawHtml(st) ? normalizeTextForSkinEngine(st.content) : extractPlainTextFromHtml(st.content);
-      if (await copyTextSafe(plain || st.content || '')) showToast('已复制纯文本', 'ok');
-    }));
-    body.querySelectorAll('[data-ss-del]').forEach(b => b.addEventListener('click', () => { saveSideStoryVault(loadSideStoryVault().filter(x => x.id !== b.getAttribute('data-ss-del'))); renderBox(body); showToast('已移除番外', 'ok'); }));
-    body.querySelectorAll('[data-ss-follow]').forEach(b => b.addEventListener('click', async () => {
-      if (isSummarizing) { showToast('已有任务进行中', 'err'); return; }
-      const list = loadSideStoryVault().slice(); const st = list.find(x => x.id === b.getAttribute('data-ss-follow')); if (!st) return;
-      const ask = await openCustomInputModal(`追问彩蛋 · 《${st.title || '番外'}》`, '输入你想探查的后续或背面涂改痕迹：', '翻看纸张背面被涂掉的一行小字与TA写完后的隐秘反应', true, '');
-      if (!ask || !ask.trim()) return;
-      isSummarizing = true; updateFabBusyBadge(true, '续写彩蛋'); b.innerHTML = `<span>续写中...</span>`;
-      const isStSkin = !storyContainsRawHtml(st);
-      const sys = isStSkin ? `请针对追问续写一段 250~550 字纯文本彩蛋补遗（可用 ~~划掉的字~~ 与 [批：心理批注]，严禁输出HTML标签）。` : `请针对追问设计一段内联 style HTML 彩蛋补遗卡片（250~550字，严禁 <script>）。`;
-      const prevPlain = isStSkin ? normalizeTextForSkinEngine(st.content) : extractPlainTextFromHtml(st.content);
-      const usr = `【角色(${st.charName || ''})心智】\n${buildDynamicControlBlock(d, false, false)}\n\n【原番外摘要】\n${prevPlain.slice(0, 1200)}\n\n【追问要求】\n${ask.trim()}`;
-      const res = await callCleanLLM(sys, usr, len => updateFabBusyBadge(true, `${len}字`), true, '番外彩蛋续写');
-      isSummarizing = false; updateFabBusyBadge(false);
-      if (!res?.text) { if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook(); return; }
-      const appendix = stripModelReasoningBlocks(res.text).replace(/<!--\s*(?:TITLE|COORDS|EPIGRAPH|AMBIENT)\s*[:：][\s\S]*?-->/gi, '').trim();
-      st.content = isStSkin ? `${st.content}\n\n> ✦ 追问彩蛋（${ask.trim().slice(0, 22)}）\n\n${appendix}` : `${st.content}\n<div style="margin-top:14px;">${appendix}</div>`;
-      saveSideStoryVault(list); if (typeof activeSideStoryRefreshHook === 'function') activeSideStoryRefreshHook();
-      flashFabDoneCheckmark(); showToast(`彩蛋已追加 · 点此查看`, 'ok', () => openTheaterViewerModal(st), 4500);
-    }));
-  }
-  openSubModal(`心动番外总馆`, `<div></div>`, false, body => {
-    body.addEventListener('click', e => { const red = e.target.closest('.he-redact-bar'); if (red) { e.stopPropagation(); red.classList.toggle('is-open'); } });
-    renderBox(body);
   });
 }
 
@@ -5216,8 +4983,6 @@ function openWorldBookModal(contentText, charName) {
     body.querySelector('#he-wb-copy-raw')?.addEventListener('click', async () => { if (await copyTextSafe(contentText)) { closeSubModal(); showToast('已复制记忆全文', 'ok'); } });
   });
 }
-// === [v1.8.9 第 7A 段到此完整结束！回复“继续”获取第 7B 段] ===
- // === [v1.8.9 第 7B 段起点：紧接第 7A 段末尾粘贴（openFloorManageModal ~ mountFullPanelDOM）] ===
 
 function openFloorManageModal(d) {
   if (remoteEditTarget) { showToast('请先退出跨窗编辑模式', 'err'); return; }
@@ -5323,7 +5088,7 @@ function openBackupModal(d) {
           if ((!Array.isArray(globalSettings.apiPresets) || !globalSettings.apiPresets.some(p => p.apiKey)) && Array.isArray(keepOldPresets) && keepOldPresets.length) globalSettings.apiPresets = keepOldPresets;
           lastFabHiddenState = null; saveGlobalSettings(); loadGlobalSettings(); applyThemeClass(); applyFabPosition(true);
         }
-        if (parsed.shelf && typeof parsed.shelf === 'object') saveShelfToStorage(Object.assign(loadShelf(), parsed.shelf), true);
+        if (parsed.shelf && typeof parsed.shelf === 'object') saveShelfToStorage(Object.assign(loadShelf(), parsed.shelf));
         if (Array.isArray(parsed.sideStoryVault) && parsed.sideStoryVault.length) {
           const vaultCur = loadSideStoryVault().slice(); const idSet = new Set(vaultCur.map(x => x.id));
           parsed.sideStoryVault.forEach(it => { if (it && it.content && !idSet.has(it.id)) { idSet.add(it.id); vaultCur.push(it); } });
@@ -5331,14 +5096,12 @@ function openBackupModal(d) {
         }
         if (parsed.currentChatData && isValidActiveChat()) {
           pushHistorySnapshot(d, '导入全量备份前自动留存');
-          normalizedRefWeakSet.delete(d);
           Object.assign(d, normalizeDataShape(parsed.currentChatData, getCtx().name2 || '主控角色', getCtx().chatId));
           await saveWorkingData(false);
         }
       } else {
         if (!isValidActiveChat() && !remoteEditTarget) { showToast('请先进入角色聊天窗口后再导入', 'err'); return; }
         pushHistorySnapshot(d, '导入单窗备份前自动留存');
-        normalizedRefWeakSet.delete(d);
         Object.assign(d, normalizeDataShape(parsed.currentChatData || parsed, parsed.charName || getCtx().name2 || '主控角色', getCtx().chatId));
         await saveWorkingData(false);
       }
@@ -5350,16 +5113,34 @@ function openBackupModal(d) {
     body.querySelector('#he-bak-dl-chat')?.addEventListener('click', () => { downloadJson(buildChatPayload(), `心语回响_单窗记忆_${remoteEditTarget ? remoteEditTarget.charName : (getCtx().name2 || '当前窗口')}`); showToast('已导出单窗记忆', 'ok'); });
     body.querySelector('#he-bak-copy-full')?.addEventListener('click', async () => { if (await copyTextSafe(JSON.stringify(buildFullPayload(!!body.querySelector('#he-bak-inc-key')?.checked)))) showToast('已复制备份码', 'ok'); });
     const fileInp = body.querySelector('#he-bak-file'); body.querySelector('#he-bak-pick-file')?.addEventListener('click', () => fileInp?.click());
-    fileInp?.addEventListener('change', async e => { const f = Array.from(e.target.files || []).shift(); if (f) applyImportedJson(await f.text()); });
+    fileInp?.addEventListener('change', async e => { const f = e.target.files?.[0]; if (f) applyImportedJson(await f.text()); });
     body.querySelector('#he-bak-paste-go')?.addEventListener('click', () => { const txt = body.querySelector('#he-bak-paste-ta')?.value || ''; if (!txt.trim()) { showToast('请先粘贴备份文本', 'err'); return; } applyImportedJson(txt); });
   });
 }
 
 // =========================================================================
-// 八、单样式表轻量挂载（万卡通用边界四档 + 四宫格防降智行为锁 UI）
+// 八、极速迷你悬浮球启动样式 + 万卡通用边界四档主界面挂载
 // =========================================================================
 
 let lastFabHiddenState = null;
+
+function injectFabMiniStylesOnly() {
+  if (document.getElementById('he-fab-mini-style')) return;
+  const st = document.createElement('style');
+  st.id = 'he-fab-mini-style';
+  st.textContent = `
+#he-toast-wrap { position:fixed !important; top:58px !important; left:50% !important; transform:translateX(-50%) !important; z-index:2000095 !important; pointer-events:none !important; display:flex; flex-direction:column; align-items:center; gap:7px; }
+#he-toast-wrap .he-toast { pointer-events:auto !important; background-color:var(--he-toast-bg, #222632) !important; color:var(--he-text, #e8e4dc) !important; border:1.5px solid var(--he-accent, #cfa39b) !important; border-radius:22px !important; padding:7px 15px !important; font-size:12.5px !important; box-shadow:0 6px 20px rgba(0,0,0,0.65) !important; display:inline-flex; align-items:center; gap:7px; }
+#he-fab.he-dock-right { right:-20px !important; left:auto !important; opacity:0.78 !important; border-radius:50% 8px 8px 50% !important; }
+#he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
+#he-fab.he-hidden { display:none !important; }
+@keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
+#he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
+#he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
+#he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
+`;
+  (document.head || document.documentElement).appendChild(st);
+}
 
 function zoomBtnHtml(targetId, title) {
   return `<button type="button" class="he-zoom-icon-btn" data-act="zoom-field" data-target="${targetId}" data-title="${escapeHtml(title)}" title="放大编辑">${ICONS.max}</button>`;
@@ -5371,9 +5152,8 @@ function footerDivBtnHtml(actName, iconSvg, labelStr, isPrimary) {
 }
 
 function mountFabOnly() {
-  injectFailsafeCoreStyles();
+  injectFabMiniStylesOnly();
   document.getElementById('he-fab-stop')?.remove();
-  ensureToastWrap();
   if (!document.getElementById('he-fab') && document.body) {
     const fabEl = document.createElement('div');
     fabEl.id = 'he-fab';
@@ -5388,6 +5168,7 @@ function mountFabOnly() {
 
 function mountFullPanelDOM() {
   if (document.getElementById('he-root')) return;
+  injectFailsafeCoreStyles();
   mountFabOnly();
 
   const root = document.createElement('div');
@@ -5419,7 +5200,7 @@ function mountFullPanelDOM() {
             <div class="he-title-wrap">
               ${ICONS.echo}
               <span style="border:0 !important; background:none !important; padding:0 !important;">心语回响 v${PLUGIN_VERSION}</span>
-              <div class="he-badge" id="he-char-badge">未选聊天</div>
+              <div class="he-badge" id="he-char-badge">读取中...</div>
               <div class="he-badge" id="he-mounted-badge" style="color:var(--he-accent) !important;">全后台隐形喂AI</div>
             </div>
             <div class="he-win-btns">
@@ -5684,11 +5465,10 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.8.9 第 7B 段到此完整结束！回复“继续”获取最后第 8 段收官] ===
- // === [v1.8.9 第 8 段起点：紧接第 7B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
+// === [v1.9.1 纯净救援版 第 6B 段到此完整结束！回“继续”发最后第 7 段收官] ===
+ // === [v1.9.1 第 7 段起点：紧接第 6B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
 
-Object.defineProperty(INITIATIVE_INSTRUCTIONS, 'toString', { value: () => INITIATIVE_INSTRUCTIONS[1] });
-Object.defineProperty(SECRET_GEAR_INSTRUCTIONS, 'toString', { value: () => SECRET_GEAR_INSTRUCTIONS[2] });
+getActiveTavernBgUrl = resolveCleanTavernBgUrl;
 
 function mountExtensionMenuEntries() {
   try {
@@ -5746,7 +5526,7 @@ function applyThemeClass() {
     }
   }
   if (btnTxt) {
-    const found = THEME_LIST.find(t => t.id === cur) || THEME_LIST.at(0);
+    const found = THEME_LIST.find(t => t.id === cur) || THEME_LIST[0];
     btnTxt.textContent = found.name;
   }
 }
@@ -5885,10 +5665,6 @@ function refreshHeaderBadgesOnly() {
   syncAbortButtonsVisibility();
   scheduleTokenPillRefresh();
 }
-
-// =========================================================================
-// 九、视口懒加载卡片渲染与隐藏楼重Roll废稿瘦身统计
-// =========================================================================
 
 function countRedundantHiddenSwipes() {
   if (!isValidActiveChat()) return { floors: 0, swipes: 0, chars: 0 };
@@ -6042,7 +5818,7 @@ function renderSingleTabLazy(tabName, forceRefresh) {
     const apiSel = document.getElementById('he-api-preset-select');
     if (apiSel) apiSel.innerHTML = `<option value="">-- 选择预设 --</option>` + globalSettings.apiPresets.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === globalSettings.activeApiPresetId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const allPrompts = getAllPromptPresets();
-    const curPrm = allPrompts.find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS.at(0);
+    const curPrm = allPrompts.find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS[0];
     const prmSel = document.getElementById('he-prompt-preset-select');
     if (prmSel) prmSel.innerHTML = allPrompts.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === curPrm.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
     const prmTextarea = document.getElementById('he-set-prompt');
@@ -6064,20 +5840,25 @@ function fastSwitchTab(tabName) {
   currentTab = tabName || 'acts';
   root.querySelectorAll('.he-tab').forEach(t => t.classList.toggle('he-active', t.getAttribute('data-tab') === currentTab));
   root.querySelectorAll('.he-pane').forEach(p => p.classList.toggle('he-active', p.getAttribute('data-pane') === currentTab));
-  renderSingleTabLazy(currentTab, false);
+  try { renderSingleTabLazy(currentTab, false); } catch (e) { console.warn('[HeartEcho] switchTab warn:', e); }
 }
 
+// ★ 安全打开主面板：强制实时刷新当前窗口分幕与心智，异常自动捕获绝不卡死！
 function openPanel() {
   ensureMainPanelMounted();
   document.getElementById('he-backdrop')?.classList.add('he-open');
   applyFabPosition(false);
-  requestAnimationFrame(() => { renderSingleTabLazy(currentTab, false); checkAndApplyPendingShelfSync(); });
+  try {
+    renderSingleTabLazy(currentTab, true);
+  } catch (err) {
+    console.error('[HeartEcho] openPanel render error:', err);
+  }
 }
 
 function closePanel() {
   if (!document.getElementById('he-root')) return;
   try { document.activeElement?.blur?.(); } catch (_) {}
-  collectFormToData();
+  try { collectFormToData(); } catch (_) {}
   document.getElementById('he-backdrop')?.classList.remove('he-open');
   applyFabPosition(false);
 }
@@ -6134,7 +5915,7 @@ function renderActsList(d) {
     const modeLabel = mode === 'always' ? '常驻投喂' : (mode === 'keyword' ? '休眠词唤醒' : '仅封存不发');
     const modeIcon = mode === 'always' ? ICONS.eye : (mode === 'keyword' ? ICONS.zap : ICONS.eyeOff);
     const kwPlaceholder = fallbackKws.length ? `唤醒词（自动兜底：${fallbackKws.join(', ')}）` : '休眠唤醒触发词（逗号分隔）';
-    return `<div class="he-card he-act-card-perf ${mode === 'off' ? 'he-act-muted' : ''}" data-act-index="${idx}"><div class="he-row" style="justify-content:space-between; width:100%;"><label class="he-row" style="cursor:pointer; font-size:13px; font-weight:600; color:var(--he-accent);"><input type="checkbox" class="he-act-check" data-idx="${idx}" ${act.checked ? 'checked' : ''} /><span>第 ${idx + 1} 幕 ${act.isPreview ? '[待确认]' : ''}</span>${mode === 'keyword' ? `<span class="he-badge">${wokeSet.has(idx) ? '★当轮已唤醒' : '休眠0消耗'}</span>` : ''}</label><div class="he-row"><button type="button" class="he-btn ${mode === 'always' ? 'he-btn-primary' : ''}" data-act="cycle-act-mode" data-idx="${idx}">${modeIcon} <span>${modeLabel}</span></button><button type="button" class="he-zoom-icon-btn" data-act="zoom-act" data-idx="${idx}">${ICONS.max}</button><button type="button" class="he-btn he-btn-danger" data-act="delete-act" data-idx="${idx}">${ICONS.trash}</button></div></div><input class="he-input he-act-title" data-idx="${idx}" value="${escapeHtml(act.title || '')}" placeholder="本幕章节标题 / 时间地点" /><input class="he-input he-act-keywords" data-idx="${idx}" value="${escapeHtml(act.keywords || '')}" placeholder="${escapeHtml(kwPlaceholder)}" style="font-size:12px !important;" /><textarea class="he-textarea he-act-summary" id="he-act-ta-${idx}" data-idx="${idx}" style="min-height:95px;">${escapeHtml(act.summary || '')}</textarea></div>`;
+    return `<div class="he-card ${mode === 'off' ? 'he-act-muted' : ''}" data-act-index="${idx}"><div class="he-row" style="justify-content:space-between; width:100%;"><label class="he-row" style="cursor:pointer; font-size:13px; font-weight:600; color:var(--he-accent);"><input type="checkbox" class="he-act-check" data-idx="${idx}" ${act.checked ? 'checked' : ''} /><span>第 ${idx + 1} 幕 ${act.isPreview ? '[待确认]' : ''}</span>${mode === 'keyword' ? `<span class="he-badge">${wokeSet.has(idx) ? '★当轮已唤醒' : '休眠0消耗'}</span>` : ''}</label><div class="he-row"><button type="button" class="he-btn ${mode === 'always' ? 'he-btn-primary' : ''}" data-act="cycle-act-mode" data-idx="${idx}">${modeIcon} <span>${modeLabel}</span></button><button type="button" class="he-zoom-icon-btn" data-act="zoom-act" data-idx="${idx}">${ICONS.max}</button><button type="button" class="he-btn he-btn-danger" data-act="delete-act" data-idx="${idx}">${ICONS.trash}</button></div></div><input class="he-input he-act-title" data-idx="${idx}" value="${escapeHtml(act.title || '')}" placeholder="本幕章节标题 / 时间地点" /><input class="he-input he-act-keywords" data-idx="${idx}" value="${escapeHtml(act.keywords || '')}" placeholder="${escapeHtml(kwPlaceholder)}" style="font-size:12px !important;" /><textarea class="he-textarea he-act-summary" id="he-act-ta-${idx}" data-idx="${idx}" style="min-height:95px;">${escapeHtml(act.summary || '')}</textarea></div>`;
   }).join('');
 }
 
@@ -6150,7 +5931,7 @@ function renderShelfView() {
     if (backBtn) backBtn.style.display = 'none';
     const charEntries = Object.keys(shelf).map(cName => {
       const branchList = Object.values(shelf[cName] || {}).sort((a, b) => (b.updatedTs || 0) - (a.updatedTs || 0));
-      return { cName, branchList, latest: branchList.at(0) || {}, maxTs: branchList.at(0)?.updatedTs || 0 };
+      return { cName, branchList, latest: branchList[0] || {}, maxTs: branchList[0]?.updatedTs || 0 };
     }).filter(e => !query || e.cName.toLowerCase().includes(query) || e.branchList.some(c => `${c.chatId} ${c.innerVoice} ${c.sceneBridge}`.toLowerCase().includes(query))).sort((a, b) => b.maxTs - a.maxTs);
     wrap.innerHTML = !charEntries.length ? `<div class="he-hint">暂无角色存档。在聊天窗保存一次即自动收录。</div>` : charEntries.map(e => `<div class="he-card he-shelf-card-click" data-act="shelf-open-char" data-char="${escapeHtml(e.cName)}"><div class="he-card-head"><span>${escapeHtml(e.cName)}</span><span class="he-badge">共 ${e.branchList.length} 个分支 →</span></div><div class="he-hint">最新保存：${escapeHtml(e.latest.updatedAt || '刚刚')} | 共 ${e.latest.actsCount || 0} 幕</div></div>`).join('');
   } else {
@@ -6242,13 +6023,9 @@ function collectFormToData() {
     globalSettings.extraRefPrompt = val('he-set-extraRefPrompt');
     globalSettings.autoMode = val('he-set-autoMode') || 'off';
     globalSettings.autoInterval = Math.max(5, parseInt(val('he-set-autoInterval'), 10) || 50);
-    if (!getBuiltinById(globalSettings.activePromptId)) globalSettings.customPrompt = val('he-set-prompt') || BUILTIN_PROMPTS.at(0).content;
+    if (!getBuiltinById(globalSettings.activePromptId)) globalSettings.customPrompt = val('he-set-prompt') || BUILTIN_PROMPTS[0].content;
   }
 }
-
-// =========================================================================
-// 十、核心业务（隐藏楼重Roll废稿瘦身、好感继承归档、事件委托与极速启动）
-// =========================================================================
 
 async function handleSlimHiddenSwipes() {
   if (!isValidActiveChat()) { showToast('请先进入聊天窗口', 'err'); return; }
@@ -6274,13 +6051,13 @@ async function handleSlimHiddenSwipes() {
         m.swipes = [activeTxt];
         m.swipe_id = 0;
         if (m.swipe_info && Array.isArray(m.swipe_info) && m.swipe_info.length > 1) {
-          const curInfo = m.swipe_info[m.swipe_id] || m.swipe_info.at(0);
+          const curInfo = m.swipe_info[m.swipe_id] || m.swipe_info[0];
           m.swipe_info = curInfo ? [curInfo] : [];
         }
       }
       await safeSaveChatMessagesOnlyWhenNeeded();
       renderSingleTabLazy('npcs', true);
-      showToast(`瘦身完成！已清除 ${stat.swipes} 页旧楼重Roll废稿，写盘更轻快`, 'ok');
+      showToast(`瘦身完成！已清除 ${stat.swipes} 页旧楼重Roll废稿`, 'ok');
     }
   );
 }
@@ -6406,7 +6183,7 @@ async function handleAbsorbOldSummaryFloor(d) {
   if (actBody) d.acts.unshift({ id: 'act_abs_' + Date.now(), title: actTitle, keywords: parsed.newAct?.keywords || '', summary: actBody, checked: false, sendMode: 'always', includeInSend: true, isPreview: true });
   (Array.isArray(parsed.characterMinds) ? parsed.characterMinds : []).forEach(item => {
     if (!item) return;
-    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles.at(0) : null);
+    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles[0] : null);
     if (!target && item.name && d.autoCreateCharCards) { target = createSingleProfile(item.name); d.profiles.push(target); }
     if (target && !target.locked) {
       if (item.affectionNote && String(item.affectionNote).trim()) target.affectionNote = String(item.affectionNote).trim();
@@ -6529,6 +6306,12 @@ function bindPanelEvents() {
   if (!root) return;
   root.addEventListener('pointerdown', e => e.stopPropagation());
 
+  document.getElementById('he-tv-close')?.addEventListener('click', closeTheaterViewerModal);
+  document.getElementById('he-theater-viewer')?.addEventListener('click', e => { if (e.target.id === 'he-theater-viewer') closeTheaterViewerModal(); });
+  document.getElementById('he-submodal-close')?.addEventListener('click', closeSubModal);
+  document.getElementById('he-submodal')?.addEventListener('click', e => { if (e.target.id === 'he-submodal') closeSubModal(); });
+  document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
+
   const fabObs = new MutationObserver(() => {
     if (fabObsDebounceTimer) clearTimeout(fabObsDebounceTimer);
     fabObsDebounceTimer = setTimeout(() => { fabObsDebounceTimer = null; applyFabPosition(false); }, 80);
@@ -6580,12 +6363,6 @@ function bindPanelEvents() {
     const id = e.target.value; const found = getAllPromptPresets().find(p => p.id === id);
     if (found) { globalSettings.activePromptId = id; globalSettings.customPrompt = found.content; saveGlobalSettings(); renderSingleTabLazy('settings', true); showToast(`已切换提示词：${found.name}`, 'ok'); }
   });
-
-  document.getElementById('he-tv-close')?.addEventListener('click', closeTheaterViewerModal);
-  document.getElementById('he-theater-viewer')?.addEventListener('click', e => { if (e.target.id === 'he-theater-viewer') closeTheaterViewerModal(); });
-  document.getElementById('he-submodal-close')?.addEventListener('click', closeSubModal);
-  document.getElementById('he-submodal')?.addEventListener('click', e => { if (e.target.id === 'he-submodal') closeSubModal(); });
-  document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -6717,7 +6494,7 @@ function bindPanelEvents() {
       const cName = btn.getAttribute('data-char') || ''; const cId = btn.getAttribute('data-chat') || '';
       openConfirmDialog('删除书架存档', `确定移除【${escapeHtml(cName)} · ${escapeHtml(cId)}】吗？`, '确认移除', () => {
         const shelf = loadShelf();
-        if (shelf?.[cName]) { delete shelf[cName][cId]; if (!Object.keys(shelf[cName]).length) delete shelf[cName]; saveShelfToStorage(shelf, true); }
+        if (shelf?.[cName]) { delete shelf[cName][cId]; if (!Object.keys(shelf[cName]).length) delete shelf[cName]; saveShelfToStorage(shelf); }
         if (remoteEditTarget && remoteEditTarget.chatId === cId) remoteEditTarget = null;
         renderShelfView();
       });
@@ -6750,9 +6527,9 @@ function bindPanelEvents() {
       if (!isValidActiveChat()) return;
       const chat = getCtx().chat || []; const visIndices = [];
       for (let i = 0; i < chat.length; i++) { if (chat[i] && !chat[i].is_system) visIndices.push(i); }
-      if (visIndices.length > 1 && visIndices.at(0) === 0 && !isSummaryFloorMessage(chat.at(0))) visIndices.shift();
+      if (visIndices.length > 1 && visIndices[0] === 0 && !isSummaryFloorMessage(chat[0])) visIndices.shift();
       if (!visIndices.length) return;
-      document.getElementById('he-sum-start').value = String(visIndices.at(0)); document.getElementById('he-sum-end').value = String(visIndices[visIndices.length - 1]);
+      document.getElementById('he-sum-start').value = String(visIndices[0]); document.getElementById('he-sum-end').value = String(visIndices[visIndices.length - 1]);
     } else if (act === 'select-prof') { collectFormToData(); d.activeCharIdx = parseInt(btn.getAttribute('data-idx'), 10) || 0; renderSingleTabLazy('mind', true); }
     else if (act === 'add-prof') {
       collectFormToData(); const newName = await openCustomInputModal('添加角色子卡', '请输入角色名字：', '', false, '');
@@ -6797,7 +6574,7 @@ function bindPanelEvents() {
         d.acts.forEach(a => { delete a.isPreview; }); recordMindTimelineNodes(d, latestTitle);
       }
       pushHistorySnapshot(d, '手动保存备份');
-      if (await saveWorkingData(false)) { scheduleLightweightMetadataSave(true); refreshHeaderBadgesOnly(); flashButtonSaved(btn, '已保存'); showToast('已极速保存落盘', 'ok'); }
+      if (await saveWorkingData(false)) { scheduleLightweightMetadataSave(true); refreshHeaderBadgesOnly(); flashButtonSaved(btn, '已保存'); showToast('已保存落盘', 'ok'); }
     } else if (act === 'run-summary') {
       if (isSummarizing || remoteEditTarget || !isValidActiveChat()) { showToast('请确认处于聊天窗且无任务运行中', 'err'); return; }
       collectFormToData(); saveGlobalSettings();
@@ -6842,7 +6619,7 @@ function bindPanelEvents() {
       const textVal = document.getElementById('he-set-prompt')?.value || '';
       if (userPrm) { userPrm.content = textVal; globalSettings.customPrompt = textVal; saveGlobalSettings(); renderSingleTabLazy('settings', true); flashButtonSaved(btn, '已保存'); }
     } else if (act === 'copy-prompt-preset') {
-      const baseText = document.getElementById('he-set-prompt')?.value || BUILTIN_PROMPTS.at(0).content;
+      const baseText = document.getElementById('he-set-prompt')?.value || BUILTIN_PROMPTS[0].content;
       const pName = await openCustomInputModal('新建提示词副本', '', '自定义提示词', false, '');
       if (!pName || !pName.trim()) return;
       const newId = 'prm_' + Date.now();
@@ -6852,7 +6629,7 @@ function bindPanelEvents() {
     } else if (act === 'del-prompt-preset') {
       if (getBuiltinById(globalSettings.activePromptId)) { showToast('默认提示词不可删', 'err'); return; }
       globalSettings.userPromptPresets = globalSettings.userPromptPresets.filter(p => p.id !== globalSettings.activePromptId);
-      globalSettings.activePromptId = BUILTIN_PROMPTS.at(0).id; globalSettings.customPrompt = BUILTIN_PROMPTS.at(0).content;
+      globalSettings.activePromptId = BUILTIN_PROMPTS[0].id; globalSettings.customPrompt = BUILTIN_PROMPTS[0].content;
       saveGlobalSettings(); renderSingleTabLazy('settings', true);
     } else if (act === 'fetch-models') { collectFormToData(); await handleFetchModels(); }
   });
@@ -6887,7 +6664,7 @@ async function executeSummaryRequest(d, slice, isSilentAuto) {
   const includeOldActs = isSilentAuto ? true : (d.sumIncludeOldActs !== false);
 
   isSummarizing = true; updateFabBusyBadge(true, '提炼中');
-  const activePrm = getAllPromptPresets().find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS.at(0);
+  const activePrm = getAllPromptPresets().find(p => p.id === globalSettings.activePromptId) || BUILTIN_PROMPTS[0];
   const promptBody = activePrm.builtin ? activePrm.content : (globalSettings.customPrompt || activePrm.content);
   const sysPrompt = promptBody + '\n\n' + getSpanRuleText(slice.count, noteVal, presentNames);
   const refBlock = buildSummaryReferenceBlock(d, includeOldActs);
@@ -6922,7 +6699,7 @@ async function executeSummaryRequest(d, slice, isSilentAuto) {
   const list = Array.isArray(parsed.characterMinds) ? parsed.characterMinds : (parsed.charMind ? [Object.assign({ name: getCurrentProfile(d).name }, parsed.charMind)] : []);
   list.forEach((item, idx) => {
     if (!item) return;
-    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles.at(0) : null);
+    let target = d.profiles.find(p => p.name && item.name && (p.name.includes(item.name) || item.name.includes(p.name))) || (d.profiles.length === 1 ? d.profiles[0] : null);
     if (!target && item.name && d.autoCreateCharCards) { target = createSingleProfile(item.name); d.profiles.push(target); }
     if (target && !target.locked) {
       if (item.affectionNote && String(item.affectionNote).trim()) target.affectionNote = String(item.affectionNote).trim();
@@ -6971,7 +6748,7 @@ async function handleMergeSelectedActs(d, selectedIndices, customNote) {
   isSummarizing = false; updateFabBusyBadge(false);
   if (!llmRes || !llmRes.text) return;
   pushHistorySnapshot(d, '合并分幕前备份');
-  const firstIdx = selectedIndices.at(0);
+  const firstIdx = selectedIndices[0];
   const mergedTitle = selectedIndices.map(i => d.acts[i].title).filter(Boolean).join(' + ');
   const mergedKws = Array.from(new Set(selectedIndices.flatMap(i => String(d.acts[i]?.keywords || '').split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean)))).slice(0, 6).join(', ');
   d.acts[firstIdx] = { id: 'act_' + Date.now(), title: mergedTitle || '合并卷宗', keywords: mergedKws, summary: stripModelReasoningBlocks(llmRes.text), checked: false, sendMode: 'always', includeInSend: true };
@@ -7001,6 +6778,8 @@ async function handleFetchModels() {
   showErrorAlertModal('拉取模型列表', '无法获取模型列表', '可直接手动填写模型名称保存。');
 }
 
+const _bootStartTs = Date.now();
+
 function bindTavernEvents() {
   const ctx = getCtx();
   const eventSource = ctx.eventSource || window.eventSource;
@@ -7014,9 +6793,13 @@ function bindTavernEvents() {
       if (chatChangeDebounceTimer) clearTimeout(chatChangeDebounceTimer);
       chatChangeDebounceTimer = setTimeout(() => {
         chatChangeDebounceTimer = null;
-        if (isValidActiveChat()) checkAndApplyPendingShelfSync();
-        if (document.getElementById('he-backdrop')?.classList.contains('he-open')) renderSingleTabLazy(currentTab, true);
-      }, 450);
+        if (Date.now() - _bootStartTs > 5000 && isValidActiveChat()) {
+          checkAndApplyPendingShelfSync();
+        }
+        if (document.getElementById('he-backdrop')?.classList.contains('he-open')) {
+          renderSingleTabLazy(currentTab, true);
+        }
+      }, 500);
     });
   }
 
@@ -7099,56 +6882,6 @@ function bindTavernEvents() {
   }
 }
 
-function injectFabMiniStylesOnly() {
-  if (document.getElementById('he-fab-mini-style')) return;
-  const st = document.createElement('style');
-  st.id = 'he-fab-mini-style';
-  st.textContent = `
-#he-toast-wrap { position:fixed !important; top:58px !important; left:50% !important; transform:translateX(-50%) !important; z-index:2000095 !important; pointer-events:none !important; display:flex; flex-direction:column; align-items:center; gap:7px; }
-#he-toast-wrap .he-toast { pointer-events:auto !important; background-color:var(--he-toast-bg, #222632) !important; color:var(--he-text, #e8e4dc) !important; border:1.5px solid var(--he-accent, #cfa39b) !important; border-radius:22px !important; padding:7px 15px !important; font-size:12.5px !important; box-shadow:0 6px 20px rgba(0,0,0,0.65) !important; display:inline-flex; align-items:center; gap:7px; }
-#he-fab.he-dock-right { right:-20px !important; left:auto !important; opacity:0.78 !important; border-radius:50% 8px 8px 50% !important; }
-#he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
-#he-fab.he-hidden { display:none !important; }
-@keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
-#he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
-#he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
-#he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
-`;
-  (document.head || document.documentElement).appendChild(st);
-}
-
-mountFabOnly = function () {
-  injectFabMiniStylesOnly();
-  if (!document.getElementById('he-fab') && document.body) {
-    const fabEl = document.createElement('div');
-    fabEl.id = 'he-fab';
-    fabEl.title = '心语回响';
-    fabEl.innerHTML = `${ICONS.echo}<span id="he-fab-badge"></span>`;
-    fabEl.setAttribute('style', 'position:fixed !important; top:42vh !important; right:14px !important; width:44px !important; height:44px !important; min-width:44px !important; min-height:44px !important; border-radius:50% !important; display:flex !important; visibility:visible !important; opacity:1 !important; overflow:visible !important; pointer-events:auto !important; align-items:center !important; justify-content:center !important; z-index:2000010 !important; background:#221c1c !important; color:#cfa39b !important; border:1.5px solid #cfa39b !important; box-shadow:0 4px 16px rgba(0,0,0,0.6) !important; cursor:pointer !important; touch-action:none !important;');
-    document.body.appendChild(fabEl);
-  }
-  applyThemeClass();
-  applyFabPosition(true);
-};
-
-ensureMainPanelMounted = function () {
-  injectFailsafeCoreStyles();
-  if (!document.getElementById('he-root')) {
-    mountFullPanelDOM();
-  }
-  if (!mainPanelBound && document.getElementById('he-root')) {
-    mainPanelBound = true;
-    bindPanelEvents();
-  }
-};
-
-const _bootStartTs = Date.now();
-const _origCheckShelf = checkAndApplyPendingShelfSync;
-checkAndApplyPendingShelfSync = async function () {
-  if (Date.now() - _bootStartTs < 5000 && !document.getElementById('he-backdrop')?.classList.contains('he-open')) return;
-  return _origCheckShelf();
-};
-
 let doneInit = false;
 
 function fireInit() {
@@ -7160,17 +6893,15 @@ function fireInit() {
     bindFabEvents();
     bindTavernEvents();
     setTimeout(() => {
-      runInIdle(() => {
-        try {
-          if (!localStorage.getItem(STORAGE_MIGRATED_KEY)) {
-            rescueStoriesFromShelfOnce();
-            localStorage.setItem(STORAGE_MIGRATED_KEY, '1');
-          }
-          mountExtensionMenuEntries();
-        } catch (_) {}
-      });
+      try {
+        if (!localStorage.getItem(STORAGE_MIGRATED_KEY)) {
+          rescueStoriesFromShelfOnce();
+          localStorage.setItem(STORAGE_MIGRATED_KEY, '1');
+        }
+        mountExtensionMenuEntries();
+      } catch (_) {}
     }, 4500);
-    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} instant-boot ready.`);
+    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} clean rescue ready.`);
   } catch (e) { console.warn('[HeartEcho] init error:', e); }
 }
 
