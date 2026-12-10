@@ -7099,7 +7099,6 @@ function bindTavernEvents() {
   }
 }
 
-// ★ 启动期仅注入 6 行纯 ID 悬浮球样式（0 全局选择器开销），主面板 CSS 推迟到真正点开面板时再注入！
 function injectFabMiniStylesOnly() {
   if (document.getElementById('he-fab-mini-style')) return;
   const st = document.createElement('style');
@@ -7143,8 +7142,7 @@ ensureMainPanelMounted = function () {
   }
 };
 
-// 启动前 6 秒内不响应 CHAT_CHANGED 抢读整本大书架，彻底让路给酒馆原生加载
-const _ bootStartTs = Date.now();
+const _bootStartTs = Date.now();
 const _origCheckShelf = checkAndApplyPendingShelfSync;
 checkAndApplyPendingShelfSync = async function () {
   if (Date.now() - _bootStartTs < 5000 && !document.getElementById('he-backdrop')?.classList.contains('he-open')) return;
