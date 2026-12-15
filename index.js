@@ -2,12 +2,12 @@
 'use strict';
 
 // =========================================================================
-// 一、常量、纯净样式护甲、HSL色环与17款分类字库底座 (HeartEcho v1.9.1 救援稳定版)
+// 一、常量、渲染隔离结界CSS、HSL色环与全格式(.ttf/.woff2/.css)字库底座 (v1.9.2)
 // =========================================================================
 
 const PLUGIN_ID = 'heart-echo';
 const PLUGIN_NAME = '心语回响';
-const PLUGIN_VERSION = '1.9.1';
+const PLUGIN_VERSION = '1.9.2';
 
 const STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 const STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -24,7 +24,8 @@ const DEFAULT_CLEAN_TAGS = 'meow_FM, thinking, thought, reasoning, status, 状�
 const CORE_FAILSAFE_CSS = `
 #he-root { position:fixed !important; top:0 !important; left:0 !important; width:0 !important; height:0 !important; margin:0 !important; padding:0 !important; border:0 !important; overflow:visible !important; pointer-events:none !important; z-index:2000020 !important; isolation:isolate !important; }
 #he-backdrop, #he-submodal, #he-theater-viewer, #he-finish-alert { position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; height:100dvh !important; display:none !important; align-items:center !important; justify-content:center !important; pointer-events:auto !important; background:rgba(0,0,0,0.78) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; z-index:2000030 !important; transform:translateZ(0) !important; }
-#he-panel { isolation:isolate !important; transform:translateZ(0) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; box-sizing:border-box !important; }
+#he-panel { isolation:isolate !important; transform:translateZ(0) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; box-sizing:border-box !important; contain:layout style !important; }
+#he-body, #he-submodal-body { contain:layout style !important; }
 #he-submodal { z-index:2000050 !important; }
 #he-theater-viewer { z-index:2000065 !important; background:rgba(0,0,0,0.88) !important; padding:6px !important; }
 #he-finish-alert { z-index:2000080 !important; }
@@ -256,12 +257,12 @@ function compressVisualFileToDataUrl(file) {
 function getActiveTavernBgUrl() {
   try {
     const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
-    for (const sel of candidates) {
-      const el = document.querySelector(sel);
+    for (let i = 0; i < candidates.length; i++) {
+      const el = document.querySelector(candidates[i]);
       if (!el) continue;
       const bgImg = window.getComputedStyle(el).backgroundImage || '';
       const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      if (m && m && !m.includes('transparent') && m !== 'none') return m;
+      if (m && m[1] && !m[1].includes('transparent') && m[1] !== 'none') return String(m[1]);
     }
   } catch (_) {}
   return '';
@@ -306,15 +307,28 @@ function saveImportedCustomFonts(list) {
 
 function getAllAvailableSkinFonts() { return [...BUILTIN_SS_FONTS, ...loadImportedCustomFonts()]; }
 
+function isDirectFontBinaryUrl(urlStr) {
+  return /\.(ttf|otf|woff2?|eot)(?:[?#].*)?$/i.test(String(urlStr || '').trim());
+}
+
+// ★ 全能字体挂载：同时支持任意网站 .css 分包链接 与 .ttf / .woff2 / .otf 字体直链！
 function ensureCloudFontLoaded(fontId) {
   if (!fontId || fontId === 'same' || fontId === 'inherit_st') return;
   try {
     const f = getAllAvailableSkinFonts().find(x => x.id === fontId);
     if (!f || !f.url) return;
-    const linkId = 'he-webfont-' + String(f.id).replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!document.getElementById(linkId)) {
+    const domId = 'he-webfont-' + String(f.id).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (document.getElementById(domId)) return;
+
+    if (isDirectFontBinaryUrl(f.url)) {
+      const famClean = String(f.stack || '').split(',')[0].replace(/['"]/g, '').trim() || ('HEFont_' + domId);
+      const st = document.createElement('style');
+      st.id = domId;
+      st.textContent = `@font-face { font-family: '${famClean.replace(/'/g, '')}'; src: url('${f.url.replace(/'/g, '%27')}'); font-display: swap; }`;
+      (document.head || document.documentElement).appendChild(st);
+    } else {
       const link = document.createElement('link');
-      link.id = linkId; link.rel = 'stylesheet'; link.crossOrigin = 'anonymous'; link.href = f.url;
+      link.id = domId; link.rel = 'stylesheet'; link.crossOrigin = 'anonymous'; link.href = f.url;
       if (f.altUrl) link.onerror = () => { if (link.href !== f.altUrl) link.href = f.altUrl; };
       (document.head || document.documentElement).appendChild(link);
     }
@@ -458,25 +472,11 @@ const ICONS = {
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
 };
-// === [v1.9.1 纯净救援版 第 1 段完！清空原 index.js 粘贴此段，回“继续”发第 2 段] ===
- // === [v1.9.1 第 2 段起点：紧接第 1 段末尾粘贴（第 2 节 ~ 第 3 节）] ===
-
-function resolveCleanTavernBgUrl() {
-  try {
-    const candidates = ['#bg1', '#bg_custom', '#bg2', 'body'];
-    for (let i = 0; i < candidates.length; i++) {
-      const el = document.querySelector(candidates[i]);
-      if (!el) continue;
-      const bgImg = window.getComputedStyle(el).backgroundImage || '';
-      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      if (m && m[1] && !m[1].includes('transparent') && m[1] !== 'none') return String(m[1]);
-    }
-  } catch (_) {}
-  return '';
-}
+// === [v1.9.2 第 1 段（共 7 段）结束！回复“继续”获取第 2 段] ===
+ // === [v1.9.2 第 2 段起点：紧接第 1 段末尾粘贴（第 2 节 ~ 第 3 节）] ===
 
 // =========================================================================
-// 二、好感继承/防吃书洗白提示词 & 8 款版式 + 色卡合并接口与默认配置底座
+// 二、防佛系/防洗白归档提示词 & 版式色卡底座与默认配置
 // =========================================================================
 
 const DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -490,8 +490,8 @@ const BASE_JSON_SCHEMA = `
 【原话与心理后劲「双层分流」+ 休眠触发词铁律】：
 - **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：记录本段剧情因果（含主控、同伴、配角等全部涉事人物动态）时，**必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词**；并在 newAct.keywords 提取 **3~5 个本幕专属回忆触发词**（精炼2~4字名词，如具体地名/信物/事件词，供日后高楼休眠时精准唤醒）！
 - **第二层 · 心智锚点（characterMinds.anchors）负责「存执念后劲 + ★免死金牌制」**：容量上限为 **8 条**！严禁与 newAct 重复整段照抄长对话，统一提炼为 \`★[锚点意象代号]（至多附≤12字灵魂短词）→ 此事如何改变了TA对User的心理防线与行为底线\`。**凡属定情/生死/破防级核心誓言必须冠以「★」前缀，既有参考中一切带「★」的旧锚点享有免死金牌，永久原样保留严禁删减替换！**
-【内外分离记录 & 严禁吃书洗白前史】：
-- 如实区分角色的**内心真实情感浓度**（selfBase / innerVoice）与**外在当前客观关系边界**（surfaceView / subconscious），绝不可因角色内里情深就擅自篡改表面客观关系进度，更严禁吃书篡改或洗白角色早已存在的过往履历、惯用伪装与历史事实！
+【内外分离 & 保留真脾气与不甘心（严禁吃书洗白前史）】：
+- 如实区分角色的**内心真实情感浓度**（selfBase / innerVoice）与**外在当前客观身份边界**（surfaceView / subconscious）；守住名分边界绝不等于阉割角色的真脾气、自尊与不甘心！严禁把有主见的角色写成毫无火气、顺从放任的温吞老好人，更严禁吃书篡改或洗白既定过往履历与惯用伪装！
 【角色独立事业与个人主线演进（characterMinds.careerLine）】：
 - 必须结合前史与本段剧情，同步记录并推进该角色**独立于感情线之外的自身处境、权谋公务、日常要务或副本主线目标进展**（保持角色原有气场与自身生活重心，拒绝变成无所事事的陪聊挂件）！
 【User真实心境与分寸备注（userNoteUpdate）】：
@@ -527,10 +527,10 @@ const BASE_JSON_SCHEMA = `
       "name": "角色准确名字（优先严格匹配【当前在场主要角色名单】，路人配角归入 npcs）",
       "affectionNote": "若聊天或系统摘录中含有好感度/爱意值/信任度等数值，在此保留最新累计值（如：好感度 55%）；无数值体系则留空或保持原值",
       "careerLine": "角色独立于感情线之外的个人事业/公务重任/江湖危机/副本主线目标与最新幕后进展",
-      "selfBase": "融合前史根基与本幕经历后，角色当下的真实内心情感底色与顾虑（如实保留深浅，不与外在边界混同）",
+      "selfBase": "融合前史根基与本幕经历后，角色当下的真实内心情感底色、委屈窝火、执念与顾虑",
       "surfaceView": "继承过往已知信息并叠加本幕新认知：两人当前的表面客观关系阶段与角色目前仅知的信息（User未亲口松口前严禁脑补双向定情！）",
-      "subconscious": "克制合宜的外在言行表现 vs 不经意流露的下意识细节分寸（避免套用油腻网文模板词）",
-      "innerVoice": "以该角色第一人称写一句当下对User最真实、带潜台词张力的心声",
+      "subconscious": "符合当前身份边界的外在言行手腕、真实脾气锋芒与下意识细节（保留不甘心与主见，拒绝温吞顺从或油腻套路）",
+      "innerVoice": "以该角色第一人称写一句当下对User最真实、带情绪张力与潜台词的心声",
       "anchors": "最多保留8条核心触动心理钢印（定情/生死级必加★前缀永久保留严禁删改；写心理后劲勿照抄长对话）"
     }
   ],
@@ -550,7 +550,7 @@ const BUILTIN_PROMPTS = [
     id: 'builtin_echo', builtin: true, name: '[默认只读] 慢热高楼 · 内外分寸解耦 + 分幕原话双层版',
     content: `你是「心语回响」首席记忆与心智归档师。请读取对话并结合【既有记忆参考】进行增量归档，输出完整 JSON：
 1. 分幕存原话与唤醒词：在 newAct.summary 完整记录本阶段剧情与 1~3 句名场面原话台词，并在 newAct.keywords 提取 3~5 个专属回忆触发词！
-2. 独立主线与内外分寸：在 careerLine 持续推进角色自身的事业/正事目标，在 affectionNote 继承最新好感数值（如有）；如实区分内心真实情意与外在客观关系边界，严禁吃书洗白前史！
+2. 独立主线与鲜活情绪：在 careerLine 持续推进角色自身的事业/正事目标，在 affectionNote 继承最新好感数值（如有）；如实区分内心真实情意与外在客观身份边界，保留角色的真实脾气与不甘心，严禁吃书洗白前史！
 3. ★免死心智与自动反射：anchors 严守 ★ 免死金牌制（上限8条），顺手提取 0~2 条肌肉记忆填入 flashbacksUpdate。` + BASE_JSON_SCHEMA
   },
   {
@@ -1360,22 +1360,24 @@ function saveEmergencyFloorBackup(actionLabel) {
     }));
   } catch (_) {}
 }
-// === [v1.9.1 纯净救援版 第 2 段到此完整结束！回“继续”发第 3 段] ===
- // === [v1.9.1 第 3 段起点：紧接第 2 段末尾粘贴（第 4 节上篇：通用边界档位与书页导图引擎）] ===
+// === [v1.9.2 第 2 段（共 7 段）结束！回复“继续”获取第 3 段] ===
+ // === [v1.9.2 第 3 段起点：紧接第 2 段末尾粘贴（第 4 节上篇：新四档、去油锁与书页导图引擎）] ===
 
 // =========================================================================
-// 四、全卡通用去题材化「外在边界四档」+ 四态防降智锁 + 超清导图引擎
+// 四、大白话「亲疏推进四档」+ 角色真性情护栏 + 四态防降智锁 + 超清导图引擎
 // =========================================================================
+
+const EMOTION_SUBJECTIVITY_RULE = '【角色情绪主体性铁律（守边界 ≠ 没脾气）】：外在分寸仅用于管住未到火候的恋爱表白与越界调情，绝不允许抹杀角色本人的自尊、主见与真实喜怒哀乐！面对冷落、敷衍、退队推拒或目睹在意之人涉险自毁时，角色必然会产生真实的窝火、刺痛、委屈或强烈的不甘心——严禁写成毫无脾气、轻飘飘认命放手的温吞圣人！说不出口的情意必须转化为符合当前身份的真实情绪碰撞、执拗死磕或实质控场阻拦！';
 
 const INITIATIVE_INSTRUCTIONS = {
-  1: '【外在社交边界：1档·严守分寸/顺势而行】外在言行严格退守双方当前的表面客观身份与真实信任进度，顺应眼下事件重心自然交互；任何未宣之于口的心思或情绪仅留于内心微澜，外在保持克制得体的边界感，零越界、零强行暧昧试探（注：此处仅约束外在举止分寸，若存在状态栏数值结算，请完全按预设规则正常递增，切勿压分！）。',
-  2: '【外在社交边界：2档·温和回暖/细节照拂】在不逾越当前客观关系边界的前提下，于合乎时宜的相处细节中自然流露善意、默契或恰当关照，点到为止不强求回应（状态栏好感/信任数值随互动积极正常增长）。',
-  3: '【外在社交边界：3档·试探拉扯/暗流外溢】不再满足于当前表面距离，在保持当下情境与事件逻辑在线的前提下，借交锋或相处暗中试探边界、流露克制的在意、吃味或推拉张力。',
-  4: '【外在社交边界：4档·主动破局/关系质变】打破当下关系僵局或停滞状态，主动迈出实质性关键一步推动双方关系跨入下一阶段（若状态栏好感数值卡在97~99瓶颈则直接冲破100上限）！'
+  1: '【关系推进：1档·克制守礼/零暧昧】外在称呼与举止严格停留在双方当前的表面客观身份，零暧昧试探、不逾矩表白；但完全保留角色原有的性格锋芒、脾气火气与办事手腕（注：仅约束外在亲昵度，状态栏数值仍按预设规则正常增长，切勿压分！）。',
+  2: '【关系推进：2档·自然亲近/多关照】立足当前合理身份（如搭档/朋友/同僚），借具体事务与实质行动主动护短、兜底与拉近距离；允许带着真脾气、嘴硬或执拗不甘心去管束与照拂对方，拒绝口头顺从放任（状态栏好感/信任数值随互动积极增长）。',
+  3: '【关系推进：3档·暗中试探/拉扯期】不再安于表面安全距离，在保持情境与正事逻辑在线的前提下，压不住在意、吃味与占有欲，借交锋暗中试探心意，拉扯张力外溢但差最后一层窗户纸。',
+  4: '【关系推进：4档·主动挑明/破局期】不再隐忍退让，正面打破当前关系僵局或停滞状态，主动迈出实质性关键一步挑明心意或推动关系质变（若状态栏好感卡在97~99瓶颈则直接冲破100上限）！'
 };
 
 const ACTION_LOCK_INSTRUCTIONS = {
-  anti_peacock: '【防油腻开屏与情境智商锁】：严禁不分场合做出俯身凑近、散播气息、胸腔震动低笑、上位者宠溺/纵容注视、刻意卖惨装乖等网文刻板开屏套路！角色必须保持自身气场与智商在线，优先围绕眼下正事、客观处境与核心矛盾展开有逻辑的实质对话与交锋（若存在尾声小剧场也严禁无脑跳跃关系乱喊亲昵称呼）！',
+  anti_peacock: '【防油腻开屏与情境智商锁】：严禁不分场合做出俯身凑近、散播气息、胸腔震动低笑、上位者宠溺/纵容注视、无故摸手腕探脉搏或摩挲指骨等网文套路擦边动作！严禁用温吞妥协代替实质交锋，角色必须保持自身气场与智商在线，围绕眼下正事、客观处境与核心矛盾展开有逻辑的真实博弈（若存在尾声小剧场也严禁跳跃关系乱喊亲昵称呼）！',
   substantive: '【防口头挡刀复读与防吃书洗白锁】：面对矛盾、旧账或危机情境，严禁站在原地当道德复读机空喊“冲我来/杀了我/一起死”等逃避式口号，严禁吃书篡改或强行洗白既定过往事实！必须做出贴合逻辑、有实质代价或真凭实据的破局行动！'
 };
 
@@ -1708,7 +1710,7 @@ function renderLiterarySkinHtml(storyObj, overrideCfg) {
   }
 
   let bgUrl = '';
-  if (cfg.bgMode === 'tavern') bgUrl = resolveCleanTavernBgUrl();
+  if (cfg.bgMode === 'tavern') bgUrl = getActiveTavernBgUrl();
   else if (cfg.bgMode === 'custom') {
     const bList = loadBgAssets();
     const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
@@ -2184,15 +2186,24 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   const renderedHtml = renderStoryStageHtml(storyObj, forceSkinOverride, tempSkinCfg);
   const outerBg = (forceSkinOverride === true || !storyContainsRawHtml(storyObj)) ? eff.palObj.bg : '#141519';
   const allFonts = getAllAvailableSkinFonts();
-  const urlSet = new Set();
-  if (eff.fontObj?.url) urlSet.add(eff.fontObj.url);
-  if (eff.titleFontObj?.url) urlSet.add(eff.titleFontObj.url);
+  const pickedFontObjs = [];
+  if (eff.fontObj?.url) pickedFontObjs.push(eff.fontObj);
+  if (eff.titleFontObj?.url) pickedFontObjs.push(eff.titleFontObj);
   (eff.cfg.spanRules || []).forEach(r => {
     const fo = allFonts.find(x => x.id === r.font);
-    if (fo?.url) urlSet.add(fo.url);
+    if (fo?.url) pickedFontObjs.push(fo);
   });
-  const links = Array.from(urlSet).map(u => `<link rel="stylesheet" href="${escapeHtml(u)}"/>`).join('');
-  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title>${links}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;}.he-redact-bar{background:#222;color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:rgba(180,90,70,0.18);color:#984b3e;}</style></head><body style="background:${outerBg};margin:0;padding:20px 10px;" onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
+  const seenUrl = new Set();
+  const fontHeadTags = pickedFontObjs.map(fo => {
+    if (!fo?.url || seenUrl.has(fo.url)) return '';
+    seenUrl.add(fo.url);
+    if (isDirectFontBinaryUrl(fo.url)) {
+      const fam = String(fo.stack || '').split(',')[0].replace(/['"]/g, '').trim() || 'HECustomFont';
+      return `<style>@font-face{font-family:'${escapeHtml(fam)}';src:url('${escapeHtml(fo.url)}');font-display:swap;}</style>`;
+    }
+    return `<link rel="stylesheet" href="${escapeHtml(fo.url)}"/>`;
+  }).join('');
+  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(storyObj?.title || '心语回响番外')}</title>${fontHeadTags}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;}.he-redact-bar{background:#222;color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:rgba(180,90,70,0.18);color:#984b3e;}</style></head><body style="background:${outerBg};margin:0;padding:20px 10px;" onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
   const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2200,8 +2211,8 @@ function downloadStandaloneHtmlCard(storyObj, forceSkinOverride, tempSkinCfg) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
 }
-// === [v1.9.1 纯净救援版 第 3 段到此完整结束！回“继续”发第 4 段] ===
- // === [v1.9.1 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
+// === [v1.9.2 第 3 段（共 7 段）结束！回复“继续”获取第 4 段] ===
+ // === [v1.9.2 第 4 段起点：紧接第 3 段末尾粘贴（第 4 节下篇 ~ 第 6 节）] ===
 
 function getActiveCharacterBaseBio() {
   try {
@@ -2304,7 +2315,7 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
     const presentProfs = (d.profiles || []).filter(p => p.present !== false);
     const nonEmptyProfs = presentProfs.filter(isProfileHasContent);
     const profsToRender = nonEmptyProfs.length ? nonEmptyProfs : presentProfs.slice(0, 1);
-    lines.push('### 二、【在场角色个人主线与内外分寸心智（内心真实情感深浅与外在社交边界严格区分）】');
+    lines.push('### 二、【在场角色个人主线与内外分寸心智（管住越界名分，保留真脾气与不甘心）】');
     profsToRender.forEach(p => {
       lines.push(`#### 角色准确姓名锚点：${p.name || '主控角色'}（严禁张冠李戴幻觉出无关网文人名！）`);
       if (p.affectionNote && p.affectionNote.trim()) {
@@ -2313,9 +2324,9 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
       const arcStr = buildCompactArcTrajectory(d, p.name);
       if (arcStr) lines.push('- 心路演变轨迹：' + arcStr);
       if (p.careerLine) lines.push('- 角色独立事业/眼下正事目标：' + p.careerLine);
-      if (p.selfBase) lines.push('- 内心真实底色与顾虑(仅限内部心理)：' + p.selfBase);
+      if (p.selfBase) lines.push('- 内心真实底色与情绪波澜：' + p.selfBase);
       if (p.surfaceView) lines.push('- 当前表面客观关系与仅知信息：' + p.surfaceView);
-      if (p.subconscious) lines.push('- 外在言行分寸与下意识细节：' + p.subconscious);
+      if (p.subconscious) lines.push('- 外在言行手腕、脾气锋芒与下意识细节：' + p.subconscious);
       if (p.innerVoice) lines.push('- 此刻未宣于口的潜台词心声：「' + p.innerVoice + '」');
       if (p.anchors) lines.push('- 核心触动心理钢印（★为永久誓言底线）：\n' + p.anchors);
     });
@@ -2326,9 +2337,10 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
         hits.forEach(h => lines.push(`  * [${h.charName || '角色'} · 触发:${h.keywords}]：${h.content}`));
       }
     }
+    lines.push('- ' + EMOTION_SUBJECTIVITY_RULE);
     lines.push('- ' + (INITIATIVE_INSTRUCTIONS[d.initiativeGear] || INITIATIVE_INSTRUCTIONS[1]));
     if (d.affectionBoost !== false) {
-      lines.push('- 【状态栏好感宽松涨分护航】：若当前预设包含好感度/信任度等数值模块，请完全遵循预设自身的宽松攻略规则——面对有效合作、默契交锋或情绪互动时积极大方给予正向数值增长，严禁抠门压分或停滞不涨！');
+      lines.push('- 【状态栏好感宽松涨分护航】：若当前预设包含好感度/信任度等数值模块，请完全遵循预设自身的宽松攻略规则——面对有效合作、默契交锋或情绪碰撞时积极大方给予正向数值增长，严禁抠门压分或停滞不涨！');
     }
     const aLock = d.actionLock || 'normal';
     if (aLock === 'anti_peacock' || aLock === 'both') {
@@ -2339,9 +2351,9 @@ function buildDynamicControlBlock(d, includeTriggeredFlashbacks, alsoIncludeFull
     }
   }
   if (mods.userNote !== false && (d.userNote?.attitude || d.userNote?.bottomLine)) {
-    lines.push('### 三、【User当前真实态度与互动底线（严禁角色开天眼强行读心或无视User边界）】');
+    lines.push('### 三、【User当前真实态度与人设参考（严禁角色开天眼偷看User未表露的内心独白；面对分歧或涉险时须凭各自立场正面交锋博弈）】');
     if (d.userNote.attitude) lines.push('- User当前真实心境与信任分寸：' + d.userNote.attitude);
-    if (d.userNote.bottomLine) lines.push('- User人设与互动硬底线：' + d.userNote.bottomLine);
+    if (d.userNote.bottomLine) lines.push('- User人设特质与互动要求：' + d.userNote.bottomLine);
   }
   if (mods.secret !== false) {
     lines.push('### 四、【暗线/伏笔推进器与防吃书物理铁律】');
@@ -3036,7 +3048,7 @@ function parseAiJson(rawText, logRef) {
 
 function getSpanRuleText(floorCount, extraNote, presentNames) {
   const modeHint = floorCount <= 35
-    ? `【短跨度增量更新（共 ${floorCount} 楼）】：在 newAct.summary 完整记录本段剧情与 1~3 句原话台词，配好 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，如实区分内心底色与外在边界，保留所有 ★ 核心誓言锚点。`
+    ? `【短跨度增量更新（共 ${floorCount} 楼）】：在 newAct.summary 完整记录本段剧情与 1~3 句原话台词，配好 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，区分内心底色与外在身份边界并保留真脾气与不甘心，保留所有 ★ 核心誓言锚点。`
     : `【长跨度阶段大总结（共 ${floorCount} 楼）】：第一优先在 newAct.summary 详实完整记录本阶段故事脉络（含全部登场人物互动）与高光原话台词（绝不可留空！），提取 3~5 个专属 keywords；推进角色个人主线 careerLine 与最新好感数值 affectionNote，严格保留 ★ 免死心智锚点，严禁吃书洗白前史。`;
   return modeHint + `\n【当前在场主要角色名单】：${presentNames.join('、')}` + (extraNote ? '\n【用户额外润色叮嘱】：' + extraNote : '');
 }
@@ -3126,16 +3138,15 @@ function extractChatSliceText(startFloor, endFloor, skipSpec) {
   }
   return { text: picked.join('\n\n'), count: picked.length, actualStart: s, actualEnd: e, latestScoreHint };
 }
-// === [v1.9.1 纯净救援版 第 4 段到此完整结束！回“继续”发第 5 段] ===
- // === [v1.9.1 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：防锁屏挂载+混排笔+色环阅读器）] ===
+// === [v1.9.2 第 4 段（共 7 段）结束！回复“继续”获取第 5 段] ===
+ // === [v1.9.2 第 5 段起点：紧接第 4 段末尾粘贴（第 7 节上中篇：.ttf字库弹窗+混排笔+色环阅读器）] ===
 
 // =========================================================================
-// 七、防锁屏安全挂载锁、自绘下拉混排笔与智能色环/缩放双轴阅读器
+// 七、防锁屏安全挂载锁、全格式(.ttf/.css)字库弹窗、混排笔与色环阅读器
 // =========================================================================
 
 let mainPanelBound = false;
 
-// ★ 双重防锁屏保护：挂载 DOM 后第一时间焊死所有退出关闭键，任何极端报错也绝不锁死手机屏幕！
 function ensureMainPanelMounted() {
   injectFailsafeCoreStyles();
   if (!document.getElementById('he-root')) {
@@ -3275,19 +3286,19 @@ function openCustomFontManagerModal(onUpdated) {
   const curList = loadImportedCustomFonts();
   bodyEl.innerHTML = `
     <div class="he-card-head" style="flex-wrap:nowrap;">
-      <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ICONS.feather} 云端字库扩展（内置17款 · 已自添 ${curList.length} 款）</span>
+      <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ICONS.feather} 云端字库扩展（支持任意网站 .css 及 .ttf/.woff2 直链 · 已添 ${curList.length} 款）</span>
       <button type="button" class="he-btn" id="he-cfm-x">${ICONS.close}</button>
     </div>
     <div class="he-card" style="padding:8px 10px;">
-      <div class="he-label"><span>懒人一键解析：粘贴 ZeoSeven / Google Fonts 网页上的整段 CSS 引入代码</span></div>
-      <textarea class="he-textarea" id="he-cf-smart-paste" style="min-height:54px; font-family:monospace; font-size:11.5px !important;" placeholder="直接把网页复制的 @import url('https://...'); font-family: '...'; 贴进来点解析，自动填好下方链接与真名！"></textarea>
+      <div class="he-label"><span>懒人一键解析：粘贴网页 CSS 引入代码，或直接粘贴 .ttf / .woff2 / .otf 字体直链</span></div>
+      <textarea class="he-textarea" id="he-cf-smart-paste" style="min-height:52px; font-family:monospace; font-size:11.5px !important;" placeholder="支持：① @import url('https://.../result.css'); font-family:'...'; ② 直接贴 https://.../xxx.ttf 或 .woff2 直链点解析！"></textarea>
       <div class="he-row" style="justify-content:flex-end;"><button type="button" class="he-btn" id="he-cf-parse-btn">${ICONS.spark} <span>自动提取填入下方</span></button></div>
       <div class="he-grid-2" style="margin-top:4px;">
-        <input class="he-input" id="he-cf-name" placeholder="显示简称（如：江湖行书）" />
-        <input class="he-input" id="he-cf-family" placeholder="fontFamily真名（如：Zhi Mang Xing）" />
+        <input class="he-input" id="he-cf-name" placeholder="显示简称（必填，如：瘦金体）" />
+        <input class="he-input" id="he-cf-family" placeholder="fontFamily（.ttf直链可留空自动生成）" />
       </div>
       <div class="he-row">
-        <input class="he-input" id="he-cf-url" placeholder="CSS链接（如 https://fontsapi.zeoseven.com/.../result.css）" style="flex:1;" />
+        <input class="he-input" id="he-cf-url" placeholder="支持 .css 链接 或 .ttf / .woff2 / .otf 直链" style="flex:1;" />
         <button type="button" class="he-btn he-btn-primary" id="he-cf-add-one">${ICONS.plus} <span>保存启用</span></button>
       </div>
     </div>
@@ -3318,16 +3329,28 @@ function openCustomFontManagerModal(onUpdated) {
       bodyEl.querySelector('#he-cf-family').value = cleanFam;
       const nameInp = bodyEl.querySelector('#he-cf-name');
       if (nameInp && !nameInp.value.trim()) nameInp.value = cleanFam.slice(0, 8);
+    } else if (urlHit && isDirectFontBinaryUrl(urlHit)) {
+      let stem = '';
+      try {
+        const seg = decodeURIComponent(urlHit.split(/[?#]/)[0].split('/').pop() || '');
+        stem = seg.replace(/\.(ttf|otf|woff2?|eot)$/i, '').replace(/[_-]+/g, ' ').trim();
+      } catch (_) {}
+      const nameInp = bodyEl.querySelector('#he-cf-name');
+      if (nameInp && !nameInp.value.trim() && stem) nameInp.value = stem.slice(0, 8);
+      const famInp = bodyEl.querySelector('#he-cf-family');
+      if (famInp && !famInp.value.trim()) famInp.value = 'HEFont_' + (Date.now() % 100000);
     }
-    if (urlHit || famHit) showToast('已自动识别提取！核对简称后点「保存启用」即可', 'ok');
-    else showToast('未在粘贴内容中识别到链接或 font-family', 'err');
+    if (urlHit || famHit) showToast('已自动识别提取！核对显示简称后点「保存启用」即可', 'ok');
+    else showToast('未在粘贴内容中识别到有效链接', 'err');
   });
 
   bodyEl.querySelector('#he-cf-add-one')?.addEventListener('click', () => {
     const nm = (bodyEl.querySelector('#he-cf-name')?.value || '').trim();
-    const fam = (bodyEl.querySelector('#he-cf-family')?.value || '').replace(/['"]/g, '').trim();
+    let fam = (bodyEl.querySelector('#he-cf-family')?.value || '').replace(/['"]/g, '').trim();
     const url = (bodyEl.querySelector('#he-cf-url')?.value || '').trim();
-    if (!nm || !fam || !url) { showToast('请填写完整的显示简称、fontFamily 与 CSS 链接', 'err'); return; }
+    if (!nm || !url) { showToast('请填写显示简称与字体链接', 'err'); return; }
+    if (!fam && isDirectFontBinaryUrl(url)) fam = 'HEFont_' + Date.now();
+    if (!fam) { showToast('.css 样式表链接需填写对应的 fontFamily 真名（可用上方一键解析）', 'err'); return; }
     const next = loadImportedCustomFonts().slice();
     const id = 'uf_' + Date.now();
     next.push({ id, cat: 'custom', short: nm.slice(0, 8), name: '自添 · ' + nm, url, stack: `'${fam}', serif`, titleWeight: 400 });
@@ -3349,9 +3372,10 @@ function openCustomFontManagerModal(onUpdated) {
       const seenFam = new Set([...BUILTIN_SS_FONTS, ...next].map(x => x.stack));
       let added = 0;
       rawArr.forEach((it, idx) => {
-        const fam = String(it?.fontFamily || '').replace(/['"]/g, '').trim();
         const url = String(it?.url || '').trim();
         const nm = String(it?.displayName || it?.name || '').trim();
+        let fam = String(it?.fontFamily || '').replace(/['"]/g, '').trim();
+        if ((!fam || fam === 'undefined') && isDirectFontBinaryUrl(url)) fam = 'HEFontJson_' + Date.now() + '_' + idx;
         if (!fam || fam === 'undefined' || !url || !nm) return;
         const st = `'${fam}', serif`;
         if (seenFam.has(st)) return;
@@ -4146,8 +4170,8 @@ function closeTheaterViewerModal() {
   try { document.activeElement?.blur?.(); } catch (_) {}
   document.getElementById('he-theater-viewer')?.classList.remove('he-open');
 }
-// === [v1.9.1 纯净救援版 第 5 段到此完整结束！回“继续”发第 6A 段] ===
- // === [v1.9.1 第 6A 段起点：紧接第 5 段末尾粘贴（openMergeActsModal ~ openSideStoryModal）] ===
+// === [v1.9.2 第 5 段（共 7 段）结束！回复“继续”获取第 6A 段] ===
+ // === [v1.9.2 第 6A 段起点：紧接第 5 段末尾粘贴（openMergeActsModal ~ openSideStoryModal）] ===
 
 function openMergeActsModal(d, selectedIndices, onConfirmMerge) {
   const titlesPreview = selectedIndices.map(i => `第 ${i + 1} 幕《${d.acts[i]?.title || '未命名'}》`).join(' + ');
@@ -4176,7 +4200,7 @@ function openMindTimelineModal(d) {
     const charNames = Array.from(new Set([...(d.profiles || []).map(p => p.name), ...allNodes.map(n => n.charName)].filter(Boolean)));
     const shown = filterChar === 'ALL' ? allNodes : allNodes.filter(n => n.charName === filterChar);
     const filterOpts = `<option value="ALL">全部角色 (${allNodes.length})</option>` + charNames.map(c => `<option value="${escapeHtml(c)}" ${c === filterChar ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-    const nodesHtml = !shown.length ? `<div class="he-hint">尚无心路演进节点。</div>` : `<div class="he-timeline">` + shown.map((n, idx) => `<div class="he-timeline-node"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px; font-weight:600; color:var(--he-accent);">#${idx + 1} · ${escapeHtml(n.charName)} · 《${escapeHtml(n.actTitle || '阶段印记')}》</span><div class="he-row"><span class="he-badge">${escapeHtml(n.time || '')}</span><button type="button" class="he-btn he-btn-danger" data-del-tl="${escapeHtml(n.id)}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div></div>${n.innerVoice ? `<div style="font-size:12.5px; color:var(--he-text);"><b>潜台词心声：</b>「${escapeHtml(n.innerVoice)}」</div>` : ''}${n.selfBase ? `<div class="he-hint" style="color:var(--he-text) !important;"><b>心境微变：</b>${escapeHtml(n.selfBase)}</div>` : ''}${n.subconscious ? `<div class="he-hint"><b>外在分寸：</b>${escapeHtml(n.subconscious)}</div>` : ''}</div>`).join('') + `</div>`;
+    const nodesHtml = !shown.length ? `<div class="he-hint">尚无心路演进节点。</div>` : `<div class="he-timeline">` + shown.map((n, idx) => `<div class="he-timeline-node"><div class="he-row" style="justify-content:space-between;"><span style="font-size:12.5px; font-weight:600; color:var(--he-accent);">#${idx + 1} · ${escapeHtml(n.charName)} · 《${escapeHtml(n.actTitle || '阶段印记')}》</span><div class="he-row"><span class="he-badge">${escapeHtml(n.time || '')}</span><button type="button" class="he-btn he-btn-danger" data-del-tl="${escapeHtml(n.id)}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div></div>${n.innerVoice ? `<div style="font-size:12.5px; color:var(--he-text);"><b>潜台词心声：</b>「${escapeHtml(n.innerVoice)}」</div>` : ''}${n.selfBase ? `<div class="he-hint" style="color:var(--he-text) !important;"><b>心境微变：</b>${escapeHtml(n.selfBase)}</div>` : ''}${n.subconscious ? `<div class="he-hint"><b>外在手腕分寸：</b>${escapeHtml(n.subconscious)}</div>` : ''}</div>`).join('') + `</div>`;
     body.innerHTML = `<div class="he-row" style="justify-content:space-between;"><select class="he-select he-inline-sel" id="he-tl-char-sel">${filterOpts}</select><button type="button" class="he-btn he-btn-primary" id="he-tl-snap-now">${ICONS.plus} <span>定格当下心境入轴</span></button></div><div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">${nodesHtml}</div>`;
     body.querySelector('#he-tl-char-sel')?.addEventListener('change', e => { filterChar = e.target.value || 'ALL'; renderView(body); });
     body.querySelector('#he-tl-snap-now')?.addEventListener('click', async () => {
@@ -4776,8 +4800,8 @@ function openSideStoryModal(d) {
     renderBox(body);
   });
 }
-// === [v1.9.1 纯净救援版 第 6A 段到此完整结束！回“继续”发第 6B 段] ===
- // === [v1.9.1 第 6B 段起点：紧接第 6A 段末尾粘贴（openThemePickerModal ~ mountFullPanelDOM）] ===
+// === [v1.9.2 第 6A 段结束！回复“继续”获取第 6B 段] ===
+ // === [v1.9.2 第 6B 段起点：紧接第 6A 段末尾粘贴（openThemePickerModal ~ mountFullPanelDOM）] ===
 
 function openThemePickerModal() {
   const cur = globalSettings.theme || 'auto';
@@ -5119,7 +5143,7 @@ function openBackupModal(d) {
 }
 
 // =========================================================================
-// 八、极速迷你悬浮球启动样式 + 万卡通用边界四档主界面挂载
+// 八、极速迷你悬浮球启动样式 + 大白话「关系亲疏推进四档」主界面挂载
 // =========================================================================
 
 let lastFabHiddenState = null;
@@ -5254,10 +5278,10 @@ function mountFullPanelDOM() {
               <div><div class="he-label"><span>${ICONS.compass} 角色独立事业 / 眼下正事目标</span>${zoomBtnHtml('he-f-careerLine', '角色独立事业与主线')}</div><textarea class="he-textarea" id="he-f-careerLine" style="min-height:54px;"></textarea></div>
               <div><div class="he-label"><span>此刻未宣于口的潜台词心声</span>${zoomBtnHtml('he-f-innerVoice', '潜台词心声')}</div><input class="he-input" id="he-f-innerVoice" /></div>
               <div class="he-grid-2">
-                <div><div class="he-label"><span>内心真实底色与顾虑（仅内部心理）</span>${zoomBtnHtml('he-f-selfBase', '内心真实底色')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
+                <div><div class="he-label"><span>内心真实底色与情绪波澜</span>${zoomBtnHtml('he-f-selfBase', '内心真实底色')}</div><textarea class="he-textarea" id="he-f-selfBase"></textarea></div>
                 <div><div class="he-label"><span>当前表面客观关系 & 仅知信息</span>${zoomBtnHtml('he-f-surfaceView', '表面客观关系')}</div><textarea class="he-textarea" id="he-f-surfaceView"></textarea></div>
               </div>
-              <div><div class="he-label"><span>外在言行分寸与下意识细节</span>${zoomBtnHtml('he-f-subconscious', '外在言行分寸')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
+              <div><div class="he-label"><span>外在言行手腕、脾气锋芒与下意识细节</span>${zoomBtnHtml('he-f-subconscious', '外在手腕与分寸')}</div><textarea class="he-textarea" id="he-f-subconscious"></textarea></div>
               <div><div class="he-label"><span>常驻核心触动心理钢印（上限8条 · ★永久保留）</span>${zoomBtnHtml('he-f-anchors', '核心触动心理钢印')}</div><textarea class="he-textarea" id="he-f-anchors"></textarea></div>
               <details class="he-fold" id="he-flashback-fold">
                 <summary><span>${ICONS.zap} 条件反射与旧日闪回库 <small id="he-fb-count-tip" style="color:var(--he-muted); font-weight:normal;"></small></span></summary>
@@ -5268,25 +5292,25 @@ function mountFullPanelDOM() {
               </details>
             </div>
             <div class="he-card">
-              <div class="he-card-head"><span>外在社交边界尺度（与内心深浅解耦 · 万卡通用不串味）</span></div>
+              <div class="he-card-head"><span>关系亲疏推进四档（只管亲昵度 · 保留真脾气与不甘心）</span></div>
               <div class="he-gear-group" id="he-init-gear-group">
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 严守边界 · 顺势<small>退守客观身份/零暧昧越界</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 温和回暖 · 照拂<small>合宜细节善意/点到为止</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 试探拉扯 · 暗流<small>借交锋试探边界/克制张力</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动破局 · 质变<small>打破僵局迈出关键一步</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="1">① 克制守礼 · 零暧昧<small>守表面身份/留真脾气锋芒</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="2">② 自然亲近 · 多关照<small>借事护短拦人/拒绝佛系放任</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="3">③ 暗中试探 · 拉扯期<small>压不住吃味在意/试探心意</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-init-gear" data-gear="4">④ 主动挑明 · 破局期<small>打破僵局迈出关键一步</small></button>
               </div>
             </div>
             <div class="he-card">
               <div class="he-card-head"><span>User 扮演立场备注与防网文套路降智锁</span><button type="button" class="he-btn" data-act="toggle-lock" data-lock="userNote" id="he-lock-userNote"></button></div>
               <div class="he-grid-2">
                 <div><div class="he-label"><span>User 当前真实心境与信任分寸</span>${zoomBtnHtml('he-f-userAttitude', 'User真实心境分寸')}</div><textarea class="he-textarea" id="he-f-userAttitude"></textarea></div>
-                <div><div class="he-label"><span>User 人设底线与互动硬要求</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设底线')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
+                <div><div class="he-label"><span>User 人设特质与互动要求</span>${zoomBtnHtml('he-f-userBottomLine', 'User人设与要求')}</div><textarea class="he-textarea" id="he-f-userBottomLine"></textarea></div>
               </div>
               <div class="he-gear-group" id="he-action-lock-group">
                 <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="normal">常规自然演进<small>无额外套路禁令</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="anti_peacock">禁油腻开屏 · 智商锁<small>禁低笑凑近放电/聚焦正事</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="anti_peacock">禁油腻开屏 · 智商锁<small>禁低笑凑近摸脉/聚焦交锋</small></button>
                 <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="substantive">禁口头挡刀 · 禁洗白<small>禁道德复读/禁篡改前史</small></button>
-                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="both">双锁全开 · 正剧护航<small>禁油腻开屏+禁复读洗白</small></button>
+                <button type="button" class="he-gear-btn" data-act="set-action-lock" data-val="both">双锁全开 · 正剧护航<small>禁油腻擦边+禁复读洗白</small></button>
               </div>
             </div>
           </div>
@@ -5465,10 +5489,8 @@ function mountFullPanelDOM() {
   (document.body || document.documentElement).appendChild(root);
   applyThemeClass();
 }
-// === [v1.9.1 纯净救援版 第 6B 段到此完整结束！回“继续”发最后第 7 段收官] ===
- // === [v1.9.1 第 7 段起点：紧接第 6B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
-
-getActiveTavernBgUrl = resolveCleanTavernBgUrl;
+// === [v1.9.2 第 6B 段结束！回复“继续”获取最后第 7 段收官] ===
+ // === [v1.9.2 第 7 段起点：紧接第 6B 段末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
 
 function mountExtensionMenuEntries() {
   try {
@@ -5843,7 +5865,6 @@ function fastSwitchTab(tabName) {
   try { renderSingleTabLazy(currentTab, false); } catch (e) { console.warn('[HeartEcho] switchTab warn:', e); }
 }
 
-// ★ 安全打开主面板：强制实时刷新当前窗口分幕与心智，异常自动捕获绝不卡死！
 function openPanel() {
   ensureMainPanelMounted();
   document.getElementById('he-backdrop')?.classList.add('he-open');
@@ -5891,17 +5912,43 @@ function renderFlashbacksList(d) {
   wrap.innerHTML = list.map((fb, idx) => `<div class="he-todo-row ${fb.enabled === false ? 'is-done' : ''}"><input type="checkbox" data-act="toggle-fb" data-idx="${idx}" ${fb.enabled !== false ? 'checked' : ''} /><div class="he-todo-txt" data-act="toggle-fb" data-idx="${idx}">${fb.auto && !fb.pinned ? `<span class="he-badge">AI捕捉</span> ` : ''}<b style="color:var(--he-accent);">[${escapeHtml(fb.keywords)}]</b> ${escapeHtml(fb.content)} ${hitIds.has(fb.id) ? `<span class="he-badge" style="color:var(--he-accent) !important;">已唤醒</span>` : ''}</div><div class="he-row" style="flex-wrap:nowrap !important;"><button type="button" class="he-btn ${fb.pinned ? 'he-btn-primary' : ''}" data-act="pin-fb" data-idx="${idx}" style="padding:2px 7px !important; min-height:24px !important;">${ICONS.pin} <span>${fb.pinned ? '已钉' : '钉住'}</span></button><button type="button" class="he-btn he-btn-danger" data-act="del-fb" data-idx="${idx}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div></div>`).join('');
 }
 
+// ★ 已归档约定夹按需秒开：闭合时保持 0 隐藏节点，点开瞬间极速构建！
+function renderDoneTodosOnly(d) {
+  const doneWrap = document.getElementById('he-todo-done-list');
+  if (!doneWrap) return;
+  const doneItems = [];
+  (Array.isArray(d.todoList) ? d.todoList : []).forEach((item, idx) => {
+    if (item && item.done) doneItems.push({ item, idx });
+  });
+  doneWrap.innerHTML = !doneItems.length
+    ? `<div class="he-hint">尚无已归档约定。</div>`
+    : doneItems.map(({ item, idx }) => `<div class="he-todo-row is-done"><input type="checkbox" data-act="toggle-todo" data-idx="${idx}" checked /><div class="he-todo-txt" data-act="toggle-todo" data-idx="${idx}">${escapeHtml(item.text)}</div><button type="button" class="he-btn he-btn-danger" data-act="del-todo" data-idx="${idx}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div>`).join('');
+}
+
 function renderTodoLists(d) {
   const activeWrap = document.getElementById('he-todo-active-list');
   const activeSum = document.getElementById('he-todo-active-summary');
+  const doneFold = document.getElementById('he-todo-done-fold');
   const doneWrap = document.getElementById('he-todo-done-list');
   const doneSum = document.getElementById('he-todo-done-summary');
-  const activeItems = []; const doneItems = [];
-  (Array.isArray(d.todoList) ? d.todoList : []).forEach((item, idx) => { if (item && item.done) doneItems.push({ item, idx }); else if (item) activeItems.push({ item, idx }); });
+  const activeItems = [];
+  let doneCount = 0;
+  (Array.isArray(d.todoList) ? d.todoList : []).forEach((item, idx) => {
+    if (item && item.done) doneCount++;
+    else if (item) activeItems.push({ item, idx });
+  });
   if (activeSum) activeSum.textContent = `待兑现约定 / 活跃 Flag (${activeItems.length})`;
-  if (doneSum) doneSum.textContent = `已兑现 / 已归档约定夹 (${doneItems.length})`;
-  if (activeWrap) activeWrap.innerHTML = !activeItems.length ? `<div class="he-hint">暂无未兑现的长线约定。</div>` : activeItems.map(({ item, idx }) => `<div class="he-todo-row"><input type="checkbox" data-act="toggle-todo" data-idx="${idx}" /><div class="he-todo-txt" data-act="toggle-todo" data-idx="${idx}">${escapeHtml(item.text)}</div><button type="button" class="he-btn he-btn-danger" data-act="del-todo" data-idx="${idx}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div>`).join('');
-  if (doneWrap) doneWrap.innerHTML = !doneItems.length ? `<div class="he-hint">尚无已归档约定。</div>` : doneItems.map(({ item, idx }) => `<div class="he-todo-row is-done"><input type="checkbox" data-act="toggle-todo" data-idx="${idx}" checked /><div class="he-todo-txt" data-act="toggle-todo" data-idx="${idx}">${escapeHtml(item.text)}</div><button type="button" class="he-btn he-btn-danger" data-act="del-todo" data-idx="${idx}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div>`).join('');
+  if (doneSum) doneSum.textContent = `已兑现 / 已归档约定夹 (${doneCount})`;
+  if (activeWrap) {
+    activeWrap.innerHTML = !activeItems.length
+      ? `<div class="he-hint">暂无未兑现的长线约定。</div>`
+      : activeItems.map(({ item, idx }) => `<div class="he-todo-row"><input type="checkbox" data-act="toggle-todo" data-idx="${idx}" /><div class="he-todo-txt" data-act="toggle-todo" data-idx="${idx}">${escapeHtml(item.text)}</div><button type="button" class="he-btn he-btn-danger" data-act="del-todo" data-idx="${idx}" style="padding:2px 6px !important; min-height:24px !important;">${ICONS.trash}</button></div>`).join('');
+  }
+  if (doneFold && doneFold.open) {
+    renderDoneTodosOnly(d);
+  } else if (doneWrap) {
+    doneWrap.innerHTML = '';
+  }
 }
 
 function renderActsList(d) {
@@ -6311,6 +6358,15 @@ function bindPanelEvents() {
   document.getElementById('he-submodal-close')?.addEventListener('click', closeSubModal);
   document.getElementById('he-submodal')?.addEventListener('click', e => { if (e.target.id === 'he-submodal') closeSubModal(); });
   document.getElementById('he-backdrop')?.addEventListener('click', e => { if (e.target.id === 'he-backdrop') closePanel(); });
+
+  const doneFoldEl = document.getElementById('he-todo-done-fold');
+  doneFoldEl?.addEventListener('toggle', () => {
+    if (doneFoldEl.open) renderDoneTodosOnly(getWorkingData());
+    else {
+      const dw = document.getElementById('he-todo-done-list');
+      if (dw) dw.innerHTML = '';
+    }
+  });
 
   const fabObs = new MutationObserver(() => {
     if (fabObsDebounceTimer) clearTimeout(fabObsDebounceTimer);
@@ -6901,7 +6957,7 @@ function fireInit() {
         mountExtensionMenuEntries();
       } catch (_) {}
     }, 4500);
-    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} clean rescue ready.`);
+    console.log(`[${PLUGIN_NAME}] v${PLUGIN_VERSION} ready.`);
   } catch (e) { console.warn('[HeartEcho] init error:', e); }
 }
 
