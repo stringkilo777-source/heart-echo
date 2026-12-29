@@ -2,15 +2,15 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.0 模块 1/5：he_data.js
-// 职责：核心样式、HSL色环算法、17款字库、9款景深粒子/具象窗影定义与8000字特刊库
+// HeartEcho v1.9.1 模块 1/5：he_data.js
+// 职责：真悬浮下拉框样式、HSL色环算法、17款字库、文风调料盒预设库、横向线性顶饰与景深粒子定义
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 HE.PLUGIN_ID = 'heart-echo';
 HE.PLUGIN_NAME = '心语回响';
-HE.PLUGIN_VERSION = '1.9.0';
+HE.PLUGIN_VERSION = '1.9.1';
 
 HE.STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 HE.STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -39,19 +39,16 @@ HE.CORE_FAILSAFE_CSS = `
 #he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
 #he-fab.he-hidden { display:none !important; }
 @keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
-@keyframes he-spin-cw { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
-@keyframes he-spin-ccw { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
-@keyframes he-pulse-glow { 0%,100% { opacity:0.48; transform:scale(0.96); } 50% { opacity:0.98; transform:scale(1.04); } }
+@keyframes he-pulse-glow { 0%,100% { opacity:0.38; transform:scale(0.95); } 50% { opacity:1; transform:scale(1.05); } }
+@keyframes he-linear-glide { 0%,100% { transform:translateX(-46px); opacity:0.35; } 50% { transform:translateX(46px); opacity:1; } }
 @keyframes he-page-fade { from { opacity:0.25; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 #he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
 #he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
 #he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
 #he-root *, #he-root *::before, #he-root *::after { box-sizing:border-box !important; border-image:none !important; -webkit-border-image:none !important; clip-path:none !important; -webkit-clip-path:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #he-root :not(.he-hero-box):not(.he-hero-clip) { mask-image:none !important; -webkit-mask-image:none !important; }
-#he-root .he-anim-cw { transform-origin:50% 50% !important; animation:he-spin-cw 32s linear infinite !important; }
-#he-root .he-anim-fast-cw { transform-origin:50% 50% !important; animation:he-spin-cw 14s linear infinite !important; }
-#he-root .he-anim-ccw { transform-origin:50% 50% !important; animation:he-spin-ccw 40s linear infinite !important; }
-#he-root .he-anim-pulse { transform-origin:50% 50% !important; animation:he-pulse-glow 4.2s ease-in-out infinite !important; }
+#he-root .he-anim-pulse { transform-origin:50% 50% !important; animation:he-pulse-glow 3.8s ease-in-out infinite !important; }
+#he-root .he-anim-glide { animation:he-linear-glide 9s ease-in-out infinite !important; }
 #he-root button.he-btn, #he-root .he-fbtn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:29px !important; min-height:29px !important; padding:0 10px !important; margin:0 !important; border-radius:6px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; transform:none !important; transition:opacity 0.12s ease !important; white-space:nowrap !important; line-height:1 !important; cursor:pointer !important; }
 #he-root button.he-btn:active, #he-root .he-fbtn:active { transform:none !important; opacity:0.78 !important; }
 #he-root button.he-btn-primary, #he-root .he-fbtn.he-fbtn-pri { background-color:var(--he-accent) !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; box-shadow:inset 0 0 0 1px var(--he-accent) !important; font-weight:600 !important; }
@@ -62,7 +59,7 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"], #he-root #he-tv-page-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== 顶栏防挤丢 + 粒子画布层 + 翻页控制栏 + 自绘零残留下拉框 ===== */
+/* ===== 真悬浮不挤占布局的下拉框 (position:absolute) + 阅读器结构 ===== */
 #he-root .he-header-top { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-root .he-title-wrap { min-width:0 !important; flex:1 1 0% !important; display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:5px !important; overflow:hidden !important; }
 #he-root .he-win-btns { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:5px !important; }
@@ -97,10 +94,10 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root .he-expand-box { background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; border-radius:8px !important; padding:8px 10px !important; display:flex; flex-direction:column; gap:6px; }
 #he-root .he-expand-grid { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)) !important; gap:6px !important; }
 #he-root .he-custom-dd { position:relative !important; width:100% !important; }
-#he-root .he-custom-dd-btn { width:100% !important; min-height:31px !important; padding:4px 10px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12.5px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:6px !important; cursor:pointer !important; text-align:left !important; }
-#he-root .he-custom-dd-list { margin-top:4px !important; max-height:210px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:7px !important; padding:4px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,0.55) !important; z-index:30 !important; }
-#he-root .he-custom-dd-opt { padding:6px 9px !important; border-radius:5px !important; font-size:12px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; gap:8px !important; line-height:1.35 !important; }
-#he-root .he-custom-dd-opt.is-on { background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
+#he-root .he-custom-dd-btn { width:100% !important; height:32px !important; padding:0 11px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12.5px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:8px !important; cursor:pointer !important; text-align:left !important; }
+#he-root .he-custom-dd-list { position:absolute !important; top:calc(100% + 4px) !important; left:0 !important; right:0 !important; min-width:220px !important; max-height:230px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:8px !important; padding:5px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 12px 32px rgba(0,0,0,0.72) !important; z-index:999 !important; }
+#he-root .he-custom-dd-opt { padding:7px 10px !important; border-radius:5px !important; font-size:12.5px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; gap:8px !important; line-height:1.35 !important; flex-shrink:0 !important; }
+#he-root .he-custom-dd-opt:hover, #he-root .he-custom-dd-opt.is-on { background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
 
 /* ===== 书页排版与防溢出几何锁 ===== */
 #he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:636px; margin:0 auto; box-sizing:border-box !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility !important; font-synthesis:none !important; }
@@ -114,14 +111,15 @@ HE.CORE_FAILSAFE_CSS = `
 `;
 
 HE.injectFailsafeCoreStyles = function () {
-  if (document.getElementById('he-failsafe-core-style')) return;
-  const st = document.createElement('style');
-  st.id = 'he-failsafe-core-style';
+  let st = document.getElementById('he-failsafe-core-style');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'he-failsafe-core-style';
+    (document.head || document.documentElement).appendChild(st);
+  }
   st.textContent = HE.CORE_FAILSAFE_CSS;
-  (document.head || document.documentElement).appendChild(st);
 };
 
-// HSL 色环与对比度算法
 HE.hexToRgbaStr = function (hex, alpha) {
   const clean = String(hex || '#f3efe6').replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
@@ -219,7 +217,6 @@ HE.saveBgAssets = function (list) {
   try { localStorage.setItem(HE.STORAGE_BG_ASSETS_KEY, JSON.stringify(bgAssetsCache)); } catch (_) {}
 };
 
-// 1600px 超清无损感图片导入
 HE.compressVisualFileToDataUrl = function (file) {
   return new Promise((resolve, reject) => {
     if (!file) { reject(new Error('未选择图片')); return; }
@@ -336,40 +333,56 @@ HE.activateAllStageFontGlyphs = async function (stageEl, fontIds) {
   } catch (_) {}
 };
 
-// ★ v1.9.0 升级版：真纸浆肌理、具象窗影剪影、中轴天顶徽章与 9 款三层景深粒子！
+// ★ v1.9.1 纯净亮丝纸纹（彻底去灰麻子）、0接缝无限斜阳与清晰竹影、4款极简横向线性顶饰（砍掉圆表盘！）
 HE.SS_PAPER_TEXTURES = [
-  { id: 'xuan', short: '云龙宣纸', name: '纸纹 · 手工云龙宣 (纸浆云团+修长草木丝+压边纸厚)' },
-  { id: 'cotton', short: '水彩棉纸', name: '纸纹 · 冷压水彩棉纸 (微浮雕凹凸受光颗粒)' },
-  { id: 'laid', short: '古籍竹帘', name: '纸纹 · 手抄竹帘水纹宣 (自然墨韵竹帘横印)' },
-  { id: 'flat', short: '纯滑素纸', name: '纸纹 · 纯滑现代素纸 (无纸纹)' }
+  { id: 'flat', short: '纯净原纸', name: '纸纹 · 纯净清透原纸 (100%无杂点·最干净)' },
+  { id: 'xuan', short: '蚕丝云宣', name: '纸纹 · 亮白蚕丝云宣 (仅提亮蚕丝白缕·绝不发灰)' },
+  { id: 'laid', short: '清雅竹帘', name: '纸纹 · 极细古籍水纹帘 (清爽通透细竹丝)' },
+  { id: 'cotton', short: '微光细绒', name: '纸纹 · 微米珠光细绒纸 (柔和清透微光感)' }
 ];
 
 HE.SS_LIGHT_FX = [
-  { id: 'none', short: '无光影', name: '光影 · 纯净均匀平光' },
-  { id: 'blinds', short: '🪟百叶斜阳', name: '光影 · 午后百叶窗斜阳 (温暖明暗斜光条)' },
-  { id: 'bamboo', short: '🌿疏影横斜', name: '光影 · 窗前竹叶疏影 (右上角柔化枝叶投影)' },
-  { id: 'candle', short: '🕯️雪夜孤灯', name: '光影 · 雪夜孤灯聚光 (四周压暗微醺聚光)' }
+  { id: 'none', short: '无窗影', name: '窗影 · 纯净无阴影' },
+  { id: 'blinds', short: '🪟百叶斜阳', name: '窗影 · 无限无缝百叶斜阳 (CSS矢量光栅·绝无截断纹)' },
+  { id: 'bamboo', short: '🌿竹影清风', name: '窗影 · 刊头页尾水墨修竹疏影 (一眼可见清雅枝叶)' },
+  { id: 'candle', short: '🕯️微醺暗角', name: '窗影 · 电影感柔和四角暗晕' }
 ];
 
 HE.SS_HEADER_MOTIFS = [
   { id: 'none', short: '无顶饰', name: '顶饰 · 纯净无顶饰' },
-  { id: 'lunar', short: '✦阴晴月相', name: '顶饰 · 呼吸月相盈亏图' },
-  { id: 'astrolabe', short: '✦天顶星盘', name: '顶饰 · 中轴半圆天顶塔罗星轨' },
-  { id: 'clock', short: '✦天顶怀表', name: '顶饰 · 中轴半圆天顶走针时钟' },
-  { id: 'redthread', short: '✦盘长红线', name: '顶饰 · 极简丝线盘长同心结' }
+  { id: 'lunar', short: '✦阴晴月相', name: '顶饰 · 呼吸月相盈亏线性纹' },
+  { id: 'starline', short: '✦流星辰轨', name: '顶饰 · 极简横向星际滑轨与闪烁星芒' },
+  { id: 'timescale', short: '✦时光游标', name: '顶饰 · 极简电影时间刻度尺与流金游标' },
+  { id: 'redthread', short: '✦盘长菱结', name: '顶饰 · 极细绷直红丝线与几何双菱扣' }
 ];
 
 HE.SS_ANIM_FX = [
   { id: 'off', short: '静止', name: '动效 · 静止纯净' },
-  { id: 'petals', short: '🌸景深落樱', name: '动效 · 三层景深3D翻转落樱+近景柔光斑' },
-  { id: 'snow', short: '❄️景深细雪', name: '动效 · 六角冰晶雪花+远近虚实景深' },
-  { id: 'gold', short: '🥂鎏金星屑', name: '动效 · 跨年香槟金微粒与十字星芒上浮' },
+  { id: 'petals', short: '🌸薄透落樱', name: '动效 · 半透蝉翼渐变樱瓣+柔焦景深' },
+  { id: 'snow', short: '❄️微风细雪', name: '动效 · 轻盈远近微风细雪' },
+  { id: 'bigsnow', short: '🌨️鹅毛大雪', name: '动效 · 慢舞大朵六角冰晶雪花+柔焦雪团' },
   { id: 'rain', short: '🌧️江南夜雨', name: '动效 · 远近双层寒夜斜风细雨' },
-  { id: 'fireflies', short: '✨暖萤浮尘', name: '动效 · 琥珀双层呼吸流萤与电影光束微尘' },
-  { id: 'butterflies', short: '🦋磷粉灵蝶', name: '动效 · 燕尾凤蝶振翅+消散星尘尾迹' },
-  { id: 'embers', short: '🔥烬余火星', name: '动效 · 战损/虐文暗红火星余烬斜飘' },
-  { id: 'ink', short: '✒️宿墨洇染', name: '动效 · 四角留白生宣分形毛边水墨晕染' },
-  { id: 'bokeh', short: '🎞️浮光漏影', name: '动效 · 微醺胶片呼吸柔焦漏光斑' }
+  { id: 'ripples', short: '💧烟雨涟漪', name: '动效 · 细雨落水面极细同心扩散水纹' },
+  { id: 'gold', short: '🥂流金星芒', name: '动效 · 随色卡联动双色十字星芒与微尘上浮' },
+  { id: 'fireflies', short: '✨流光星轨', name: '动效 · 夜风微弧拖尾流萤与柔光呼吸星尘' },
+  { id: 'butterflies', short: '🦋优雅凤蝶', name: '动效 · 标准对称燕尾蝶S型巡游+星尘尾迹' },
+  { id: 'bokeh', short: '🎞️胶片漏光', name: '动效 · 复古微醺胶片呼吸柔焦光斑' }
+];
+
+// ★ 新增：番外「文笔调料盒」内置预设库（支持用户自建保存多套文风一键秒切！）
+HE.BUILTIN_STYLE_PRESETS = [
+  {
+    id: 'sty_literary', builtin: true, name: '[内置文风] 清冷克制 · 留白电影镜头感（去八股首选）',
+    content: '行文克制冷峻，善用环境光影、器物温度、衣料摩挲与呼吸停顿等具象细节折射汹涌暗流；少用直白廉价的形容词堆砌，严禁“眼神三分凉薄七分讥诮/女人你成功引起了注意/空气突然安静”等网文八股套话；台词简练带潜台词锋芒。'
+  },
+  {
+    id: 'sty_tension', builtin: true, name: '[内置文风] 浓烈拉扯 · 感官张力与成年微醺感',
+    content: '注重极近距离的感官压迫感与成年人之间的暧昧推拉：细腻捕捉视线侵略、指尖力度、喉结滚动、气息交错与理智崩弦前的克制喘息；心理剖析一针见血，写出嘴硬体面之下的偏执占有欲与失控边缘的战栗感。'
+  },
+  {
+    id: 'sty_classical', builtin: true, name: '[内置文风] 古典雅致 · 明清白话尺牍韵味（古风卡绝配）',
+    content: '采用清隽醇厚的古典白话与尺牍小品笔致，遣词清雅考究而不晦涩掉书袋；善用四时节物、更漏烛影、茶烟墨痕起兴，讲究言有尽而意无穷的中式含蓄美学，严禁掺杂任何现代口语与西式翻译腔。'
+  }
 ];
 
 HE.THEME_LIST = [
@@ -484,7 +497,7 @@ HE.ICONS = {
 };
 
 // =========================================================================
-// 总结提示词 Schema 与 12 款零重名原创版式
+// 总结提示词 Schema 与 12 款原创版式
 // =========================================================================
 
 HE.DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -740,11 +753,12 @@ HE.createDefaultSettings = function () {
     customSideStoryRenderMode: 'skin', ssContextFloors: 15, ssTargetWords: 8000,
     ssSkinLayout: 'guofeng_poster', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
     ssSkinFont: 'chuxia', ssTitleFont: 'same', ssSkinSize: 'md', ssShowCharAttr: false,
-    ssPaperTex: 'xuan', ssLightFx: 'none', ssHeaderMotif: 'none', ssAnimFx: 'off',
+    ssPaperTex: 'flat', ssLightFx: 'none', ssHeaderMotif: 'none', ssAnimFx: 'off',
     ssHeroMode: 'off', ssHeroHeight: 260, ssHeroScale: 100, ssHeroPosX: 50, ssHeroPos: 18, ssHeroFeather: 55, ssHeroBlur: 0, ssHeroAssetId: '',
     ssBgMode: 'off', ssBgOpacity: 85, ssBgScale: 100, ssBgRepeat: 'repeat', ssBgAssetId: '', ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: HE.DEFAULT_CUSTOM_SKIN_TPL,
-    enableSideStoryStyle: true, sideStoryStylePrompt: '',
+    enableSideStoryStyle: true, sideStoryStylePrompt: HE.BUILTIN_STYLE_PRESETS[0].content,
+    ssStylePresets: [], activeStylePresetId: 'sty_literary',
     ssBlindPool: [], ssAutoMode: 'off', ssAutoInterval: 30,
     theme: 'auto', showFab: true, fabPos: { side: 'right', right: 16, bottom: 210, docked: false }
   };
