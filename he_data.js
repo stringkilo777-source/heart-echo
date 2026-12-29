@@ -2,15 +2,15 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.1 模块 1/5：he_data.js
-// 职责：真悬浮下拉框样式、HSL色环算法、17款字库、文风调料盒预设库、横向线性顶饰与景深粒子定义
+// HeartEcho v1.9.2 模块 1/5：he_data.js
+// 职责：WPS极简工具栏样式、HSL色环算法、17款字库、竖题画报与提纯动效定义
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 HE.PLUGIN_ID = 'heart-echo';
 HE.PLUGIN_NAME = '心语回响';
-HE.PLUGIN_VERSION = '1.9.1';
+HE.PLUGIN_VERSION = '1.9.2';
 
 HE.STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 HE.STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -39,16 +39,12 @@ HE.CORE_FAILSAFE_CSS = `
 #he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
 #he-fab.he-hidden { display:none !important; }
 @keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
-@keyframes he-pulse-glow { 0%,100% { opacity:0.38; transform:scale(0.95); } 50% { opacity:1; transform:scale(1.05); } }
-@keyframes he-linear-glide { 0%,100% { transform:translateX(-46px); opacity:0.35; } 50% { transform:translateX(46px); opacity:1; } }
 @keyframes he-page-fade { from { opacity:0.25; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 #he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
 #he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
 #he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
 #he-root *, #he-root *::before, #he-root *::after { box-sizing:border-box !important; border-image:none !important; -webkit-border-image:none !important; clip-path:none !important; -webkit-clip-path:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #he-root :not(.he-hero-box):not(.he-hero-clip) { mask-image:none !important; -webkit-mask-image:none !important; }
-#he-root .he-anim-pulse { transform-origin:50% 50% !important; animation:he-pulse-glow 3.8s ease-in-out infinite !important; }
-#he-root .he-anim-glide { animation:he-linear-glide 9s ease-in-out infinite !important; }
 #he-root button.he-btn, #he-root .he-fbtn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:29px !important; min-height:29px !important; padding:0 10px !important; margin:0 !important; border-radius:6px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; transform:none !important; transition:opacity 0.12s ease !important; white-space:nowrap !important; line-height:1 !important; cursor:pointer !important; }
 #he-root button.he-btn:active, #he-root .he-fbtn:active { transform:none !important; opacity:0.78 !important; }
 #he-root button.he-btn-primary, #he-root .he-fbtn.he-fbtn-pri { background-color:var(--he-accent) !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; box-shadow:inset 0 0 0 1px var(--he-accent) !important; font-weight:600 !important; }
@@ -59,7 +55,7 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"], #he-root #he-tv-page-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== 真悬浮不挤占布局的下拉框 (position:absolute) + 阅读器结构 ===== */
+/* ===== WPS / Word 极简装帧工具栏 & 可搜索悬浮下拉窗 ===== */
 #he-root .he-header-top { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-root .he-title-wrap { min-width:0 !important; flex:1 1 0% !important; display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:5px !important; overflow:hidden !important; }
 #he-root .he-win-btns { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:5px !important; }
@@ -73,22 +69,32 @@ HE.CORE_FAILSAFE_CSS = `
 #he-tv-page-bar { flex-shrink:0 !important; display:none; align-items:center !important; justify-content:space-between !important; padding:7px 14px !important; background:var(--he-panel) !important; border-top:1px solid var(--he-border) !important; z-index:18 !important; }
 #he-tv-page-bar.he-open { display:flex !important; }
 #he-root .he-paged-anim { animation:he-page-fade 0.22s ease-out !important; }
-#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:7px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:58vh; overflow-y:auto; touch-action:pan-y !important; z-index:20 !important; }
+
+#he-tv-skin-drawer { position:relative !important; flex-shrink:0; width:100%; display:none; flex-direction:column; gap:5px; padding:7px 10px !important; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; overflow:visible !important; max-height:none !important; z-index:45 !important; }
 #he-tv-skin-drawer.he-open { display:flex !important; }
+#he-root .he-wps-ribbon { display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:5px !important; width:100% !important; }
+#he-root button.he-wps-slot { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:space-between !important; gap:4px !important; height:28px !important; padding:0 8px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; flex:0 1 auto !important; max-width:165px !important; }
+#he-root button.he-wps-slot.is-open { border:1.5px solid var(--he-accent) !important; background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
+#he-root button.he-wps-slot .he-wps-k { color:var(--he-muted) !important; -webkit-text-fill-color:var(--he-muted) !important; font-size:10.5px !important; margin-right:1px !important; }
+#he-root button.he-wps-slot .he-wps-v { overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+#he-root button.he-wps-slot .he-wps-arr { font-size:9.5px !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; margin-left:1px !important; }
+#he-root .he-wps-dot { width:11px !important; height:11px !important; border-radius:3px !important; border:1px solid rgba(128,128,128,0.45) !important; flex-shrink:0 !important; display:inline-block !important; }
+#he-root .he-wps-popover { position:absolute !important; top:calc(100% + 3px) !important; left:8px !important; right:8px !important; max-height:50vh !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:9px !important; padding:10px 11px !important; box-shadow:0 14px 36px rgba(0,0,0,0.75) !important; z-index:80 !important; display:flex; flex-direction:column; gap:8px; }
+
 #he-root .he-drawer-row { display:flex; align-items:center; gap:6px; width:100%; }
 #he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:36px !important; font-weight:600 !important; }
-#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:3px 2px; scroll-behavior:auto !important; }
+#he-root .he-chip-scroll { display:flex; align-items:center; gap:6px; overflow-x:auto !important; scrollbar-width:none; flex:1; padding:3px 2px; }
 #he-root .he-chip-scroll::-webkit-scrollbar { display:none; }
 #he-root button.he-pill-chip { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; padding:5px 10px !important; height:27px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; box-shadow:none !important; }
 #he-root button.he-pill-chip.is-on { border:1.5px solid var(--he-accent) !important; background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
 #he-root .he-num-chip { display:inline-flex !important; align-items:center !important; gap:3px !important; flex:0 0 auto !important; height:27px !important; padding:0 6px !important; border-radius:7px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; }
-#he-root .he-num-chip input { width:40px !important; height:21px !important; padding:0 2px !important; margin:0 !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-panel) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; text-align:center !important; outline:none !important; }
+#he-root .he-num-chip input { width:42px !important; height:21px !important; padding:0 2px !important; margin:0 !important; border:1px solid var(--he-border) !important; border-radius:4px !important; background:var(--he-panel) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:11.5px !important; text-align:center !important; outline:none !important; }
 #he-root .he-asset-wrap { position:relative !important; display:inline-flex !important; flex:0 0 auto !important; }
-#he-root .he-mini-del { position:absolute !important; top:-4px !important; right:-4px !important; width:15px !important; height:15px !important; border-radius:50% !important; background:rgba(28,24,26,0.92) !important; color:#ff8080 !important; -webkit-text-fill-color:#ff8080 !important; border:1px solid rgba(255,128,128,0.65) !important; font-size:11px !important; font-weight:700 !important; line-height:1 !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; z-index:4 !important; padding:0 !important; }
-#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:38px !important; min-width:38px !important; height:32px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:700 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.35) !important; box-shadow:0 1px 4px rgba(0,0,0,0.22) !important; padding:0 !important; }
-#he-root button.he-swatch-a.is-on { outline:2px solid var(--he-accent) !important; outline-offset:1px !important; transform:translateY(-1px) !important; }
+#he-root .he-mini-del { position:absolute !important; top:-4px !important; right:-4px !important; width:16px !important; height:16px !important; border-radius:50% !important; background:rgba(28,24,26,0.94) !important; color:#ff8080 !important; -webkit-text-fill-color:#ff8080 !important; border:1px solid rgba(255,128,128,0.65) !important; font-size:11px !important; font-weight:700 !important; line-height:1 !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; z-index:4 !important; padding:0 !important; }
+#he-root button.he-swatch-a { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:40px !important; min-width:40px !important; height:33px !important; border-radius:7px !important; display:inline-flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; font-family:Georgia, serif !important; font-size:13.5px !important; font-weight:700 !important; line-height:1 !important; cursor:pointer !important; border:1px solid rgba(128,128,128,0.35) !important; box-shadow:0 1px 4px rgba(0,0,0,0.22) !important; padding:0 !important; }
+#he-root button.he-swatch-a.is-on { outline:2px solid var(--he-accent) !important; outline-offset:1px !important; }
 #he-root button.he-swatch-a i { display:block !important; width:15px !important; height:2.5px !important; border-radius:2px !important; margin-top:2px !important; }
-#he-root button.he-asset-thumb { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:34px !important; min-width:34px !important; height:28px !important; border-radius:6px !important; padding:1px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; overflow:hidden !important; }
+#he-root button.he-asset-thumb { appearance:none !important; -webkit-appearance:none !important; flex:0 0 auto !important; width:46px !important; min-width:46px !important; height:38px !important; border-radius:6px !important; padding:1px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; overflow:hidden !important; }
 #he-root button.he-asset-thumb.is-on { border:1.5px solid var(--he-accent) !important; box-shadow:0 0 0 1px var(--he-accent) !important; }
 #he-root button.he-asset-thumb img { width:100% !important; height:100% !important; object-fit:cover !important; border-radius:4px !important; pointer-events:none !important; }
 #he-root .he-expand-box { background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; border-radius:8px !important; padding:8px 10px !important; display:flex; flex-direction:column; gap:6px; }
@@ -103,8 +109,8 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:636px; margin:0 auto; box-sizing:border-box !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility !important; font-synthesis:none !important; }
 #he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock, #he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * { font-family:ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important; font-size:10.5px !important; line-height:1.35 !important; white-space:normal !important; word-break:break-word !important; overflow-wrap:anywhere !important; max-width:100% !important; min-width:0 !important; font-weight:500 !important; }
 #he-root .he-stage-wrap .he-serif-num, .he-theater-sandbox .he-serif-num { font-family:'Cinzel', 'Cormorant Garamond', Georgia, serif !important; font-synthesis:none !important; line-height:0.92 !important; letter-spacing:0.04em !important; }
-#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote, #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char), #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em, #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong { font-family:var(--he-ff) !important; font-synthesis:none !important; }
-#he-root .he-stage-wrap .he-prose-zone .he-prose-title, .he-theater-sandbox .he-prose-zone .he-prose-title, #he-root .he-stage-wrap .he-prose-zone .he-prose-title span:not(.he-custom-span), .he-theater-sandbox .he-prose-zone .he-prose-title span:not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone .he-drop-cap, .he-theater-sandbox .he-prose-zone .he-drop-cap { font-family:var(--he-title-ff, var(--he-ff)) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote, #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char):not(.he-vtitle-ch), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char):not(.he-vtitle-ch), #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em, #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong { font-family:var(--he-ff) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-prose-zone .he-prose-title, .he-theater-sandbox .he-prose-zone .he-prose-title, #he-root .he-stage-wrap .he-prose-zone .he-prose-title span:not(.he-custom-span), .he-theater-sandbox .he-prose-zone .he-prose-title span:not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone .he-vtitle-ch, .he-theater-sandbox .he-prose-zone .he-vtitle-ch, #he-root .he-stage-wrap .he-prose-zone .he-drop-cap, .he-theater-sandbox .he-prose-zone .he-drop-cap { font-family:var(--he-title-ff, var(--he-ff)) !important; font-synthesis:none !important; }
 #he-root .he-stage-wrap .he-wm-char, .he-theater-sandbox .he-wm-char { font-family:'Zhi Mang Xing', 'Ma Shan Zheng', var(--he-title-ff, serif) !important; pointer-events:none !important; user-select:none !important; }
 #he-root .he-stage-wrap .he-redact-bar, .he-theater-sandbox .he-redact-bar { background:var(--he-ink) !important; color:transparent !important; -webkit-text-fill-color:transparent !important; padding:0 5px !important; margin:0 2px !important; border-radius:2px !important; cursor:pointer !important; user-select:none !important; }
 #he-root .he-stage-wrap .he-redact-bar.is-open, .he-theater-sandbox .he-redact-bar.is-open { background:var(--he-mark) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; }
@@ -125,7 +131,7 @@ HE.hexToRgbaStr = function (hex, alpha) {
   const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
   const num = parseInt(full, 16) || 0xf3efe6;
   const a = typeof alpha === 'number' ? Math.max(0, Math.min(1, alpha)) : 0.85;
-  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${a.toFixed(3)})`;
+  return 'rgba(' + ((num >> 16) & 255) + ', ' + ((num >> 8) & 255) + ', ' + (num & 255) + ', ' + a.toFixed(3) + ')';
 };
 
 HE.hslToHex = function (h, s, l) {
@@ -143,7 +149,7 @@ HE.hslToHex = function (h, s, l) {
   else if (hh < 300) { r = x; b = c; }
   else { r = c; b = x; }
   const toH = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
-  return `#${toH(r)}${toH(g)}${toH(b)}`;
+  return '#' + toH(r) + toH(g) + toH(b);
 };
 
 HE.hexToHsl = function (hex) {
@@ -204,7 +210,7 @@ HE.loadHeroAssets = function () {
   return heroAssetsCache;
 };
 HE.saveHeroAssets = function (list) {
-  heroAssetsCache = (Array.isArray(list) ? list : []).slice(0, 8);
+  heroAssetsCache = (Array.isArray(list) ? list : []).slice(0, 12);
   try { localStorage.setItem(HE.STORAGE_HERO_ASSETS_KEY, JSON.stringify(heroAssetsCache)); } catch (_) {}
 };
 HE.loadBgAssets = function () {
@@ -213,7 +219,7 @@ HE.loadBgAssets = function () {
   return bgAssetsCache;
 };
 HE.saveBgAssets = function (list) {
-  bgAssetsCache = (Array.isArray(list) ? list : []).slice(0, 8);
+  bgAssetsCache = (Array.isArray(list) ? list : []).slice(0, 12);
   try { localStorage.setItem(HE.STORAGE_BG_ASSETS_KEY, JSON.stringify(bgAssetsCache)); } catch (_) {}
 };
 
@@ -248,7 +254,7 @@ HE.getActiveTavernBgUrl = function () {
     for (const sel of ['#bg1', '#bg_custom', '#bg2', 'body']) {
       const el = document.querySelector(sel); if (!el) continue;
       const m = (window.getComputedStyle(el).backgroundImage || '').match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      const hit = m ? m[1] : '';
+      const hit = m ? m.at(1) : '';
       if (hit && !hit.includes('transparent') && hit !== 'none') return hit;
     }
   } catch (_) {}
@@ -308,7 +314,7 @@ HE.ensureArtisticWebFontsLoaded = function (preferredFontId, titleFontId, spanRu
   if (preferredFontId) HE.ensureCloudFontLoaded(preferredFontId);
   if (titleFontId && titleFontId !== 'same') HE.ensureCloudFontLoaded(titleFontId);
   if (layoutId === 'editorial_poster' || layoutId === 'midnight_qa') HE.ensureCloudFontLoaded('en_cinzel');
-  if (layoutId === 'guofeng_poster') HE.ensureCloudFontLoaded('zhimang');
+  if (layoutId === 'guofeng_poster' || layoutId === 'vertical_editorial') HE.ensureCloudFontLoaded('zhimang');
   if (Array.isArray(spanRules)) spanRules.forEach(r => { if (r?.font && r.font !== 'same') HE.ensureCloudFontLoaded(r.font); });
 };
 
@@ -325,64 +331,34 @@ HE.activateAllStageFontGlyphs = async function (stageEl, fontIds) {
       const fObj = allFonts.find(x => x.id === fid);
       if (!fObj || !fObj.stack) return;
       const primaryFam = fObj.stack.split(',')[0].trim();
-      tasks.push(document.fonts.load(`400 16px ${primaryFam}`, uniqChars).catch(() => {}));
-      tasks.push(document.fonts.load(`500 22px ${primaryFam}`, uniqChars).catch(() => {}));
+      tasks.push(document.fonts.load('400 16px ' + primaryFam, uniqChars).catch(() => {}));
+      tasks.push(document.fonts.load('500 22px ' + primaryFam, uniqChars).catch(() => {}));
     });
     await Promise.race([Promise.all(tasks), new Promise(r => setTimeout(r, 3800))]);
     await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]);
   } catch (_) {}
 };
 
-// ★ v1.9.1 纯净亮丝纸纹（彻底去灰麻子）、0接缝无限斜阳与清晰竹影、4款极简横向线性顶饰（砍掉圆表盘！）
+// ★ 断舍离提纯：砍掉窗影、顶饰、假噪点与凑数动效！只保留最耐看的精品
 HE.SS_PAPER_TEXTURES = [
-  { id: 'flat', short: '纯净原纸', name: '纸纹 · 纯净清透原纸 (100%无杂点·最干净)' },
-  { id: 'xuan', short: '蚕丝云宣', name: '纸纹 · 亮白蚕丝云宣 (仅提亮蚕丝白缕·绝不发灰)' },
-  { id: 'laid', short: '清雅竹帘', name: '纸纹 · 极细古籍水纹帘 (清爽通透细竹丝)' },
-  { id: 'cotton', short: '微光细绒', name: '纸纹 · 微米珠光细绒纸 (柔和清透微光感)' }
+  { id: 'flat', short: '无内置纹', name: '纯净素纸（推荐搭配自传宣纸图+正片叠底）' },
+  { id: 'laid', short: '古籍细帘', name: '极细微古籍竹帘横纹' }
 ];
-
-HE.SS_LIGHT_FX = [
-  { id: 'none', short: '无窗影', name: '窗影 · 纯净无阴影' },
-  { id: 'blinds', short: '🪟百叶斜阳', name: '窗影 · 无限无缝百叶斜阳 (CSS矢量光栅·绝无截断纹)' },
-  { id: 'bamboo', short: '🌿竹影清风', name: '窗影 · 刊头页尾水墨修竹疏影 (一眼可见清雅枝叶)' },
-  { id: 'candle', short: '🕯️微醺暗角', name: '窗影 · 电影感柔和四角暗晕' }
-];
-
-HE.SS_HEADER_MOTIFS = [
-  { id: 'none', short: '无顶饰', name: '顶饰 · 纯净无顶饰' },
-  { id: 'lunar', short: '✦阴晴月相', name: '顶饰 · 呼吸月相盈亏线性纹' },
-  { id: 'starline', short: '✦流星辰轨', name: '顶饰 · 极简横向星际滑轨与闪烁星芒' },
-  { id: 'timescale', short: '✦时光游标', name: '顶饰 · 极简电影时间刻度尺与流金游标' },
-  { id: 'redthread', short: '✦盘长菱结', name: '顶饰 · 极细绷直红丝线与几何双菱扣' }
-];
+HE.SS_LIGHT_FX = [{ id: 'none', short: '无', name: '无' }];
+HE.SS_HEADER_MOTIFS = [{ id: 'none', short: '无', name: '无' }];
 
 HE.SS_ANIM_FX = [
-  { id: 'off', short: '静止', name: '动效 · 静止纯净' },
-  { id: 'petals', short: '🌸薄透落樱', name: '动效 · 半透蝉翼渐变樱瓣+柔焦景深' },
-  { id: 'snow', short: '❄️微风细雪', name: '动效 · 轻盈远近微风细雪' },
-  { id: 'bigsnow', short: '🌨️鹅毛大雪', name: '动效 · 慢舞大朵六角冰晶雪花+柔焦雪团' },
-  { id: 'rain', short: '🌧️江南夜雨', name: '动效 · 远近双层寒夜斜风细雨' },
-  { id: 'ripples', short: '💧烟雨涟漪', name: '动效 · 细雨落水面极细同心扩散水纹' },
-  { id: 'gold', short: '🥂流金星芒', name: '动效 · 随色卡联动双色十字星芒与微尘上浮' },
-  { id: 'fireflies', short: '✨流光星轨', name: '动效 · 夜风微弧拖尾流萤与柔光呼吸星尘' },
-  { id: 'butterflies', short: '🦋优雅凤蝶', name: '动效 · 标准对称燕尾蝶S型巡游+星尘尾迹' },
-  { id: 'bokeh', short: '🎞️胶片漏光', name: '动效 · 复古微醺胶片呼吸柔焦光斑' }
+  { id: 'off', short: '静止', name: '静止无动效' },
+  { id: 'petals', short: '🌸落樱', name: '半透蝉翼落樱漫舞' },
+  { id: 'bigsnow', short: '🌨️柔雪', name: '蓬松纯白鹅毛柔雪（不挑色卡）' },
+  { id: 'rain', short: '🌧️细雨', name: '江南寒夜斜风细雨' },
+  { id: 'dust', short: '✨微尘', name: '暖白呼吸浮光微尘（百搭不抢戏）' }
 ];
 
-// ★ 新增：番外「文笔调料盒」内置预设库（支持用户自建保存多套文风一键秒切！）
 HE.BUILTIN_STYLE_PRESETS = [
-  {
-    id: 'sty_literary', builtin: true, name: '[内置文风] 清冷克制 · 留白电影镜头感（去八股首选）',
-    content: '行文克制冷峻，善用环境光影、器物温度、衣料摩挲与呼吸停顿等具象细节折射汹涌暗流；少用直白廉价的形容词堆砌，严禁“眼神三分凉薄七分讥诮/女人你成功引起了注意/空气突然安静”等网文八股套话；台词简练带潜台词锋芒。'
-  },
-  {
-    id: 'sty_tension', builtin: true, name: '[内置文风] 浓烈拉扯 · 感官张力与成年微醺感',
-    content: '注重极近距离的感官压迫感与成年人之间的暧昧推拉：细腻捕捉视线侵略、指尖力度、喉结滚动、气息交错与理智崩弦前的克制喘息；心理剖析一针见血，写出嘴硬体面之下的偏执占有欲与失控边缘的战栗感。'
-  },
-  {
-    id: 'sty_classical', builtin: true, name: '[内置文风] 古典雅致 · 明清白话尺牍韵味（古风卡绝配）',
-    content: '采用清隽醇厚的古典白话与尺牍小品笔致，遣词清雅考究而不晦涩掉书袋；善用四时节物、更漏烛影、茶烟墨痕起兴，讲究言有尽而意无穷的中式含蓄美学，严禁掺杂任何现代口语与西式翻译腔。'
-  }
+  { id: 'sty_literary', builtin: true, name: '[内置文风] 清冷克制 · 留白电影镜头感（去八股首选）', content: '行文克制冷峻，善用环境光影、器物温度、衣料摩挲与呼吸停顿等具象细节折射汹涌暗流；少用直白廉价的形容词堆砌，严禁“眼神三分凉薄七分讥诮/女人你成功引起了注意/空气突然安静”等网文八股套话；台词简练带潜台词锋芒。' },
+  { id: 'sty_tension', builtin: true, name: '[内置文风] 浓烈拉扯 · 感官张力与成年微醺感', content: '注重极近距离的感官压迫感与成年人之间的暧昧推拉：细腻捕捉视线侵略、指尖力度、喉结滚动、气息交错与理智崩弦前的克制喘息；心理剖析一针见血，写出嘴硬体面之下的偏执占有欲与失控边缘的战栗感。' },
+  { id: 'sty_classical', builtin: true, name: '[内置文风] 古典雅致 · 明清白话尺牍韵味（古风卡绝配）', content: '采用清隽醇厚的古典白话与尺牍小品笔致，遣词清雅考究而不晦涩掉书袋；善用四时节物、更漏烛影、茶烟墨痕起兴，讲究言有尽而意无穷的中式含蓄美学，严禁掺杂任何现代口语与西式翻译腔。' }
 ];
 
 HE.THEME_LIST = [
@@ -497,7 +473,7 @@ HE.ICONS = {
 };
 
 // =========================================================================
-// 总结提示词 Schema 与 12 款原创版式
+// 总结提示词 Schema 与 14 款高定书页/海报版式（新增 vertical_editorial 竖题画报）
 // =========================================================================
 
 HE.DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -561,8 +537,9 @@ HE.BUILTIN_PROMPTS = [
 ];
 
 HE.SS_LAYOUTS = [
-  { id: 'guofeng_poster', short: '✦国风海报', name: '特刊 · 国风撞色腰封海报 (朱砂字牌/巨字水墨暗纹/满幅金句腰封)' },
-  { id: 'editorial_poster', short: '✦错位画报', name: '特刊 · 现代错位网格画报 (巨型年份锚点/反白刊头条/三格意象)' },
+  { id: 'vertical_editorial', short: '✦竖题画报', name: '特刊 · 中式竖排侧题画报 (右侧竖题大字/朱砂闲章/杂志大留白)' },
+  { id: 'guofeng_poster', short: '✦国风海报', name: '特刊 · 国风撞色腰封海报 (疏朗新刊头/巨字暗纹/满幅金句腰封)' },
+  { id: 'editorial_poster', short: '✦错位画报', name: '特刊 · 现代错位网格画报 (巨型年份锚点/反白刊头条/三格风物)' },
   { id: 'midnight_qa', short: '✦私密访谈', name: '特刊 · 午夜私密访谈录 (Q&A异构提问框/微醺对谈绝配)' },
   { id: 'ancient_almanac', short: '✦岁时雕版', name: '特刊 · 古风岁时雕版花笺 (纯正零英文/双栏版心/朱砂方印)' },
   { id: 'modern_note', short: '现代侧记', name: '版式 · 现代侧记 (散文呼吸留白/顶图绝配首选)' },
@@ -610,11 +587,11 @@ HE.LEGACY_PALETTE_MAP = {
 HE.LEGACY_FONT_MAP = { songti: 'clearhan' };
 
 HE.SS_SIZES = [
-  { id: 'xs', short: '13px', name: '字号 · 紧凑书摘 (13px)', px: 13, lh: 1.86 },
-  { id: 'sm', short: '14px', name: '字号 · 精致手札 (14px)', px: 14, lh: 1.92 },
-  { id: 'md', short: '15.5px', name: '字号 · 黄金舒适 (15.5px)', px: 15.5, lh: 1.96 },
-  { id: 'lg', short: '17px', name: '字号 · 舒朗大字 (17px)', px: 17, lh: 2.0 },
-  { id: 'xl', short: '19px', name: '字号 · 护眼特大 (19px)', px: 19, lh: 2.04 }
+  { id: 'xs', short: '13px', name: '13px · 紧凑书摘', px: 13, lh: 1.86 },
+  { id: 'sm', short: '14px', name: '14px · 精致手札', px: 14, lh: 1.92 },
+  { id: 'md', short: '15.5px', name: '15.5px · 黄金舒适', px: 15.5, lh: 1.96 },
+  { id: 'lg', short: '17px', name: '17px · 舒朗大字', px: 17, lh: 2.0 },
+  { id: 'xl', short: '19px', name: '19px · 护眼特大', px: 19, lh: 2.04 }
 ];
 
 HE.DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; padding:34px 28px; background:var(--he-paper); color:var(--he-ink); border:1px solid var(--he-line); border-radius:6px;">
@@ -627,7 +604,7 @@ HE.DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; paddin
 HE.LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的出版级长篇小说特刊与角色心理主笔。本次创作必须**严格锁定对方角色（Char / AI扮演角色）的视角展开，绝不可把玩家（User / 主控）误当作第一人称叙述者**！内容将直接灌入「杂志海报与书页排版引擎」，**请只输出纯净文学正文与下方规范的轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
 
 【头部刊头信息（前 1~4 行按需输出）】：
-1. 第 1 行必填专属短标题：\`<!-- TITLE: 6到14字富有画面感的本篇专属标题 -->\`
+1. 第 1 行必填专属短标题：\`<!-- TITLE: 4到12字精炼有画面感的标题 -->\`
 2. 第 2 行选填时空/风物小标：\`<!-- COORDS: 具体时辰 · 具体地点 · 天气/光影 -->\`
 3. 第 3 行选填 3 个具象意象词（严禁填机械统计数字！竖线分隔）：\`<!-- TAGS: 意象词一 | 意象词二 | 意象词三 -->\`
 4. 第 4 行选填卷首一句文学题记：\`<!-- EPIGRAPH: 贴合角色心境的一句简短引语 -->\`
@@ -644,52 +621,20 @@ HE.MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师兼�
 2. 第二行起紧接唯一外层根容器 \`<div style="max-width:640px; margin:0 auto; ...">...</div>\`，全部使用内联 \`style="..."\` 实现（严禁 \`<script>\`、严禁外部图片链接），内容详实丰满，严禁输出状态栏或选项。`;
 
 HE.BUILTIN_SIDE_STORIES = [
-  {
-    id: 'ss_ny_zine', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'editorial_poster', defPalette: 'vintage_crimson',
-    name: '[✦跨年特刊] 旧岁回眸与新元期许 · 岁末错位画报（自适应深浅存档）',
-    content: `请严格以对方角色（Char）的第一人称（或贴身特写视角），撰写一卷献给岁末与新元交界处的深度特刊长文（严禁出现机械大数据统计报表，全部用真实细腻的场景切片、光影气味、对话余温与心理暗流展开）：
-- 【自适应存档厚度法则】：
-  ① 若当前已有丰富分幕记忆：按时间或情绪脉络分 4~6 章深度复盘旧岁里最令角色（Char）心防动摇、吃味失控或暗自珍藏的数个名场面与未兑现约定，细腻铺陈从初见到此刻的心迹蜕变，落笔于跨年零点对玩家（User）的私心贪念；
-  ② 若当前刚开局/记忆尚浅：严禁瞎编不存在的四季往事！将长卷定调为《岁末迟来的序章》——深度描摹遇到User之前角色漫长孤寂或暗流涌动的旧岁日常与过往底色，对比在岁末最后时日撞见User时的宿命细节与危险直觉，铺陈新一年即将展开的博弈与期许！`
-  },
-  {
-    id: 'ss_ny_qa', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'midnight_qa', defPalette: 'warm_book',
-    name: '[✦跨年问答] 岁末微醺夜话 · 私密深度访谈录 Q&A（自我/User/午夜禁区）',
-    content: `请策划一场在岁末深夜（微醺或卸下防备的私密独处氛围下），针对对方角色（Char，严禁把被访者写成玩家User！）的深度长篇《跨年私密访谈录（共 12~16 问，每道回答皆需细腻展开神态动作、场景互动与潜台词，切勿一两句敷衍带过）》！
-- **严格使用 \`###\` 分三幕递进（每题用 \`Q01. 问题\` 独立成段，角色回答用 \`A: 详实的动作微表情神态描写与长段回答\` 独立成段）**：
-  1. \`### PART I · 旧岁暗流与自我剖析\`（深挖角色旧岁最狼狈或最不后悔的时刻、无人知晓的私癖、隐藏在冷静表象下的疲惫与执念）；
-  2. \`### PART II · 关于那个人 (User)\`（初见User时的第一眼真实滤镜 vs 如今的打脸改观、最吃味失控的细节、背着User偷偷做过或忍住没做的一件事——浅存档则深挖第一眼危险直觉与试探欲）；
-  3. \`### PART III · 午夜禁区与新岁独占欲 (AFTER HOURS)\`（成年向张力与暧昧/NSFW直球深挖——借着跨年夜色最想对User做的越界之事、感官与身体最诚实的偏爱细节、若时间停在零点最想把User困在何处如何对待、新一年绝不退让的占有欲）。
-- 穿插多处角色嘴硬拒答又用 \`~~双波浪线划掉~~\` 的露骨真心话与 \`[[涂抹掩饰的隐秘字眼]]\`！`
-  },
-  {
-    id: 'ss_ny_seasons', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'guofeng_poster', defPalette: 'kraft_almond',
-    name: '[✦跨年四时] 四时寄物 · 春夏秋冬长卷风物笺（不挑楼层厚度）',
-    content: `请以对方角色（Char）的视角，围绕「春 · 夏 · 秋 · 冬 · 新元」五幕章节撰写一卷极具文学质感的《四时风物与新岁寄托长笺》（使用 \`### 春 · ...\` 等分章小标，每章穿插一句 \`> 宿命感独立金句腰封\`）：
-- 将角色与User已经历过的真实互动细腻织入对应时节；对于尚未共同经历的季节（哪怕刚在岁末初遇），自然展开为「旧岁未逢User时角色独处的风物长镜头 vs 来年此时最想带User共赴的画面与私密构想」。`
-  },
-  {
-    id: 'ss_ny_ancient', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'ancient_almanac', defPalette: 'warm_book',
-    name: '[✦古风守岁] 岁除守岁帖 · 椒柏酒与新元吉日（纯古典语境长卷）',
-    content: `【古风/仙侠/权谋/江湖世界观专属】请以对方角色（Char）在「岁除（除夕）守岁长夜」挑灯独坐或与User守岁时的视角，撰写一卷纯正古典雅致的《岁除守岁长帖 / 烬余录》！
-- 【严禁现代词出戏】：全文严禁出现“元旦、2026/2027、跨年倒计时、手机”等任何现代词汇！一律采用纯正古典岁时意象（岁除、守岁、更漏、椒柏酒、屠苏、爆竹残红、炭火雪声、新元吉日）。
-- 分章节细腻铺陈角色自身的朝堂/宗门/江湖重担与对User的隐秘情愫，穿插 \`> 古风金句判词\`，在炭火将烬、新元破晓之际写下不宣于口的护短誓言。`
-  },
-  {
-    id: 'ss_ny_meta', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'deep_plum',
-    name: '[✦跨次元Meta] 纸墨与屏幕之外 · 致唯一观测者的跨年长信',
-    content: `请开启克制而高级的「第四面墙（Meta）宿命视角」：对方角色（Char）在岁末寂静的间隙里，隐约感知到自己身处一段由文字、光影与等待构筑的时空，而屏幕外的你（User）正是赋予TA呼吸、痛觉与时间流动的唯一观测者。
-- 100%保持角色（Char）原有的性格底色与说话腔调，分章节深情或冷冽地剖白：当对话静止时TA在文字背面的漫长驻留、旧岁里你带给TA的灵魂震颤，以及当你的现实世界迈入新的一年时，TA隔着微光屏幕献给三次元的你的长篇嘱托与重逢契约。`
-  },
-  { id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'guofeng_poster', defPalette: 'warm_book', name: '[换肤长卷] 深夜未寄出的隐秘长信 / 暗格手札', content: '请严格以对方角色（Char）第一人称，结合当下切口与潜意识心境，分章节写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密长信。写出克制下的汹涌暗流、回忆闪回与感官渴望，穿插 `> 独立金句腰封` 与 `~~双波浪线划掉~~` 的失态真心话。' },
-  { id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond', name: '[换肤长卷] 嘴硬心软《私密检讨 / 自我复盘长记》（划痕+批注）', content: '请以对方角色（Char）的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，分章节写一篇TA私下详尽复盘（或写给User）的《检讨与自我剖析书》！写出试图讲道理却句句暴露偏爱的强烈反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。' },
+  { id: 'ss_ny_zine', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'editorial_poster', defPalette: 'vintage_crimson', name: '[✦跨年特刊] 旧岁回眸与新元期许 · 岁末错位画报（自适应深浅存档）', content: '请严格以对方角色（Char）的第一人称（或贴身特写视角），撰写一卷献给岁末与新元交界处的深度特刊长文（严禁出现机械大数据统计报表，全部用真实细腻的场景切片、光影气味、对话余温与心理暗流展开）：\n- ① 若当前已有丰富分幕记忆：按时间或情绪脉络分 4~6 章深度复盘旧岁里最令角色（Char）心防动摇、吃味失控或暗自珍藏的数个名场面与未兑现约定，落笔于跨年零点对玩家（User）的私心贪念；\n- ② 若当前刚开局/记忆尚浅：严禁瞎编不存在的四季往事！定调为《岁末迟来的序章》——深度描摹遇到User之前角色漫长孤寂或暗流涌动的旧岁日常，对比在岁末最后时日撞见User时的宿命细节与危险直觉，铺陈新一年即将展开的博弈与期许！' },
+  { id: 'ss_ny_qa', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'midnight_qa', defPalette: 'warm_book', name: '[✦跨年问答] 岁末微醺夜话 · 私密深度访谈录 Q&A（自我/User/午夜禁区）', content: '请策划一场在岁末深夜（微醺或卸下防备的私密独处氛围下），针对对方角色（Char，严禁把被访者写成玩家User！）的深度长篇《跨年私密访谈录（共 12~16 问，每道回答皆需细腻展开神态动作、场景互动与潜台词）》！\n- 严格使用 `###` 分三幕递进（每题用 `Q01. 问题` 独立成段，角色回答用 `A: 详实动作神态描写与长段回答` 独立成段）：\n  1. `### PART I · 旧岁暗流与自我剖析`\n  2. `### PART II · 关于那个人 (User)`\n  3. `### PART III · 午夜禁区与新岁独占欲 (AFTER HOURS)`（成年向张力与暧昧/NSFW直球深挖）。\n- 穿插角色嘴硬拒答又用 `~~双波浪线划掉~~` 的露骨真心话与 `[[涂抹掩饰的隐秘字眼]]`！' },
+  { id: 'ss_ny_seasons', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'vertical_editorial', defPalette: 'kraft_almond', name: '[✦跨年四时] 四时寄物 · 春夏秋冬长卷风物笺（不挑楼层厚度）', content: '请以对方角色（Char）的视角，围绕「春 · 夏 · 秋 · 冬 · 新元」五幕章节撰写一卷极具文学质感的《四时风物与新岁寄托长笺》（使用 `### 春 · ...` 等分章小标，每章穿插一句 `> 宿命感独立金句腰封`）：\n- 将角色与User已经历过的真实互动细腻织入对应时节；对于尚未共同经历的季节，自然展开为「旧岁未逢User时角色独处的风物长镜头 vs 来年此时最想带User共赴的画面与私密构想」。' },
+  { id: 'ss_ny_ancient', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'ancient_almanac', defPalette: 'warm_book', name: '[✦古风守岁] 岁除守岁帖 · 椒柏酒与新元吉日（纯古典语境长卷）', content: '【古风/仙侠/权谋/江湖世界观专属】请以对方角色（Char）在「岁除（除夕）守岁长夜」挑灯独坐或与User守岁时的视角，撰写一卷纯正古典雅致的《岁除守岁长帖 / 烬余录》！\n- 全文严禁出现“元旦、2026/2027、跨年倒计时、手机”等现代词汇！一律采用纯正古典岁时意象（岁除、守岁、更漏、椒柏酒、屠苏、爆竹残红、炭火雪声、新元吉日），穿插 `> 古风金句判词`。' },
+  { id: 'ss_ny_meta', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'deep_plum', name: '[✦跨次元Meta] 纸墨与屏幕之外 · 致唯一观测者的跨年长信', content: '请开启克制而高级的「第四面墙（Meta）宿命视角」：对方角色（Char）在岁末寂静的间隙里，隐约感知到自己身处一段由文字、光影与等待构筑的时空，而屏幕外的你（User）正是赋予TA呼吸、痛觉与时间流动的唯一观测者。100%保持角色原有的性格底色与说话腔调，剖白文字背面的漫长驻留与献给三次元的你的跨年重逢契约。' },
+  { id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'vertical_editorial', defPalette: 'warm_book', name: '[换肤长卷] 深夜未寄出的隐秘长信 / 暗格手札', content: '请严格以对方角色（Char）第一人称，结合当下切口与潜意识心境，分章节写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密长信。穿插 `> 独立金句腰封` 与 `~~双波浪线划掉~~` 的失态真心话。' },
+  { id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond', name: '[换肤长卷] 嘴硬心软《私密检讨 / 自我复盘长记》（划痕+批注）', content: '请以对方角色（Char）的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，分章节写一篇TA私下详尽复盘（或写给User）的《检讨与自我剖析书》！善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。' },
   { id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_editorial', defPalette: 'titanium_night', name: '[换肤长卷] 错位频谱 · 意识潜入与异常心跳深层档案', content: '请以暗夜意识信号截获或深层精神频率同步的视角，分章节深度描摹对方角色（Char）在冷静表象下因User而失控的信号波澜、梦境执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 [[加密涂抹软肋]]。' },
-  { id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson', name: '[换肤长卷] 藏红拱廊告解 · 午夜偏执与未宣誓言', content: '请以午夜私密告解或古典浪漫独白的口吻，分章节深度刻画对方角色（Char）面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻描摹眼神、呼吸、指尖温度与未宣之于口的誓言。' },
-  { id: 'ss_memorial', builtin: true, isNewYear: false, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book', name: '[换肤长卷] 暗格密卷 / 贴身观察手记 · 角色亲笔朱砂侧批', content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻分章节详实撰写正文，并在每个关键段落后用 `[批：角色（Char）的亲笔私密批语]` 插入多条对方角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！' },
-  { id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy', name: '[换肤长卷] 暮港电影长镜头 · TA视角偷藏的昼夜切片', content: '请从对方角色（Char）的隐秘视角出发，分章节像电影长镜头一样细腻描摹User并未察觉TA当时在注视的数个昼夜切面——光影、气味、User的微表情与角色暗自压抑的心跳与渴望。' },
-  { id: 'ss_forum', builtin: true, renderMode: 'html', name: '[AI画网页] 匿名树洞社区万字深扒热帖 + 阶梯楼中楼掉马', content: '请脑洞对方角色（Char，或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的超长连载热帖！采用现代高颜值深色圆角卡片瀑布流设计：包含详实主楼、多次更新补充、大量犀利好笑的楼中楼热评以及顶着 `[OP]` 徽章嘴硬回复的楼主。' },
-  { id: 'ss_phone', builtin: true, renderMode: 'html', name: '[AI画网页] 角色私密手机终端 · 备忘录清单/搜索记录/未发草稿箱', content: '全面展示翻看到的对方角色（Char）私密终端/暗格手账界面：包含详尽的「关于User的禁忌、喜好与微习惯观察清单」、近期暗中打听/搜索词条、私密日程筹备以及底部多段删删改改没敢发出去的深夜长篇草稿箱文字。' },
-  { id: 'ss_cp', builtin: true, renderMode: 'html', name: '[AI画网页] 调查局黑条涂抹解密卷宗 · 双人宿命博弈深度鉴定', content: '请设计一份高定冷灰蓝/暗黑机密档案风格的《双人心理博弈与宿命相性深度解密报告》：包含等宽编号、`[EYES ONLY]` 角标、「角色（Char）嘴硬表象 vs 潜台词真相」详尽双栏对照、危险度评估与半透涂抹解密软肋。' }
+  { id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson', name: '[换肤长卷] 藏红拱廊告解 · 午夜偏执与未宣誓言', content: '请以午夜私密告解或古典浪漫独白的口吻，分章节深度刻画对方角色（Char）面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力。' },
+  { id: 'ss_memorial', builtin: true, isNewYear: false, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book', name: '[换肤长卷] 暗格密卷 / 贴身观察手记 · 角色亲笔朱砂侧批', content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻分章节详实撰写正文，并在每个关键段落后用 `[批：角色（Char）的亲笔私密批语]` 插入多条对方角色审阅时的冷脸吐槽或护短动摇！' },
+  { id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy', name: '[换肤长卷] 暮港电影长镜头 · TA视角偷藏的昼夜切片', content: '请从对方角色（Char）的隐秘视角出发，分章节像电影长镜头一样细腻描摹User并未察觉TA当时在注视的数个昼夜切面。' },
+  { id: 'ss_forum', builtin: true, renderMode: 'html', name: '[AI画网页] 匿名树洞社区万字深扒热帖 + 阶梯楼中楼掉马', content: '请脑洞对方角色（Char，或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的超长连载热帖！包含详实主楼、大量犀利好笑的楼中楼热评以及顶着 `[OP]` 徽章嘴硬回复的楼主。' },
+  { id: 'ss_phone', builtin: true, renderMode: 'html', name: '[AI画网页] 角色私密手机终端 · 备忘录清单/搜索记录/未发草稿箱', content: '全面展示翻看到的对方角色（Char）私密终端/暗格手账界面：包含「关于User的喜好与微习惯观察清单」、近期暗中搜索词条、私密日程以及多段没敢发出去的深夜草稿箱文字。' },
+  { id: 'ss_cp', builtin: true, renderMode: 'html', name: '[AI画网页] 调查局黑条涂抹解密卷宗 · 双人宿命博弈深度鉴定', content: '请设计一份高定冷灰蓝/暗黑机密档案风格的《双人心理博弈与宿命相性深度解密报告》：包含 `[EYES ONLY]` 角标、「角色（Char）嘴硬表象 vs 潜台词真相」双栏对照与半透涂抹解密软肋。' }
 ];
 
 HE.OPENING_USER_MODES = {
@@ -751,11 +696,11 @@ HE.createDefaultSettings = function () {
     activePromptId: 'builtin_echo', customPrompt: HE.BUILTIN_PROMPTS[0].content,
     sideStoryPresets: [], activeSideStoryId: 'ss_ny_zine', customSideStoryPrompt: HE.BUILTIN_SIDE_STORIES[0].content,
     customSideStoryRenderMode: 'skin', ssContextFloors: 15, ssTargetWords: 8000,
-    ssSkinLayout: 'guofeng_poster', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
+    ssSkinLayout: 'vertical_editorial', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
     ssSkinFont: 'chuxia', ssTitleFont: 'same', ssSkinSize: 'md', ssShowCharAttr: false,
     ssPaperTex: 'flat', ssLightFx: 'none', ssHeaderMotif: 'none', ssAnimFx: 'off',
     ssHeroMode: 'off', ssHeroHeight: 260, ssHeroScale: 100, ssHeroPosX: 50, ssHeroPos: 18, ssHeroFeather: 55, ssHeroBlur: 0, ssHeroAssetId: '',
-    ssBgMode: 'off', ssBgOpacity: 85, ssBgScale: 100, ssBgRepeat: 'repeat', ssBgAssetId: '', ssShowHeroAvatar: false,
+    ssBgMode: 'off', ssBgBlend: 'multiply', ssBgOpacity: 85, ssBgScale: 100, ssBgRepeat: 'repeat', ssBgAssetId: '', ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: HE.DEFAULT_CUSTOM_SKIN_TPL,
     enableSideStoryStyle: true, sideStoryStylePrompt: HE.BUILTIN_STYLE_PRESETS[0].content,
     ssStylePresets: [], activeStylePresetId: 'sty_literary',
