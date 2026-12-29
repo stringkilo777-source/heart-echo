@@ -2,7 +2,7 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.2 模块 2/5：he_render.js（上篇 · 状态管理 + 防孤字与段落引擎）
+// HeartEcho v1.9.2 模块 2/5：he_render.js（上篇 · 双列错落竖题与环绕补位精修版）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
@@ -583,7 +583,6 @@ HE.getProceduralPaperDataUrl = function (texId, isDark, accentHex) {
   } catch (_) { return ''; }
 };
 
-// ★ 标题防孤字掉行保护（把末尾两字绑定为不可拆分的整体，防止掉单字在第二行！）
 HE.formatBalancedTitleHtml = function (rawTitle, spanRules, pal) {
   const clean = String(rawTitle || '私密手札').trim();
   const chars = Array.from(clean);
@@ -597,8 +596,32 @@ HE.formatBalancedTitleHtml = function (rawTitle, spanRules, pal) {
   }
   return HE.applyCustomSpanRulesToHtml(baseHtml, spanRules, pal);
 };
-// === [he_render.js 上篇结束！回复“继续”获取下篇即可完整闭合] ===
-  // === [he_render.js 中篇起点：紧接上篇末尾粘贴（竖题画报 + 去网页感标签 + 正片叠底纸纹渲染）] ===
+
+// ★ 智能古籍竖排标题双列折行器（>7字自动按标点或连词「与/和/之」折为右高左低的双列竖题！）
+HE.splitVerticalTitleColumns = function (rawTitle) {
+  const stripped = String(rawTitle || '私密手札').replace(/[《》「」『』]/g, '').trim();
+  const sepParts = stripped.split(/[·—\-：:\s]+/).map(s => s.trim()).filter(Boolean);
+  if (sepParts.length >= 2 && stripped.length >= 7) {
+    const col1 = Array.from(sepParts[0]).slice(0, 8);
+    const col2 = Array.from(sepParts.slice(1).join('·')).slice(0, 9);
+    return [col1, col2];
+  }
+  const chars = Array.from(stripped).slice(0, 16);
+  if (chars.length <= 7) return [chars];
+
+  const mid = Math.ceil(chars.length / 2);
+  let splitAt = mid;
+  for (let offset = 0; offset <= 2; offset++) {
+    for (const idx of [mid - 1 - offset, mid - 1 + offset]) {
+      if (idx >= 2 && idx <= chars.length - 3 && /^[与和及之的于]$/.test(chars[idx])) {
+        splitAt = idx + 1;
+        offset = 99;
+        break;
+      }
+    }
+  }
+  return [chars.slice(0, splitAt), chars.slice(splitAt)];
+};
 
 HE.applyCustomSpanRulesToHtml = function (htmlStr, spanRules, pal) {
   if (!htmlStr || !Array.isArray(spanRules) || !spanRules.length) return htmlStr;
@@ -635,11 +658,14 @@ HE.formatInlineLiteraryMarks = function (rawLine, pal, spanRules) {
   s = s.replace(/~~([\s\S]+?)~~/g, '<span data-he-strike="' + HE.escapeHtml(pal.accent) + '" style="text-decoration:line-through !important; text-decoration-color:' + pal.accent + ' !important; text-decoration-thickness:1.3px !important; color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; opacity:0.88; padding:0 2px;">$1</span>');
   s = s.replace(/==([\s\S]+?)==/g, '<span data-he-mark="' + HE.escapeHtml(pal.mark) + '" style="background:linear-gradient(180deg, transparent 56%, ' + pal.mark + ' 56%) !important; color:' + pal.text + ' !important; -webkit-text-fill-color:' + pal.text + ' !important; padding:0 2px; border-radius:2px;">$1</span>');
   s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; font-weight:600;">$1</strong>');
-  const sideReg = new RegExp('\\[(?:侧批\vert{}批注\vert{}眉批\vert{}批)\\s*[:：]\\s*([\\s\\S]+?)\\]', 'g');
+  const pipe = String.fromCharCode(124);
+  const sideReg = new RegExp('\\[(?:侧批' + pipe + '批注' + pipe + '眉批' + pipe + '批)\\s*[:：]\\s*([\\s\\S]+?)\\]', 'g');
   s = s.replace(sideReg, '<span class="he-side-note" style="display:inline-block; color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; border:1px solid ' + pal.border + ' !important; background:' + pal.mark + ' !important; font-size:0.84em; line-height:1.4; padding:1px 7px; margin:0 4px; border-radius:3px;">✦ $1</span>');
   s = s.replace(/\*([^*\n]+)\*/g, '<em style="color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; font-style:italic;">$1</em>');
   return HE.applyCustomSpanRulesToHtml(s, spanRules, pal);
 };
+// === [he_render.js 上篇结束！回复“继续”获取下篇闭合] ===
+  // === [he_render.js 中篇起点：紧接上篇末尾粘贴（双列浮动环绕竖题画报 + 全部版式渲染）] ===
 
 HE.parseStoryMetaAndBody = function (storyObj) {
   let raw = String(storyObj?.content || '').trim();
@@ -789,9 +815,9 @@ HE.renderSmartBodyParagraphs = function (bodyParas, pal, safeFontStack, safeTitl
       const qHtml = HE.formatInlineLiteraryMarks(qRaw, invPal, spanRules).replace(/\n/g, '<br/>');
       if (layoutId === 'guofeng_poster' || layoutId === 'vertical_editorial' || layoutId === 'editorial_poster' || layoutId === 'cyber_editorial') {
         const bgGhost = HE.escapeHtml(qRaw.replace(/[~=*_\[\]]/g, '').slice(0, 20));
-        return '<div class="he-page-unit he-waistband" style="position:relative; margin:1.85em ' + negMargin + 'px; padding:20px ' + (padNum + 6) + 'px; background-color:' + pal.accent + '; color:' + pal.paper + '; overflow:hidden;"><div style="font-size:10.5px; opacity:0.15; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-bottom:5px; color:' + pal.paper + ';">' + bgGhost + ' · ' + bgGhost + '</div><div style="font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; line-height:1.8; text-align:center; font-weight:500; letter-spacing:0.09em; color:' + pal.paper + ';">“ ' + qHtml + ' ”</div><div style="font-size:10.5px; opacity:0.15; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-top:5px; text-align:right; color:' + pal.paper + ';">' + bgGhost + ' · ' + bgGhost + '</div></div>';
+        return '<div class="he-page-unit he-waistband" style="clear:both; position:relative; margin:1.85em ' + negMargin + 'px; padding:20px ' + (padNum + 6) + 'px; background-color:' + pal.accent + '; color:' + pal.paper + '; overflow:hidden;"><div style="font-size:10.5px; opacity:0.15; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-bottom:5px; color:' + pal.paper + ';">' + bgGhost + ' · ' + bgGhost + '</div><div style="font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; line-height:1.8; text-align:center; font-weight:500; letter-spacing:0.09em; color:' + pal.paper + ';">“ ' + qHtml + ' ”</div><div style="font-size:10.5px; opacity:0.15; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-top:5px; text-align:right; color:' + pal.paper + ';">' + bgGhost + ' · ' + bgGhost + '</div></div>';
       }
-      return '<blockquote class="he-page-unit he-prose-epigraph" style="font-family:' + safeFontStack + '; font-size:' + (basePx * 0.93).toFixed(1) + 'px; line-height:1.82; color:' + pal.sub + '; border-left:2px solid ' + pal.accent + '; padding:6px 0 6px 14px; margin:1.45em 0;">' + HE.formatInlineLiteraryMarks(qRaw, pal, spanRules).replace(/\n/g, '<br/>') + '</blockquote>';
+      return '<blockquote class="he-page-unit he-prose-epigraph" style="clear:both; font-family:' + safeFontStack + '; font-size:' + (basePx * 0.93).toFixed(1) + 'px; line-height:1.82; color:' + pal.sub + '; border-left:2px solid ' + pal.accent + '; padding:6px 0 6px 14px; margin:1.45em 0;">' + HE.formatInlineLiteraryMarks(qRaw, pal, spanRules).replace(/\n/g, '<br/>') + '</blockquote>';
     }
 
     const singleLine = !trimmed.includes('\n');
@@ -805,15 +831,15 @@ HE.renderSmartBodyParagraphs = function (bodyParas, pal, safeFontStack, safeTitl
         const hanzi = rawSec.replace(/[^\u4e00-\u9fa5]/g, '').replace(/^[壹贰叁肆伍陆柒捌玖一二三四五六七八九十]+/, '');
         const wmChar = HE.escapeHtml(hanzi ? hanzi.charAt(0) : cnNums[(secIdx - 1) % 9]);
         const stampNum = cnNums[(secIdx - 1) % 9];
-        return '<div class="he-page-unit" style="position:relative; margin:2.2em 0 1.2em 0; padding:12px 0 9px 0; border-bottom:1px solid ' + pal.border + ';"><span class="he-wm-char" style="position:absolute; right:4px; top:-18px; font-size:76px; line-height:1; color:' + pal.accent + '; opacity:0.10;">' + wmChar + '</span><div style="display:flex; align-items:center; gap:10px; position:relative; z-index:2;"><span style="background-color:' + pal.accent + '; color:' + pal.paper + '; padding:2px 7px; border-radius:2px; font-size:11px; font-weight:600; letter-spacing:1px;">' + stampNum + '</span><div style="font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.16).toFixed(1) + 'px; font-weight:600; color:' + pal.text + '; letter-spacing:0.08em;">' + secTitle + '</div></div></div>';
+        return '<div class="he-page-unit" style="clear:both; position:relative; margin:2.2em 0 1.2em 0; padding:12px 0 9px 0; border-bottom:1px solid ' + pal.border + ';"><span class="he-wm-char" style="position:absolute; right:4px; top:-18px; font-size:76px; line-height:1; color:' + pal.accent + '; opacity:0.10;">' + wmChar + '</span><div style="display:flex; align-items:center; gap:10px; position:relative; z-index:2;"><span style="background-color:' + pal.accent + '; color:' + pal.paper + '; padding:2px 7px; border-radius:2px; font-size:11px; font-weight:600; letter-spacing:1px;">' + stampNum + '</span><div style="font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.16).toFixed(1) + 'px; font-weight:600; color:' + pal.text + '; letter-spacing:0.08em;">' + secTitle + '</div></div></div>';
       }
       if (layoutId === 'ancient_almanac') {
-        return '<div class="he-page-unit" style="margin:1.8em 0 1.1em 0; padding:7px 12px; border-top:1px solid ' + pal.border + '; border-bottom:1px solid ' + pal.border + '; text-align:center; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; color:' + pal.accent + '; letter-spacing:0.16em;">◇ ' + secTitle + ' ◇</div>';
+        return '<div class="he-page-unit" style="clear:both; margin:1.8em 0 1.1em 0; padding:7px 12px; border-top:1px solid ' + pal.border + '; border-bottom:1px solid ' + pal.border + '; text-align:center; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; color:' + pal.accent + '; letter-spacing:0.16em;">◇ ' + secTitle + ' ◇</div>';
       }
       if (layoutId === 'editorial_poster' || layoutId === 'midnight_qa') {
-        return '<div class="he-page-unit" style="margin:1.8em 0 1.1em 0; display:flex; align-items:center; gap:10px;"><span class="he-chrome-lock" style="background:' + pal.text + '; color:' + pal.paper + '; padding:2px 7px; border-radius:2px; font-size:10px; letter-spacing:1.2px; flex-shrink:0;">0' + secIdx + '</span><div style="flex:1; min-width:0; border-bottom:1px solid ' + pal.border + '; padding-bottom:4px; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.10).toFixed(1) + 'px; font-weight:600; color:' + pal.accent + '; letter-spacing:0.05em;">' + secTitle + '</div></div>';
+        return '<div class="he-page-unit" style="clear:both; margin:1.8em 0 1.1em 0; display:flex; align-items:center; gap:10px;"><span class="he-chrome-lock" style="background:' + pal.text + '; color:' + pal.paper + '; padding:2px 7px; border-radius:2px; font-size:10px; letter-spacing:1.2px; flex-shrink:0;">0' + secIdx + '</span><div style="flex:1; min-width:0; border-bottom:1px solid ' + pal.border + '; padding-bottom:4px; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.10).toFixed(1) + 'px; font-weight:600; color:' + pal.accent + '; letter-spacing:0.05em;">' + secTitle + '</div></div>';
       }
-      return '<div class="he-page-unit" style="margin:1.6em 0 1em 0; border-left:2.5px solid ' + pal.accent + '; padding-left:11px; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; font-weight:600; color:' + pal.accent + ';">' + secTitle + '</div>';
+      return '<div class="he-page-unit" style="clear:both; margin:1.6em 0 1em 0; border-left:2.5px solid ' + pal.accent + '; padding-left:11px; font-family:' + safeTitleStack + '; font-size:' + (basePx * 1.08).toFixed(1) + 'px; font-weight:600; color:' + pal.accent + ';">' + secTitle + '</div>';
     }
 
     const qMatch = trimmed.match(/^(?:Q\s*(\d{0,2})\s*[.、:：]|问\s*([0-9一二三四五六七八九十]*)\s*[:：])\s*([\s\S]+)$/i);
@@ -891,7 +917,6 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
   const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
   const safeTitleStack = String(titleFontObj.stack || safeStack).replace(/"/g, "'");
   const titleFw = titleFontObj.titleWeight || 500;
-  // 根据标题字数智能缩放字号，配合防孤字绑定，彻底杜绝单掉一个字到第二行
   const titleLenFactor = rawTitle.length > 11 ? 1.34 : (rawTitle.length > 8 ? 1.44 : 1.54);
   const titleInlineBase = 'font-family:' + safeTitleStack + '; font-size:' + (sizeObj.px * titleLenFactor).toFixed(1) + 'px; line-height:1.42; font-weight:' + titleFw + '; letter-spacing:0.06em; color:' + pal.text + '; margin:0 0 12px 0;';
 
@@ -940,7 +965,6 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
   const stageVars = '--he-fs:' + sizeObj.px + 'px; --he-lh:' + sizeObj.lh + '; --he-ff:' + safeStack + '; --he-title-ff:' + safeTitleStack + '; --he-title-fw:' + titleFw + '; --he-paper:' + paperFill + '; --he-ink:' + pal.text + '; --he-sub:' + pal.sub + '; --he-accent:' + pal.accent + '; --he-mark:' + pal.mark + '; --he-line:' + pal.border + ';';
 
   const coordsHtml = (!isSubPage && meta.coords) ? ('<div class="he-coords-line" style="font-size:' + (sizeObj.px * 0.79).toFixed(1) + 'px; color:' + pal.sub + '; letter-spacing:0.06em; margin:0 0 12px 0;">' + HE.escapeHtml(meta.coords) + '</div>') : '';
-  // ★ 彻底干掉网页按钮感 #标签方框！改为极简出版级斜线小字眉批
   const tagsRowHtml = (!isSubPage && tagList.length)
     ? ('<div style="font-size:' + (sizeObj.px * 0.76).toFixed(1) + 'px; color:' + pal.accent + '; letter-spacing:0.12em; margin:0 0 18px 0; opacity:0.9;">' + tagList.map(HE.escapeHtml).join(' <span style="opacity:0.45; margin:0 5px;">╱</span> ') + '</div>')
     : '';
@@ -962,7 +986,6 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     else if (cfg.bgRepeat === 'top') { bgSizeVal = cfg.bgScale + '% auto'; bgRepVal = 'no-repeat'; }
 
     if (isMultiplyBg) {
-      // ★ 真·正片叠底纸纹融色：白底宣纸照片纤维直接融进你选的任意纸色里！
       const veilAlpha = Math.max(0, Math.min(0.92, (100 - (cfg.bgOpacity ?? 85)) / 100));
       const veilLayer = veilAlpha > 0.02 ? ('linear-gradient(' + HE.hexToRgbaStr(pal.paper, veilAlpha) + ', ' + HE.hexToRgbaStr(pal.paper, veilAlpha) + '), ') : '';
       const bgSizeCss = veilLayer ? ('100% 100%, ' + bgSizeVal) : bgSizeVal;
@@ -973,39 +996,43 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     return '<div class="he-card-shell" data-bg-url="' + HE.escapeHtml(bgUrl) + '" data-bg-blend="normal" data-bg-op="' + cfg.bgOpacity + '" data-bg-scale="' + cfg.bgScale + '" data-bg-rep="' + cfg.bgRepeat + '" data-paper-hex="' + pal.paper + '" style="position:relative; background-color:' + pal.paper + '; background-image:linear-gradient(' + paperFill + ', ' + paperFill + '), url(\'' + safeBgCssUrl + '\'); background-size:100% 100%, ' + bgSizeVal + '; background-repeat:no-repeat, ' + bgRepVal + '; background-position:center top, center top; color:' + pal.text + '; border:1px solid ' + pal.border + '; border-radius:' + finalRad + 'px; overflow:hidden; box-shadow:' + shadowStr + ';">' + texOverlayHtml + heroHtml + innerHtml + '</div>';
   };
 
-  // ★ 新增旗舰版式：vertical_editorial（中式竖排侧题画报 · 右侧竖题大字+朱砂印 / 左侧大留白导语与正文）
+  // ★ 精修版：vertical_editorial（双列错落古籍竖排 + 右侧浮动 · 正文自然上流环绕填满左侧空白！）
   if (cfg.layout === 'vertical_editorial') {
     const paras = HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, true, false, cfg.spanRules, 'vertical_editorial', 28);
-    const cleanChars = Array.from(rawTitle.replace(/[《》「」『』]/g, '')).slice(0, 14);
-    const vFontSize = cleanChars.length > 9 ? (sizeObj.px * 1.38).toFixed(1) : (sizeObj.px * 1.56).toFixed(1);
-    const vTitleCharsHtml = cleanChars.map(ch => {
-      const isDot = /^[·—\-：:、，,.]$/.test(ch);
-      return '<span class="he-vtitle-ch" style="display:block; font-family:' + safeTitleStack + '; font-size:' + (isDot ? (sizeObj.px * 0.9).toFixed(1) : vFontSize) + 'px; font-weight:' + titleFw + '; line-height:1.16; color:' + (isDot ? pal.accent : pal.text) + '; text-align:center;">' + HE.escapeHtml(isDot ? '·' : ch) + '</span>';
-    }).join('');
+    const cols = HE.splitVerticalTitleColumns(rawTitle);
+    const vFontSize = (sizeObj.px * 1.56).toFixed(1);
     const cleanSeal = (showAttr ? rawChar : rawTitle).replace(/[^\u4e00-\u9fa5]/g, '');
     const sealChar = HE.escapeHtml(cleanSeal ? cleanSeal.slice(0, 1) : '印');
+    const sealStampHtml = '<span style="margin-top:9px; width:20px; height:20px; background:' + pal.accent + '; color:' + pal.paper + '; font-size:10.5px; display:inline-flex; align-items:center; justify-content:center; border-radius:2px;">' + sealChar + '</span>';
 
-    const headerBlock = isSubPage
-      ? '<div style="display:flex; justify-content:space-between; border-bottom:1px solid ' + pal.border + '; padding-bottom:8px; margin-bottom:22px; font-size:11.5px; color:' + pal.sub + ';"><span>' + HE.escapeHtml(rawTitle) + '</span><span>' + (pagedSliceInfo.pageIdx + 1) + ' / ' + pagedSliceInfo.totalPages + '</span></div>'
-      : ('<div style="display:flex; justify-content:space-between; align-items:stretch; gap:20px; margin-bottom:26px; padding-bottom:22px; border-bottom:1px solid ' + pal.border + ';">' +
-          '<div class="he-prose-zone" style="flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; padding-top:4px;">' +
-            '<div>' +
-              '<div style="font-size:11px; color:' + pal.sub + '; letter-spacing:0.16em; margin-bottom:12px;">' + (showAttr ? (charName + '  ·  ') : '') + timeStr + '</div>' +
-              (meta.coords ? ('<div style="font-size:' + (sizeObj.px * 0.82).toFixed(1) + 'px; color:' + pal.text + '; letter-spacing:0.08em; line-height:1.7; margin-bottom:12px;">' + HE.escapeHtml(meta.coords) + '</div>') : '') +
-              tagsRowHtml +
-            '</div>' +
-            (meta.epigraph ? ('<div style="border-left:2px solid ' + pal.accent + '; padding:2px 0 2px 13px; font-size:' + (sizeObj.px * 0.90).toFixed(1) + 'px; line-height:1.85; color:' + pal.sub + '; margin-top:8px;">' + HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules).replace(/\n/g, '<br/>') + '</div>') : '') +
-          '</div>' +
-          '<div style="flex:0 0 auto; display:flex; align-items:flex-start; gap:12px; padding-left:16px; border-left:1px solid ' + pal.border + ';">' +
-            '<div class="he-prose-zone" style="display:flex; flex-direction:column; align-items:center; gap:2px;">' + vTitleCharsHtml + '<span style="margin-top:10px; width:20px; height:20px; background:' + pal.accent + '; color:' + pal.paper + '; font-size:10.5px; display:inline-flex; align-items:center; justify-content:center; border-radius:2px;">' + sealChar + '</span></div>' +
-          '</div>' +
+    // flex-direction:row-reverse 实现纯正古籍从右往左双列排布，左列微沉 20px 错落有致
+    const colsHtml = cols.map((colArr, cIdx) => {
+      const isLastCol = cIdx === cols.length - 1;
+      const topOffset = cIdx > 0 ? 'margin-top:20px;' : '';
+      const charsHtml = colArr.map(ch => {
+        const isDot = /^[·—\-：:、，,.]$/.test(ch);
+        return '<span class="he-vtitle-ch" style="display:block; font-family:' + safeTitleStack + '; font-size:' + (isDot ? (sizeObj.px * 0.9).toFixed(1) : vFontSize) + 'px; font-weight:' + titleFw + '; line-height:1.18; color:' + (isDot ? pal.accent : pal.text) + '; text-align:center;">' + HE.escapeHtml(isDot ? '·' : ch) + '</span>';
+      }).join('');
+      return '<div style="display:flex; flex-direction:column; align-items:center; gap:2px; ' + topOffset + '">' + charsHtml + (isLastCol ? sealStampHtml : '') + '</div>';
+    }).join('');
+
+    const contentZoneHtml = isSubPage
+      ? ('<div class="he-prose-zone"><div style="display:flex; justify-content:space-between; border-bottom:1px solid ' + pal.border + '; padding-bottom:8px; margin-bottom:22px; font-size:11.5px; color:' + pal.sub + ';"><span>' + HE.escapeHtml(rawTitle) + '</span><span>' + (pagedSliceInfo.pageIdx + 1) + ' / ' + pagedSliceInfo.totalPages + '</span></div><div>' + paras + '</div></div>')
+      : ('<div class="he-prose-zone">' +
+          '<div style="float:right; margin:0 0 14px 20px; padding:2px 0 4px 16px; border-left:1px solid ' + pal.border + '; display:flex; flex-direction:row-reverse; align-items:flex-start; gap:10px;">' + colsHtml + '</div>' +
+          '<div style="font-size:11px; color:' + pal.sub + '; letter-spacing:0.16em; margin-bottom:8px;">' + (showAttr ? (charName + '  ·  ') : '') + timeStr + '</div>' +
+          (meta.coords ? ('<div style="font-size:' + (sizeObj.px * 0.80).toFixed(1) + 'px; color:' + pal.sub + '; letter-spacing:0.06em; line-height:1.65; margin-bottom:10px;">' + HE.escapeHtml(meta.coords) + '</div>') : '') +
+          (tagList.length ? ('<div style="font-size:' + (sizeObj.px * 0.75).toFixed(1) + 'px; color:' + pal.accent + '; letter-spacing:0.11em; line-height:1.6; margin-bottom:14px; opacity:0.9;">' + tagList.map(HE.escapeHtml).join(' <span style="opacity:0.45; margin:0 4px;">╱</span> ') + '</div>') : '') +
+          (meta.epigraph ? ('<div style="border-left:2px solid ' + pal.accent + '; padding:2px 0 2px 12px; font-size:' + (sizeObj.px * 0.88).toFixed(1) + 'px; line-height:1.78; color:' + pal.sub + '; margin:0 0 16px 0;">' + HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules).replace(/\n/g, '<br/>') + '</div>') : '') +
+          '<div style="width:42px; height:1px; background:' + pal.border + '; margin:0 0 16px 0;"></div>' +
+          '<div>' + paras + '</div>' +
+          '<div style="clear:both;"></div>' +
         '</div>');
 
-    const inner = '<div style="position:relative; z-index:5; padding:34px 28px 30px;">' + headerBlock + '<div class="he-prose-zone"><div>' + paras + '</div></div><div style="margin-top:28px; padding-top:10px; border-top:1px solid ' + pal.border + '; display:flex; justify-content:space-between; font-size:11px; color:' + pal.sub + '; letter-spacing:0.16em;"><span>卷 · ' + recNo + '</span><span>' + timeStr + '</span></div></div>';
+    const inner = '<div style="position:relative; z-index:5; padding:32px 28px 30px;">' + contentZoneHtml + '<div style="clear:both; margin-top:26px; padding-top:10px; border-top:1px solid ' + pal.border + '; display:flex; justify-content:space-between; font-size:11px; color:' + pal.sub + '; letter-spacing:0.16em;"><span>卷 · ' + recNo + '</span><span>' + timeStr + '</span></div></div>';
     return '<div class="he-theater-sandbox"><div class="he-stage-wrap" style="' + stageVars + ' ' + outerPadCss + '">' + wrapCardShell(4, '0 10px 30px rgba(0,0,0,0.18)', inner) + '</div></div>';
   }
 
-  // ★ 精简减负版：guofeng_poster（砍掉冗余8层堆叠，留出呼吸感大留白）
   if (cfg.layout === 'guofeng_poster') {
     const paras = HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, true, !isSubPage, cfg.spanRules, 'guofeng_poster', 28);
     const cleanKanji = rawTitle.replace(/[^\u4e00-\u9fa5]/g, '');
