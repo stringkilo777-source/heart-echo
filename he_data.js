@@ -2,15 +2,15 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.8.8 模块 1/4：he_data.js
-// 职责：核心样式护甲、HSL色环算法、17款字库、Zine杂志版式矩阵与5大跨年特刊库
+// HeartEcho v1.8.9 模块 1/5：he_data.js
+// 职责：动效与防溢出样式、HSL色环算法、17款字库、国风海报版式与8000字特刊库
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 HE.PLUGIN_ID = 'heart-echo';
 HE.PLUGIN_NAME = '心语回响';
-HE.PLUGIN_VERSION = '1.8.8';
+HE.PLUGIN_VERSION = '1.8.9';
 
 HE.STORAGE_GLOBAL_KEY = 'he_global_settings_v1';
 HE.STORAGE_SHELF_KEY = 'he_character_shelf_v1';
@@ -29,7 +29,7 @@ HE.CORE_FAILSAFE_CSS = `
 #he-backdrop, #he-submodal, #he-theater-viewer, #he-finish-alert { position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; height:100dvh !important; display:none !important; align-items:center !important; justify-content:center !important; pointer-events:auto !important; background:rgba(0,0,0,0.78) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; z-index:2000030 !important; transform:translateZ(0) !important; }
 #he-panel { isolation:isolate !important; transform:translateZ(0) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #he-submodal { z-index:2000050 !important; }
-#he-theater-viewer { z-index:2000065 !important; background:rgba(0,0,0,0.88) !important; padding:6px !important; }
+#he-theater-viewer { z-index:2000065 !important; background:rgba(0,0,0,0.90) !important; padding:6px !important; }
 #he-finish-alert { z-index:2000080 !important; }
 #he-backdrop.he-open, #he-submodal.he-open, #he-theater-viewer.he-open, #he-finish-alert.he-open { display:flex !important; }
 #he-toast-wrap { position:fixed !important; top:58px !important; left:50% !important; transform:translateX(-50%) !important; z-index:2000095 !important; pointer-events:none !important; display:flex; flex-direction:column; align-items:center; gap:7px; }
@@ -39,11 +39,19 @@ HE.CORE_FAILSAFE_CSS = `
 #he-fab.he-dock-left { left:-20px !important; right:auto !important; opacity:0.78 !important; border-radius:8px 50% 50% 8px !important; }
 #he-fab.he-hidden { display:none !important; }
 @keyframes he-breathe-float { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.08); } }
+@keyframes he-spin-cw { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+@keyframes he-spin-ccw { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
+@keyframes he-pulse-glow { 0%,100% { opacity:0.42; transform:scale(0.96); } 50% { opacity:0.95; transform:scale(1.04); } }
+@keyframes he-page-fade { from { opacity:0.25; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 #he-fab.he-busy { opacity:1 !important; animation:he-breathe-float 2s infinite ease-in-out !important; }
 #he-fab-badge { position:absolute !important; top:-11px !important; left:50% !important; transform:translateX(-50%) !important; background-color:var(--he-accent, #cfa39b) !important; color:var(--he-accent-fg, #14171d) !important; font-size:10.5px !important; font-weight:800 !important; padding:2px 7px !important; border-radius:10px !important; white-space:nowrap !important; display:none; align-items:center; gap:2px; pointer-events:none; box-shadow:0 3px 8px rgba(0,0,0,0.6) !important; }
 #he-fab.he-busy #he-fab-badge, #he-fab.he-done #he-fab-badge { display:inline-flex !important; }
 #he-root *, #he-root *::before, #he-root *::after { box-sizing:border-box !important; border-image:none !important; -webkit-border-image:none !important; clip-path:none !important; -webkit-clip-path:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #he-root :not(.he-hero-box):not(.he-hero-clip) { mask-image:none !important; -webkit-mask-image:none !important; }
+#he-root .he-anim-cw { transform-origin:50% 50% !important; animation:he-spin-cw 26s linear infinite !important; }
+#he-root .he-anim-fast-cw { transform-origin:50% 50% !important; animation:he-spin-cw 12s linear infinite !important; }
+#he-root .he-anim-ccw { transform-origin:50% 50% !important; animation:he-spin-ccw 34s linear infinite !important; }
+#he-root .he-anim-pulse { transform-origin:50% 50% !important; animation:he-pulse-glow 4.2s ease-in-out infinite !important; }
 #he-root button.he-btn, #he-root .he-fbtn { appearance:none !important; -webkit-appearance:none !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:5px !important; flex:0 0 auto !important; flex-shrink:0 !important; width:auto !important; min-width:max-content !important; max-width:none !important; height:29px !important; min-height:29px !important; padding:0 10px !important; margin:0 !important; border-radius:6px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; transform:none !important; transition:opacity 0.12s ease !important; white-space:nowrap !important; line-height:1 !important; cursor:pointer !important; }
 #he-root button.he-btn:active, #he-root .he-fbtn:active { transform:none !important; opacity:0.78 !important; }
 #he-root button.he-btn-primary, #he-root .he-fbtn.he-fbtn-pri { background-color:var(--he-accent) !important; color:var(--he-accent-fg) !important; -webkit-text-fill-color:var(--he-accent-fg) !important; box-shadow:inset 0 0 0 1px var(--he-accent) !important; font-weight:600 !important; }
@@ -51,20 +59,24 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root .he-fbtn.he-btn-saved, #he-root button.he-btn-saved { background-color:var(--he-panel) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; box-shadow:inset 0 0 0 1.5px var(--he-accent) !important; font-weight:600 !important; }
 #he-root button.he-btn svg, #he-root button.he-btn span, #he-root .he-fbtn svg, #he-root .he-fbtn span { flex:0 0 auto !important; flex-shrink:0 !important; position:static !important; transform:none !important; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; text-decoration:none !important; white-space:nowrap !important; pointer-events:none !important; }
 #he-root .he-badge { display:inline-flex !important; align-items:center !important; height:22px !important; padding:0 8px !important; margin:0 !important; border-radius:4px !important; border:0 !important; outline:0 !important; background-color:var(--he-input-bg) !important; background-image:none !important; box-shadow:inset 0 0 0 1px var(--he-border) !important; transform:none !important; white-space:nowrap !important; line-height:1 !important; width:auto !important; max-width:none !important; flex:0 0 auto !important; }
-#he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"] { display:none !important; }
+#he-root #he-footer-abort-btn[style*="none"], #he-root #he-ss-abort-btn[style*="none"], #he-root #he-tv-brush-btn[style*="none"], #he-root #he-tv-page-btn[style*="none"] { display:none !important; }
 #he-todo-active-list, #he-todo-done-list { max-height:220px !important; overflow-y:auto !important; }
 
-/* ===== 顶栏防挤丢 + 缩略图直删 + 分类展开网格 + 自绘下拉框 ===== */
+/* ===== 顶栏防挤丢 + 粒子画布层 + 翻页控制栏 + 自绘零残留下拉框 ===== */
 #he-root .he-header-top { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; gap:6px !important; flex-wrap:nowrap !important; }
 #he-root .he-title-wrap { min-width:0 !important; flex:1 1 0% !important; display:flex !important; align-items:center !important; flex-wrap:wrap !important; gap:5px !important; overflow:hidden !important; }
 #he-root .he-win-btns { flex:0 0 auto !important; display:inline-flex !important; align-items:center !important; gap:5px !important; }
 #he-root .he-sub-header { display:flex !important; align-items:center !important; justify-content:space-between !important; width:100% !important; max-width:100% !important; padding:7px 9px !important; gap:5px !important; flex-wrap:nowrap !important; overflow:hidden !important; }
 #he-root .he-sub-title { font-size:13px !important; font-weight:600 !important; min-width:0 !important; flex:1 1 0% !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
-#he-theater-viewer .he-theater-viewer-box { width:98vw !important; max-width:860px !important; height:95vh !important; height:94dvh !important; overflow:hidden !important; }
-#he-theater-viewer .he-sub-header button.he-btn { padding:0 7px !important; height:27px !important; min-height:27px !important; font-size:11.5px !important; gap:3px !important; }
+#he-theater-viewer .he-theater-viewer-box { position:relative !important; width:98vw !important; max-width:860px !important; height:95vh !important; height:94dvh !important; overflow:hidden !important; display:flex !important; flex-direction:column !important; }
+#he-theater-viewer .he-sub-header button.he-btn { padding:0 6px !important; height:27px !important; min-height:27px !important; font-size:11px !important; gap:3px !important; }
 #he-root #he-submodal-close, #he-root #he-tv-close, #he-root #he-fin-x, #he-root #he-err-x, #he-root #he-cfm-x, #he-root #he-sbm-x, #he-root #he-csw-x { flex:0 0 28px !important; width:28px !important; min-width:28px !important; max-width:28px !important; height:28px !important; min-height:28px !important; padding:0 !important; justify-content:center !important; }
-#he-theater-viewer .he-theater-viewer-body { padding:14px 8px 30px !important; }
-#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:7px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:56vh; overflow-y:auto; touch-action:pan-y !important; }
+#he-theater-viewer .he-theater-viewer-body { position:relative !important; flex:1 1 auto !important; overflow-y:auto !important; padding:14px 8px 30px !important; z-index:2 !important; }
+#he-tv-fx-canvas { position:absolute !important; top:42px !important; left:0 !important; width:100% !important; height:calc(100% - 42px) !important; pointer-events:none !important; z-index:15 !important; display:none; }
+#he-tv-page-bar { flex-shrink:0 !important; display:none; align-items:center !important; justify-content:space-between !important; padding:7px 14px !important; background:var(--he-panel) !important; border-top:1px solid var(--he-border) !important; z-index:18 !important; }
+#he-tv-page-bar.he-open { display:flex !important; }
+#he-root .he-paged-anim { animation:he-page-fade 0.22s ease-out !important; }
+#he-tv-skin-drawer { flex-shrink:0; width:100%; display:none; flex-direction:column; gap:7px; padding:10px 12px; background:var(--he-panel) !important; border-bottom:1px solid var(--he-border) !important; max-height:58vh; overflow-y:auto; touch-action:pan-y !important; z-index:20 !important; }
 #he-tv-skin-drawer.he-open { display:flex !important; }
 #he-root .he-drawer-row { display:flex; align-items:center; gap:6px; width:100%; }
 #he-root .he-drawer-lbl { font-size:11px !important; color:var(--he-muted) !important; white-space:nowrap !important; flex-shrink:0 !important; width:36px !important; font-weight:600 !important; }
@@ -85,17 +97,18 @@ HE.CORE_FAILSAFE_CSS = `
 #he-root .he-expand-box { background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; border-radius:8px !important; padding:8px 10px !important; display:flex; flex-direction:column; gap:6px; }
 #he-root .he-expand-grid { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)) !important; gap:6px !important; }
 #he-root .he-custom-dd { position:relative !important; width:100% !important; }
-#he-root .he-custom-dd-btn { width:100% !important; height:32px !important; padding:0 10px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12.5px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; cursor:pointer !important; }
-#he-root .he-custom-dd-list { margin-top:4px !important; max-height:185px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:7px !important; padding:4px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,0.55) !important; }
-#he-root .he-custom-dd-opt { padding:6px 9px !important; border-radius:5px !important; font-size:12px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; }
+#he-root .he-custom-dd-btn { width:100% !important; min-height:31px !important; padding:4px 10px !important; border-radius:6px !important; background:var(--he-input-bg) !important; border:1px solid var(--he-border) !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; font-size:12.5px !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:6px !important; cursor:pointer !important; text-align:left !important; }
+#he-root .he-custom-dd-list { margin-top:4px !important; max-height:210px !important; overflow-y:auto !important; touch-action:pan-y !important; background:var(--he-panel) !important; border:1.5px solid var(--he-accent) !important; border-radius:7px !important; padding:4px !important; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,0.55) !important; z-index:30 !important; }
+#he-root .he-custom-dd-opt { padding:6px 9px !important; border-radius:5px !important; font-size:12px !important; color:var(--he-text) !important; -webkit-text-fill-color:var(--he-text) !important; cursor:pointer !important; text-align:left !important; background:transparent !important; border:0 !important; display:flex !important; justify-content:space-between !important; align-items:center !important; gap:8px !important; line-height:1.35 !important; }
 #he-root .he-custom-dd-opt.is-on { background:var(--he-card-hover) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; font-weight:600 !important; }
 
-/* ===== 书页与 Zine 杂志几何排版保护（兼容 Canvas 2D 直绘） ===== */
+/* ===== 书页排版与防溢出几何锁（彻底解决窄屏顶栏/底栏英文穿模！） ===== */
 #he-root .he-stage-wrap, .he-theater-sandbox .he-stage-wrap { width:100%; max-width:636px; margin:0 auto; box-sizing:border-box !important; -webkit-font-smoothing:antialiased !important; -moz-osx-font-smoothing:grayscale !important; text-rendering:optimizeLegibility !important; font-synthesis:none !important; }
-#he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock, #he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * { font-family:ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important; font-size:10.5px !important; line-height:1.25 !important; white-space:nowrap !important; flex-shrink:0 !important; font-weight:500 !important; }
-#he-root .he-stage-wrap .he-zine-num, .he-theater-sandbox .he-zine-num { font-family:'Cinzel', 'Cormorant Garamond', Georgia, serif !important; font-synthesis:none !important; line-height:0.9 !important; letter-spacing:0.04em !important; }
-#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock):not(.he-zine-num), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock):not(.he-zine-num), #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote, #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-zine-num):not(.he-drop-cap):not(.he-custom-span), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-zine-num):not(.he-drop-cap):not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em, #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong { font-family:var(--he-ff) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-chrome-lock, .he-theater-sandbox .he-chrome-lock, #he-root .he-stage-wrap .he-chrome-lock *, .he-theater-sandbox .he-chrome-lock * { font-family:ui-monospace, 'SFMono-Regular', Menlo, Consolas, system-ui, sans-serif !important; font-size:10.5px !important; line-height:1.35 !important; white-space:normal !important; word-break:break-word !important; overflow-wrap:anywhere !important; max-width:100% !important; min-width:0 !important; font-weight:500 !important; }
+#he-root .he-stage-wrap .he-serif-num, .he-theater-sandbox .he-serif-num { font-family:'Cinzel', 'Cormorant Garamond', Georgia, serif !important; font-synthesis:none !important; line-height:0.92 !important; letter-spacing:0.04em !important; }
+#he-root .he-stage-wrap .he-prose-zone, .he-theater-sandbox .he-prose-zone, #he-root .he-stage-wrap .he-prose-zone p, .he-theater-sandbox .he-prose-zone p, #he-root .he-stage-wrap .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), .he-theater-sandbox .he-prose-zone div:not(.he-chrome-lock):not(.he-serif-num), #he-root .he-stage-wrap .he-prose-zone blockquote, .he-theater-sandbox .he-prose-zone blockquote, #he-root .he-stage-wrap .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char), .he-theater-sandbox .he-prose-zone span:not(.he-chrome-lock):not(.he-serif-num):not(.he-drop-cap):not(.he-custom-span):not(.he-wm-char), #he-root .he-stage-wrap .he-prose-zone em, .he-theater-sandbox .he-prose-zone em, #he-root .he-stage-wrap .he-prose-zone strong, .he-theater-sandbox .he-prose-zone strong { font-family:var(--he-ff) !important; font-synthesis:none !important; }
 #he-root .he-stage-wrap .he-prose-zone .he-prose-title, .he-theater-sandbox .he-prose-zone .he-prose-title, #he-root .he-stage-wrap .he-prose-zone .he-prose-title span:not(.he-custom-span), .he-theater-sandbox .he-prose-zone .he-prose-title span:not(.he-custom-span), #he-root .he-stage-wrap .he-prose-zone .he-drop-cap, .he-theater-sandbox .he-prose-zone .he-drop-cap { font-family:var(--he-title-ff, var(--he-ff)) !important; font-synthesis:none !important; }
+#he-root .he-stage-wrap .he-wm-char, .he-theater-sandbox .he-wm-char { font-family:'Zhi Mang Xing', 'Ma Shan Zheng', var(--he-title-ff, serif) !important; pointer-events:none !important; user-select:none !important; }
 #he-root .he-stage-wrap .he-redact-bar, .he-theater-sandbox .he-redact-bar { background:var(--he-ink) !important; color:transparent !important; -webkit-text-fill-color:transparent !important; padding:0 5px !important; margin:0 2px !important; border-radius:2px !important; cursor:pointer !important; user-select:none !important; }
 #he-root .he-stage-wrap .he-redact-bar.is-open, .he-theater-sandbox .he-redact-bar.is-open { background:var(--he-mark) !important; color:var(--he-accent) !important; -webkit-text-fill-color:var(--he-accent) !important; }
 `;
@@ -108,13 +121,13 @@ HE.injectFailsafeCoreStyles = function () {
   (document.head || document.documentElement).appendChild(st);
 };
 
-// HSL 色环与智能纸墨对比度算法
+// HSL 色环与对比度算法
 HE.hexToRgbaStr = function (hex, alpha) {
   const clean = String(hex || '#f3efe6').replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
   const num = parseInt(full, 16) || 0xf3efe6;
   const a = typeof alpha === 'number' ? Math.max(0, Math.min(1, alpha)) : 0.85;
-  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${a.toFixed(2)})`;
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${a.toFixed(3)})`;
 };
 
 HE.hslToHex = function (h, s, l) {
@@ -139,9 +152,7 @@ HE.hexToHsl = function (hex) {
   const clean = String(hex || '#f3efe6').replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
   const num = parseInt(full, 16) || 0xf3efe6;
-  const r = ((num >> 16) & 255) / 255;
-  const g = ((num >> 8) & 255) / 255;
-  const b = (num & 255) / 255;
+  const r = ((num >> 16) & 255) / 255, g = ((num >> 8) & 255) / 255, b = (num & 255) / 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
   let h = 0, s = 0;
   const l = (max + min) / 2;
@@ -167,7 +178,6 @@ HE.buildSmartPaletteFromPaperHex = function (paperHex, prevCustom, overrideField
   }
   if (overrideField === 'text' && overrideHex) textHex = overrideHex;
   if (overrideField === 'accent' && overrideHex) accentHex = overrideHex;
-
   const tHsl = HE.hexToHsl(textHex);
   const subHex = HE.hslToHex(tHsl.h, Math.min(28, tHsl.s * 0.7), isDark ? Math.max(52, tHsl.l - 23) : Math.min(54, tHsl.l + 28));
   const bgHex = HE.hslToHex(info.h, Math.min(95, info.s * 0.92), isDark ? Math.max(3, info.l - 6) : Math.max(8, info.l - 9));
@@ -179,46 +189,29 @@ HE.buildSmartPaletteFromPaperHex = function (paperHex, prevCustom, overrideField
   };
 };
 
-let customPalettesCache = null;
-let heroAssetsCache = null;
-let bgAssetsCache = null;
-let importedFontsCache = null;
+let customPalettesCache = null, heroAssetsCache = null, bgAssetsCache = null, importedFontsCache = null;
 
 HE.loadCustomPalettes = function () {
   if (Array.isArray(customPalettesCache)) return customPalettesCache;
-  try {
-    const raw = localStorage.getItem(HE.STORAGE_CUSTOM_PALETTES_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    customPalettesCache = Array.isArray(arr) ? arr : [];
-  } catch (_) { customPalettesCache = []; }
+  try { customPalettesCache = JSON.parse(localStorage.getItem(HE.STORAGE_CUSTOM_PALETTES_KEY) || '[]'); if (!Array.isArray(customPalettesCache)) customPalettesCache = []; } catch (_) { customPalettesCache = []; }
   return customPalettesCache;
 };
 HE.saveCustomPalettes = function (list) {
   customPalettesCache = (Array.isArray(list) ? list : []).slice(0, 16);
   try { localStorage.setItem(HE.STORAGE_CUSTOM_PALETTES_KEY, JSON.stringify(customPalettesCache)); } catch (_) {}
 };
-
 HE.loadHeroAssets = function () {
   if (Array.isArray(heroAssetsCache)) return heroAssetsCache;
-  try {
-    const raw = localStorage.getItem(HE.STORAGE_HERO_ASSETS_KEY);
-    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) { heroAssetsCache = p; return heroAssetsCache; } }
-  } catch (_) {}
-  heroAssetsCache = [];
+  try { heroAssetsCache = JSON.parse(localStorage.getItem(HE.STORAGE_HERO_ASSETS_KEY) || '[]'); if (!Array.isArray(heroAssetsCache)) heroAssetsCache = []; } catch (_) { heroAssetsCache = []; }
   return heroAssetsCache;
 };
 HE.saveHeroAssets = function (list) {
   heroAssetsCache = (Array.isArray(list) ? list : []).slice(0, 8);
   try { localStorage.setItem(HE.STORAGE_HERO_ASSETS_KEY, JSON.stringify(heroAssetsCache)); } catch (_) {}
 };
-
 HE.loadBgAssets = function () {
   if (Array.isArray(bgAssetsCache)) return bgAssetsCache;
-  try {
-    const raw = localStorage.getItem(HE.STORAGE_BG_ASSETS_KEY);
-    if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) { bgAssetsCache = p; return bgAssetsCache; } }
-  } catch (_) {}
-  bgAssetsCache = [];
+  try { bgAssetsCache = JSON.parse(localStorage.getItem(HE.STORAGE_BG_ASSETS_KEY) || '[]'); if (!Array.isArray(bgAssetsCache)) bgAssetsCache = []; } catch (_) { bgAssetsCache = []; }
   return bgAssetsCache;
 };
 HE.saveBgAssets = function (list) {
@@ -230,20 +223,18 @@ HE.compressVisualFileToDataUrl = function (file) {
   return new Promise((resolve, reject) => {
     if (!file) { reject(new Error('未选择图片')); return; }
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onerror = () => reject(new Error('读取失败'));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('解码图片失败'));
+      img.onerror = () => reject(new Error('解码失败'));
       img.onload = () => {
         try {
-          const maxW = 760;
-          let w = img.naturalWidth || img.width || 400;
-          let h = img.naturalHeight || img.height || 400;
+          const maxW = 900;
+          let w = img.naturalWidth || img.width || 400, h = img.naturalHeight || img.height || 400;
           if (w > maxW) { h = Math.max(24, Math.round(h * (maxW / w))); w = maxW; }
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
           cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(cv.toDataURL('image/jpeg', 0.86));
+          resolve(cv.toDataURL('image/jpeg', 0.88));
         } catch (err) { reject(err); }
       };
       img.src = String(reader.result || '');
@@ -255,11 +246,9 @@ HE.compressVisualFileToDataUrl = function (file) {
 HE.getActiveTavernBgUrl = function () {
   try {
     for (const sel of ['#bg1', '#bg_custom', '#bg2', 'body']) {
-      const el = document.querySelector(sel);
-      if (!el) continue;
-      const bgImg = window.getComputedStyle(el).backgroundImage || '';
-      const m = bgImg.match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
-      const hit = m ? m.at(1) : '';
+      const el = document.querySelector(sel); if (!el) continue;
+      const m = (window.getComputedStyle(el).backgroundImage || '').match(/url\(\s*['"]?([^'")]+)['"]?\s*\)/i);
+      const hit = m ? m[1] : '';
       if (hit && !hit.includes('transparent') && hit !== 'none') return hit;
     }
   } catch (_) {}
@@ -289,8 +278,7 @@ HE.BUILTIN_SS_FONTS = [
 HE.loadImportedCustomFonts = function () {
   if (Array.isArray(importedFontsCache)) return importedFontsCache;
   try {
-    const raw = localStorage.getItem(HE.STORAGE_CUSTOM_FONTS_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
+    const arr = JSON.parse(localStorage.getItem(HE.STORAGE_CUSTOM_FONTS_KEY) || '[]');
     importedFontsCache = Array.isArray(arr) ? arr.map(f => Object.assign({ cat: 'custom' }, f)) : [];
   } catch (_) { importedFontsCache = []; }
   return importedFontsCache;
@@ -319,7 +307,8 @@ HE.ensureCloudFontLoaded = function (fontId) {
 HE.ensureArtisticWebFontsLoaded = function (preferredFontId, titleFontId, spanRules, layoutId) {
   if (preferredFontId) HE.ensureCloudFontLoaded(preferredFontId);
   if (titleFontId && titleFontId !== 'same') HE.ensureCloudFontLoaded(titleFontId);
-  if (layoutId === 'zine_poster' || layoutId === 'zine_qa') HE.ensureCloudFontLoaded('en_cinzel');
+  if (layoutId === 'editorial_poster' || layoutId === 'midnight_qa') HE.ensureCloudFontLoaded('en_cinzel');
+  if (layoutId === 'guofeng_poster') HE.ensureCloudFontLoaded('zhimang');
   if (Array.isArray(spanRules)) spanRules.forEach(r => { if (r?.font && r.font !== 'same') HE.ensureCloudFontLoaded(r.font); });
 };
 
@@ -344,17 +333,45 @@ HE.activateAllStageFontGlyphs = async function (stageEl, fontIds) {
   } catch (_) {}
 };
 
+// ★ 新增：原生纸张纤维肌理、光影投射、动态顶饰与屏幕粒子选项表
+HE.SS_PAPER_TEXTURES = [
+  { id: 'xuan', short: '云龙宣纸', name: '肌理 · 手工云龙宣纸 (草木纤维暗丝)' },
+  { id: 'cotton', short: '版画棉纸', name: '肌理 · 粗棉版画纸 (微颗粒凹凸纸感)' },
+  { id: 'laid', short: '古籍帘纹', name: '肌理 · 竹帘水纹宣 (古典细密横纹)' },
+  { id: 'flat', short: '纯滑素纸', name: '肌理 · 纯滑现代素纸 (无纹理)' }
+];
+
+HE.SS_LIGHT_FX = [
+  { id: 'none', short: '均匀平光', name: '光影 · 均匀平光' },
+  { id: 'sunbeam', short: '斜阳窗影', name: '光影 · 午后斜阳窗影 (斑驳明暗暖光)' },
+  { id: 'candle', short: '雪夜孤灯', name: '光影 · 雪夜孤灯聚光 (四周柔暗微醺)' },
+  { id: 'moonlight', short: '清冷月华', name: '光影 · 清冷月华斜晖 (幽微银蓝顶光)' }
+];
+
+HE.SS_HEADER_MOTIFS = [
+  { id: 'none', short: '无顶饰', name: '顶饰 · 纯净无顶饰' },
+  { id: 'astrolabe', short: '✦塔罗星轨', name: '顶饰 · 塔罗星系旋转轨 (双层逆旋星图)' },
+  { id: 'clock', short: '✦流年怀表', name: '顶饰 · 流年走针时钟 (实时旋转罗马指针)' },
+  { id: 'lunar', short: '✦阴晴月相', name: '顶饰 · 呼吸月相盈亏图' },
+  { id: 'redthread', short: '✦宿命红线', name: '顶饰 · 宿命红线微澜结' }
+];
+
+HE.SS_ANIM_FX = [
+  { id: 'off', short: '静止', name: '氛围 · 静止纯净' },
+  { id: 'petals', short: '🌸飘花瓣', name: '氛围 · 落樱飞花漫舞' },
+  { id: 'snow', short: '❄️飘细雪', name: '氛围 · 岁暮初雪轻落' },
+  { id: 'rain', short: '🌧️江南雨', name: '氛围 · 江南寒夜细雨' },
+  { id: 'ink', short: '✒️水墨晕', name: '氛围 · 呼吸水墨晕染' },
+  { id: 'fireflies', short: '✨流萤火', name: '氛围 · 烛影流萤星尘' },
+  { id: 'butterflies', short: '🦋幻光蝶', name: '氛围 · 幻夜微光灵蝶' }
+];
+
 HE.THEME_LIST = [
-  { id: 'auto', name: '主题: 跟随酒馆' },
-  { id: 'qingdai', name: '夜 · 青黛红月' },
-  { id: 'nightwing', name: '夜 · 夜翼幽蓝' },
-  { id: 'nocturne', name: '夜 · 暗金夜曲' },
-  { id: 'pomegranate', name: '夜 · 玄青朱砂' },
-  { id: 'xuanpaper', name: '日 · 宣纸桃墨' },
-  { id: 'peach', name: '日 · 桃粉云白' },
-  { id: 'sakura', name: '日 · 赭樱奶杏' },
-  { id: 'celadon', name: '日 · 碧落乳白' },
-  { id: 'moon', name: '日 · 月灰米霜' }
+  { id: 'auto', name: '主题: 跟随酒馆' }, { id: 'qingdai', name: '夜 · 青黛红月' },
+  { id: 'nightwing', name: '夜 · 夜翼幽蓝' }, { id: 'nocturne', name: '夜 · 暗金夜曲' },
+  { id: 'pomegranate', name: '夜 · 玄青朱砂' }, { id: 'xuanpaper', name: '日 · 宣纸桃墨' },
+  { id: 'peach', name: '日 · 桃粉云白' }, { id: 'sakura', name: '日 · 赭樱奶杏' },
+  { id: 'celadon', name: '日 · 碧落乳白' }, { id: 'moon', name: '日 · 月灰米霜' }
 ];
 
 HE.FAB_THEME_PALETTE = {
@@ -366,7 +383,6 @@ HE.FAB_THEME_PALETTE = {
 };
 
 HE.getCtx = function () { try { return window.SillyTavern?.getContext?.() || {}; } catch (_) { return {}; } };
-
 HE.isValidActiveChat = function () {
   const ctx = HE.getCtx();
   const hasChar = ctx.characterId !== undefined && ctx.characterId !== null && ctx.characterId !== '';
@@ -413,8 +429,7 @@ HE.copyTextSafe = async function (text) {
   if (!str) return false;
   try { if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { await navigator.clipboard.writeText(str); return true; } } catch (_) {}
   try {
-    const ta = document.createElement('textarea');
-    ta.value = str; ta.setAttribute('readonly', 'readonly');
+    const ta = document.createElement('textarea'); ta.value = str; ta.setAttribute('readonly', 'readonly');
     ta.style.cssText = 'position:fixed; top:-9999px; left:-9999px; opacity:0; pointer-events:none;';
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, str.length);
     const ok = document.execCommand('copy'); ta.remove(); return !!ok;
@@ -458,11 +473,12 @@ HE.ICONS = {
   starFill: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
   dice: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>',
   listCheck: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-  compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
+  compass: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+  copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
 };
 
 // =========================================================================
-// 总结提示词 Schema 与 11 款版式（含新增 3 款 Zine / 古风岁时雕版装帧）
+// 总结提示词 Schema 与 12 款零重名原创装帧（含新增 guofeng_poster 国风撞色腰封海报）
 // =========================================================================
 
 HE.DEFAULT_JAILBREAK_SYSTEM = `[System Directive: Fictional Narrative Archiving Protocol]
@@ -472,90 +488,65 @@ HE.DEFAULT_ASSISTANT_PREFILL = `{"newAct":`;
 
 HE.BASE_JSON_SCHEMA = `
 【过往认知与好感数值增量继承铁律（严禁丢弃旧楼与前史根基！）】：
-- 输出 characterMinds、secretLedger 与 npcs 时，**必须完整继承【原始前史底色】与【既有记忆参考】中的长期过往关系、个人事业主线、核心羁绊、早期印象及最新好感/关系数值（affectionNote）**，并在其基础上叠加融合本段新发生的变化！绝不允许把原有的过往认知、核心锚点或累计好感数值清空归零！
+- 输出 characterMinds、secretLedger 与 npcs 时，**必须完整继承【原始前史底色】与【既有记忆参考】中的长期过往关系、个人事业主线、核心羁绊、早期印象及最新好感/关系数值（affectionNote）**，并在其基础上叠加融合本段新发生的变化！
 【原话与心理后劲「双层分流」+ 休眠触发词铁律】：
-- **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：记录本段剧情因果（含主控、同伴、配角等全部涉事人物动态）时，**必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词**；并在 newAct.keywords 提取 **3~5 个本幕专属回忆触发词**（精炼2~4字名词，供日后高楼休眠时精准唤醒）！
-- **第二层 · 心智锚点（characterMinds.anchors）负责「存执念后劲 + ★免死金牌制」**：容量上限为 **8 条**！严禁与 newAct 重复整段照抄长对话，统一提炼为 \`★[锚点意象代号]（至多附≤12字灵魂短词）→ 此事如何改变了TA对User的心理防线与行为底线\`。**凡属定情/生死/破防级核心誓言必须冠以「★」前缀，既有参考中一切带「★」的旧锚点享有免死金牌，永久原样保留严禁删减替换！**
-【角色独立事业与个人主线演进（characterMinds.careerLine）】：
-- 必须结合前史与本段剧情，同步记录并推进该角色**独立于感情线之外的自身处境、权谋公务、日常要务或副本主线目标进展**！
-【User真实心境与慢热姿态（userNoteUpdate）】：
-- 若对话中体现了 User 内心想法、对角色的态度分寸或慢热防线微变，提炼更新至 userNoteUpdate（严禁夸大 User 好感）。
-【条件反射自动捕捉（flashbacksUpdate） & 痊愈销账铁律】：
-- 从本段细节自动捕捉 **0~2 条** 新养成的下意识肌肉记忆/生理微反应填入 flashbacksUpdate；已痊愈旧伤立即从 attireAndBody 清零并写入 hardFacts 防复发卖惨！
+- **第一层 · 分幕卷宗（newAct）负责「存原话、留画面、配唤醒词」**：必须在 newAct.summary 正文中原汁原味摘录 1~3 句最戳心的关键原话台词；并在 newAct.keywords 提取 3~5 个本幕专属回忆触发词！
+- **第二层 · 心智锚点（characterMinds.anchors）负责「存执念后劲 + ★免死金牌制」**：上限 8 条，凡属定情/生死/破防级核心誓言必冠以「★」前缀永久保留！
+【角色独立事业与个人主线演进（characterMinds.careerLine）】：同步推进该角色独立于感情线之外的自身处境、公务或主线目标进展！
+【条件反射自动捕捉（flashbacksUpdate） & 痊愈销账铁律】：自动捕捉 0~2 条新养成的下意识肌肉记忆填入 flashbacksUpdate；已痊愈旧伤立即从 attireAndBody 清零并写入 hardFacts！
 
 【必须输出的合法 JSON 结构（不要输出代码块标记或多余解释；严禁把 newAct 留空！）】
 {
   "newAct": {
     "title": "本幕章节标题（含明确时间节点与核心地点，必填）",
-    "keywords": "3~5个本幕专属具体触发词，逗号分隔（如：旧书店, 窗帘, 石板街, 军饷案）",
+    "keywords": "3~5个本幕专属具体触发词，逗号分隔",
     "summary": "【核心客观记忆·第一优先级必填】按时间与因果顺序详实连贯记录本阶段故事脉络及所有在场人物互动（500~1000字），并原汁原味保留本段 1~3 句最戳心的关键原话台词！"
   },
   "snapshot": {
     "sceneBridge": "【切口现场快照·必填】150~250字精准定格最后几楼的时间、地点、氛围、动作余韵与未说完的话头",
     "attireAndBody": "当下双方真实衣着状态、真实身体微状态（已痊愈旧伤严禁保留！）、空间距离与姿态",
-    "itemsAndTodos": "当前仍在身边的关键随身道具、信物或重要物资状态（仅记物品）"
+    "itemsAndTodos": "当前仍在身边的关键随身道具、信物或重要物资状态"
   },
   "todosUpdate": {
     "add": ["本阶段新立下且尚未兑现的重要约定或长线Flag（无则输出 []）"],
     "complete": ["既有待兑现清单中在本阶段已完成或作废的条目原话片段（无则输出 []）"]
   },
   "flashbacksUpdate": [
-    {
-      "charName": "角色准确名字",
-      "keywords": "2~3个精炼具体触发词，逗号分隔",
-      "content": "触发时的下意识身体/眼神条件反射"
-    }
+    { "charName": "角色准确名字", "keywords": "2~3个精炼具体触发词，逗号分隔", "content": "触发时的下意识身体/眼神条件反射" }
   ],
   "characterMinds": [
     {
-      "name": "角色准确名字（优先严格匹配【当前在场主要角色名单】，路人配角归入 npcs）",
-      "affectionNote": "若聊天或系统摘录中含有好感度/爱意值/信任度等数值，在此保留最新累计值（如：好感度 69 / 100）；无数值体系则留空或保持原值",
-      "careerLine": "角色独立于感情线之外的个人事业/公务重任/江湖危机/副本主线目标与最新幕后进展",
+      "name": "角色准确名字（优先匹配在场主要角色名单）",
+      "affectionNote": "若含有好感度/爱意值等数值，在此保留最新累计值；无则留空或保持原值",
+      "careerLine": "角色独立于感情线之外的个人事业/公务重任/江湖危机/副本主线最新进展",
       "selfBase": "融合前史关系根基与本幕新经历后，角色当下的完整心境底色与防线松动状态",
-      "surfaceView": "继承过往已知信息并叠加本幕新认知：角色目前以为User是谁、保留哪些旧印象（User未亲口表态动心前严禁脑补双向奔赴！）",
+      "surfaceView": "角色目前对User的表层认知与旧印象（User未亲口表态前严禁脑补双向奔赴！）",
       "subconscious": "嘴上/理智态度 vs 行动上的下意识偏袒、靠近细节或旧习惯重影",
       "innerVoice": "以该角色第一人称写一句当下对User最真实、带潜台词张力的心声",
-      "anchors": "最多保留8条核心触动心理钢印（定情/生死级必加★前缀永久保留严禁删改；写心理后劲勿照抄长对话）"
+      "anchors": "最多保留8条核心触动心理钢印（★前缀永久保留严禁删改）"
     }
   ],
-  "userNoteUpdate": {
-    "attitude": "结合User实际言行与心理描写提炼：User当前对角色的真实情感分寸（无变化则留空字符串）"
-  },
+  "userNoteUpdate": { "attitude": "结合User实际言行提炼：User当前对角色的真实情感分寸（无变化则留空字符串）" },
   "secretLedger": {
-    "truthAndMask": "继承既有暗线并更新：客观真相、User真实马甲/性别伪装、或正在铺垫的特殊剧情底牌",
-    "charClues": "继承过往线索并更新：角色目前已察觉的蛛丝马迹与铺垫进度",
-    "hardFacts": "继承既有铁律并追加：不可逆物理/战力上限/已痊愈伤病铁律黑名单"
+    "truthAndMask": "继承既有暗线并更新：客观真相、User真实马甲/伪装或特殊剧情底牌",
+    "charClues": "角色目前已察觉的蛛丝马迹与铺垫进度",
+    "hardFacts": "不可逆物理/战力上限/已痊愈伤病铁律黑名单"
   },
   "npcs": "继承并更新重要配角/NPC的身份、当前生死/所在地、立场态度与最新关系备忘"
 }`;
 
 HE.BUILTIN_PROMPTS = [
-  {
-    id: 'builtin_echo', builtin: true, name: '[默认只读] 慢热高楼 · 独立主线 + 分幕原话双层版',
-    content: `你是「心语回响」首席记忆与心智归档师。请读取对话并结合【既有记忆参考】进行增量归档，输出完整 JSON：
-1. 分幕存原话与唤醒词：在 newAct.summary 完整记录本阶段剧情与 1~3 句名场面原话台词，并在 newAct.keywords 提取 3~5 个专属回忆触发词！
-2. 独立个人主线与数值防丢：在 careerLine 持续推进角色自身的事业/公务/主线动态，在 affectionNote 继承最新好感数值（如有）；User未明确松口前严禁脑补双向定情！
-3. ★免死心智与自动反射：anchors 严守 ★ 免死金牌制（上限8条），顺手提取 0~2 条肌肉记忆填入 flashbacksUpdate。` + HE.BASE_JSON_SCHEMA
-  },
-  {
-    id: 'builtin_angst', builtin: true, name: '[默认只读] 恨海情天 / 破镜重圆 / 火葬场强张力版',
-    content: `你是专精「恨海情天、破镜重圆与追妻火葬场」的记忆与心理归档师。请结合前史与【既有记忆参考】输出完整 JSON：
-1. 完整还原冲突与原话：在 newAct.summary 详实记录对峙、复仇、旧情拉扯的完整因果与高张力原话台词，配好 keywords。
-2. 自身重担与严防假卖惨：同步记录角色宗门/权柄重担（careerLine）与最新数值（affectionNote），保留 ★ 级创伤/誓言锚点，在 hardFacts 严格锁死已治愈旧伤与真实战力上限。` + HE.BASE_JSON_SCHEMA
-  },
-  {
-    id: 'builtin_infinite', builtin: true, name: '[默认只读] 末世 / 无限流硬核智斗详实版',
-    content: `你是专精「末世生存与无限流副本」的剧情与状态归档师。请结合【既有记忆参考】输出完整 JSON：
-1. 副本脉络与关键证言零遗漏：在 newAct.summary 清晰归档探索过程、规则验证、战斗博弈与关键台词线索，配好副本关键词。
-2. 独立解谜目标与硬核状态：在 careerLine 推进角色自身的生存/解谜筹划，精确更新异能冷却、物资余量与 NPC 存活立场。` + HE.BASE_JSON_SCHEMA
-  }
+  { id: 'builtin_echo', builtin: true, name: '[默认只读] 慢热高楼 · 独立主线 + 分幕原话双层版', content: `你是「心语回响」首席记忆与心智归档师。请读取对话并结合【既有记忆参考】进行增量归档，输出完整 JSON：\n1. 分幕存原话与唤醒词：在 newAct.summary 完整记录本阶段剧情与 1~3 句名场面原话台词，提取 3~5 个专属 keywords！\n2. 独立个人主线与数值防丢：推进 careerLine，在 affectionNote 继承最新好感数值；User未松口前严禁脑补双向定情！\n3. ★免死心智与自动反射：anchors 严守 ★ 免死金牌制（上限8条），顺手提取 0~2 条肌肉记忆填入 flashbacksUpdate。` + HE.BASE_JSON_SCHEMA },
+  { id: 'builtin_angst', builtin: true, name: '[默认只读] 恨海情天 / 破镜重圆 / 火葬场强张力版', content: `你是专精「恨海情天、破镜重圆与追妻火葬场」的记忆与心理归档师。请结合前史与【既有记忆参考】输出完整 JSON：\n1. 完整还原冲突与原话：在 newAct.summary 详实记录对峙、复仇、旧情拉扯的完整因果与高张力原话台词，配好 keywords。\n2. 自身重担与严防假卖惨：同步记录角色宗门/权柄重担（careerLine）与最新数值（affectionNote），锁死已治愈旧伤。` + HE.BASE_JSON_SCHEMA },
+  { id: 'builtin_infinite', builtin: true, name: '[默认只读] 末世 / 无限流硬核智斗详实版', content: `你是专精「末世生存与无限流副本」的剧情与状态归档师。请结合【既有记忆参考】输出完整 JSON：\n1. 副本脉络与关键证言零遗漏：在 newAct.summary 清晰归档探索过程、规则验证、战斗博弈与关键台词线索。\n2. 独立解谜目标与硬核状态：推进 careerLine，精确更新异能冷却、物资余量与 NPC 存活立场。` + HE.BASE_JSON_SCHEMA }
 ];
 
-// ★ v1.8.8 11 款出版级几何与 Zine 杂志版式（新增 zine_poster / zine_qa / ancient_almanac）
+// ★ 12 款纯原创几何海报与书页版式（彻底清零第三方 App 名，新增 guofeng_poster 国风海报）
 HE.SS_LAYOUTS = [
-  { id: 'zine_poster', short: '✦Zine画报', name: '特刊 · Zine 错位网格画报 (巨型年份锚点/反白杂志条/分节卡片)' },
-  { id: 'zine_qa', short: '✦Zine问答', name: '特刊 · Zine 私密访谈刊 (Q&A异构提问框/微醺对谈绝配)' },
-  { id: 'ancient_almanac', short: '✦岁时雕版', name: '特刊 · 古风岁时雕版花笺 (纯正无英文/双栏版心/朱砂方印)' },
+  { id: 'guofeng_poster', short: '✦国风海报', name: '特刊 · 国风撞色腰封海报 (朱砂字牌/巨字水墨暗纹/满幅金句腰封)' },
+  { id: 'editorial_poster', short: '✦错位画报', name: '特刊 · 现代错位网格画报 (巨型年份锚点/反白刊头条/三格意象)' },
+  { id: 'midnight_qa', short: '✦私密访谈', name: '特刊 · 午夜私密访谈录 (Q&A异构提问框/微醺对谈绝配)' },
+  { id: 'ancient_almanac', short: '✦岁时雕版', name: '特刊 · 古风岁时雕版花笺 (纯正零英文/双栏版心/朱砂方印)' },
   { id: 'modern_note', short: '现代侧记', name: '版式 · 现代侧记 (散文呼吸留白/顶图绝配首选)' },
   { id: 'literary_page', short: '文库书页', name: '版式 · 文库书页 (出版级双细线书眉/纯粹耐看)' },
   { id: 'jiangnan', short: '江南素笺', name: '版式 · 江南素笺 (古风清隽左引/云水余韵)' },
@@ -568,9 +559,10 @@ HE.SS_LAYOUTS = [
 ];
 
 HE.LEGACY_LAYOUT_MAP = {
+  zine_poster: 'editorial_poster', zine_qa: 'midnight_qa',
   bookpage: 'literary_page', library: 'literary_page', swallow: 'jiangnan', inkseal: 'jiangnan',
   cyber_butterfly: 'cyber_editorial', gothic_cross: 'vintage_arch', darkroom: 'harbor',
-  dossier: 'cyber_editorial', collage: 'zine_poster', cassette: 'modern_note', manga: 'zine_poster', pixelwin: 'literary_page'
+  dossier: 'cyber_editorial', collage: 'editorial_poster', cassette: 'modern_note', manga: 'guofeng_poster', pixelwin: 'literary_page'
 };
 
 HE.SS_PALETTES = [
@@ -587,7 +579,6 @@ HE.SS_PALETTES = [
   { id: 'deep_plum', short: '暮灰淡紫', name: '纸墨 · 暮灰淡紫 (低饱和乌木烟灰底+月光淡紫字)', bg: '#100e15', paper: '#191720', text: '#eadcff', sub: '#a69bbc', accent: '#b8a4dc', border: 'rgba(184, 164, 220, 0.26)', mark: 'rgba(184, 164, 220, 0.17)', dark: true },
   { id: 'vintage_crimson', short: '复古藏红', name: '纸墨 · 复古藏红 (精装旧书暗绯红+暖象牙金线)', bg: '#2b0c0e', paper: '#4a181b', text: '#f3eae0', sub: '#cbb4a2', accent: '#d6b27c', border: 'rgba(214, 178, 124, 0.30)', mark: 'rgba(214, 178, 124, 0.19)', dark: true }
 ];
-
 HE.getAllAvailablePalettes = function () { return [...HE.SS_PALETTES, ...HE.loadCustomPalettes()]; };
 
 HE.LEGACY_PALETTE_MAP = {
@@ -609,96 +600,84 @@ HE.SS_SIZES = [
 ];
 
 HE.DEFAULT_CUSTOM_SKIN_TPL = `<div style="max-width:620px; margin:0 auto; padding:34px 28px; background:var(--he-paper); color:var(--he-ink); border:1px solid var(--he-line); border-radius:6px;">
-  <div class="he-chrome-lock" style="display:flex; justify-content:space-between; color:var(--he-sub); border-bottom:1px solid var(--he-line); padding-bottom:10px; margin-bottom:18px;">
-    <span>{{coords}}</span>
-    <span>{{date}}</span>
+  <div class="he-chrome-lock" style="display:flex; flex-wrap:wrap; justify-content:space-between; color:var(--he-sub); border-bottom:1px solid var(--he-line); padding-bottom:10px; margin-bottom:18px;">
+    <span>{{coords}}</span><span>{{date}}</span>
   </div>
-  <div class="he-prose-zone">
-    <h3 class="he-prose-title">{{title}}</h3>
-    <div>{{body}}</div>
-  </div>
+  <div class="he-prose-zone"><h3 class="he-prose-title">{{title}}</h3><div>{{body}}</div></div>
 </div>`;
 
-// ★ 增强版换肤引擎文本协议：原生识别【分节小标】、`Q01:` / `A:` 异构问答块与意象关键词 `TAGS`！
-HE.LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的独立文学杂志（Zine）与角色私密心理主笔。本次内容将直接灌入「换肤书页与 Zine 杂志排版引擎」，**请只输出纯净文学正文与下方规范的轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
-【头部杂志刊头信息（前 1~4 行按需输出，引擎会自动拆解为高定杂志网格书眉、意象胶囊与题记）】：
+// ★ 8000 字长篇呼吸感 + 撞色金句腰封协议（彻底杜绝“主控”误当 User！）
+HE.LITERARY_SKIN_TEXT_PROTOCOL = `你是顶尖的出版级长篇小说特刊与角色心理主笔。本次创作必须**严格锁定对方角色（Char / AI扮演角色）的视角展开，绝不可把玩家（User / 主控）误当作第一人称叙述者**！内容将直接灌入「杂志海报与书页排版引擎」，**请只输出纯净文学正文与下方规范的轻量标记，严禁输出任何 HTML 标签（<div>/<style>等）或代码块**！
+
+【头部刊头信息（前 1~4 行按需输出）】：
 1. 第 1 行必填专属短标题：\`<!-- TITLE: 6到14字富有画面感的本篇专属标题 -->\`
 2. 第 2 行选填时空/风物小标：\`<!-- COORDS: 具体时辰 · 具体地点 · 天气/光影 -->\`
-3. 第 3 行选填 3 个本篇意象关键词（严禁填机械统计数字！只填具象风物或心绪词，竖线分隔）：\`<!-- TAGS: 意象词一 | 意象词二 | 意象词三 -->\`
-4. 第 4 行选填一句话文学题记：\`<!-- EPIGRAPH: 贴合本篇心境的一句简短引语 -->\`
+3. 第 3 行选填 3 个具象意象词（严禁填机械统计数字！竖线分隔）：\`<!-- TAGS: 意象词一 | 意象词二 | 意象词三 -->\`
+4. 第 4 行选填卷首一句文学题记：\`<!-- EPIGRAPH: 贴合角色心境的一句简短引语 -->\`
 
-【正文结构与轻量标记（空一行后写 800~1450 字正文，段落间空一行留出呼吸感）】：
-- **杂志分节小标题**（用于四季/章节切分，独占一行）：用 \`### 章节名\`（如 \`### 壹 · 春寒未尽\` 或 \`### PART I · 旧岁暗流\`）
-- **Q&A 访谈问答结构**（仅在问答玩法中使用，每问每答各自独立成段）：提问行严格以 \`Q01.\`（或 \`Q02.\`...）开头；回答段严格以 \`A:\` 开头（回答中可自然穿插角色的微表情神态括号、停顿与原话）！
-- **重点划亮金句**：用双等号包裹 \`==唯独在看她时乱了呼吸==\`
-- **划掉的嘴硬真心话**：用双波浪线包裹 \`~~其实根本舍不得放她走~~\`
-- **行间侧批 / 亲笔批注**：用方括号包裹 \`[批：荒唐，下次不许了]\`
-- **未说出口的微光心声**：用单星号包裹 \`*再靠近半步就好了。*\`
-- **点击刮开的隐秘涂抹词**（按需偶用）：用双层方括号包裹 \`[[羞于启齿的字眼]]\`
-严守角色性格底色与认知隔离，严禁杜撰机械统计数字，严禁输出主线状态栏或选项。`;
+【长篇分章与呼吸感排版铁律】：
+- **自然分章（必用）**：请根据故事起承转合，将全文自然划分为 **4 ~ 7 个富有电影意境的独立章节**，章节标题独占一行：\`### 壹 · 章节名\`（或 \`### PART I · 章节名\`）。
+- **呼吸感短段落（严禁密不透风的文字墙！）**：长短句错落交织，**每段控制在 2 ~ 4 句话即空一行留白**，让长篇阅读拥有极佳的视觉呼吸感！
+- **满幅撞色金句腰封（每 1~2 章穿插一句！）**：在章节情绪高潮处，用 \`> 独占一行的核心灵魂台词或宿命判词\` 写出 2~4 处独立引语（引擎会自动将其渲染为横切全卡的撞色海报腰封！）。
+- **轻量行内标记**：重点句 \`==高光细节==\`；写出一半划掉的嘴硬真心话 \`~~划掉的原话~~\`；行间侧批 \`[批：内心批语]\`；微光心声 \`*未出口的话*\`；点击刮开隐秘词 \`[[隐秘字眼]]\`；问答玩法中每问用 \`Q01.\` 独立成段，每答用 \`A:\` 独立成段。
+严守角色性格底色与认知隔离，严禁敷衍缩水，严禁输出主线状态栏或选项。`;
 
-HE.MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师兼互动叙事主笔。
-请根据【创作主题】设计富有现代高定审美的自包含 HTML 界面卡片！
-【输出格式与审美铁律】：
-1. **第一行必须且只能输出专属短标题**：格式严格为 \`<!-- TITLE: 6到14字专属小标题 -->\`。
-2. 第二行起紧接唯一外层根容器 \`<div style="max-width:640px; margin:0 auto; ...">...</div>\`，全部使用**内联 \`style="..."\`** 实现（严禁 \`<script>\`、严禁外部图片链接）。
-3. 根容器与子卡片必须显式写明高对比度 \`background\` 与 \`color\`，内容饱满（700~1300字），严禁输出状态栏或选项。`;
+HE.MODERN_UI_HTML_PROTOCOL = `你是顶尖的现代数字应用 UI 设计师兼长篇互动叙事主笔。请严格从对方角色（Char，非玩家User）的立场出发设计富有现代高定审美的自包含 HTML 界面卡片！
+1. 第一行必须输出专属短标题：\`<!-- TITLE: 6到14字专属小标题 -->\`。
+2. 第二行起紧接唯一外层根容器 \`<div style="max-width:640px; margin:0 auto; ...">...</div>\`，全部使用内联 \`style="..."\` 实现（严禁 \`<script>\`、严禁外部图片链接），内容详实丰满，严禁输出状态栏或选项。`;
 
-// ★ v1.8.8 内置番外与【✦ 岁末跨年特刊系列（5 大自适应非数字化玩法）】
+// ★ 全套特刊与番外库：全部明确改为「角色（Char）」视角，零第三方 App 名！
 HE.BUILTIN_SIDE_STORIES = [
   {
-    id: 'ss_ny_zine', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'zine_poster', defPalette: 'vintage_crimson',
-    name: '[✦跨年特刊] 旧岁回眸与新元期许 · Zine 岁末画报（自适应深浅存档）',
-    content: `请以主控角色第一人称（或贴身特写视角），撰写一篇献给岁末与新元交界处的独立杂志特刊长文（严禁出现“聊了多少字/多少天”等机械大数据报表！全部用具象的光影、气味、动作切面与心绪余温来承载记忆）：
+    id: 'ss_ny_zine', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'editorial_poster', defPalette: 'vintage_crimson',
+    name: '[✦跨年特刊] 旧岁回眸与新元期许 · 岁末错位画报（自适应深浅存档）',
+    content: `请严格以对方角色（Char）的第一人称（或贴身特写视角），撰写一卷献给岁末与新元交界处的深度特刊长文（严禁出现机械大数据统计报表，全部用真实细腻的场景切片、光影气味、对话余温与心理暗流展开）：
 - 【自适应存档厚度法则】：
-  ① 若当前已有丰富分幕记忆：撷取旧岁里 2~3 个最令TA心防松动或狼狈失控的真实片段与未兑现约定，串联起TA从初见到此刻的心迹蜕变，最后落笔在跨年零点对明年的私心贪念；
-  ② 若当前刚开局/记忆尚浅：严禁瞎编不存在的四季往事！将主题定调为《岁末迟来的序章》——描摹遇到User之前漫长乏味的旧岁底色，对比在岁末最后时日撞见User时的微妙预感与暗流，将重心放在“我们的故事恰好从新年的第一页正式起笔”的期许上！
-- 善用 \`###\` 划分 2~3 个富有电影感的章节小标，并在头部输出 3 个具象意象 \`<!-- TAGS: ... -->\`。`
+  ① 若当前已有丰富分幕记忆：按时间或情绪脉络分 4~6 章深度复盘旧岁里最令角色（Char）心防动摇、吃味失控或暗自珍藏的数个名场面与未兑现约定，细腻铺陈从初见到此刻的心迹蜕变，落笔于跨年零点对玩家（User）的私心贪念；
+  ② 若当前刚开局/记忆尚浅：严禁瞎编不存在的四季往事！将长卷定调为《岁末迟来的序章》——深度描摹遇到User之前角色漫长孤寂或暗流涌动的旧岁日常与过往底色，对比在岁末最后时日撞见User时的宿命细节与危险直觉，铺陈新一年即将展开的博弈与期许！`
   },
   {
-    id: 'ss_ny_qa', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'zine_qa', defPalette: 'warm_book',
-    name: '[✦跨年问答] 岁末微醺夜话 · 私密十二问 Q&A（自我/User/成年禁区递进）',
-    content: `请策划一场在岁末深夜（微醺或卸下防备的私密独处氛围下），针对主控角色的《跨年私密访谈录（共 12 问）》！请结合你们当前的真实关系分寸与存档细节动态设计犀利问题，并以角色极具个人特色的语气、微动作神态（用括号描摹点烟、移开视线、耳根泛红或逼近压迫等细节）作答：
-- **严格按以下三幕递进（使用 \`###\` 分幕，每题严格用 \`Q01. 问题内容\` 独立成段，回答用 \`A: 角色神态与回答\` 独立成段）**：
-  1. \`### PART I · 旧岁与自我剖析\`（Q01~Q04：旧岁最狼狈或最不后悔的一瞬、鲜为人知的怪癖、此刻最真实的疲惫或野心）；
-  2. \`### PART II · 关于那个人 (User)\`（Q05~Q08：初见User时的第一眼真实滤镜 vs 现在的打脸改观、最吃味/最在意User的某个小动作、至今没敢让User发现的一件小事——若刚认识不久则聚焦第一眼直觉与危险试探欲）；
-  3. \`### PART III · 午夜禁区与新岁私欲 (AFTER HOURS)\`（Q09~Q12：成年向张力与暧昧/NSFW直球拷问——趁着跨年夜色最想对User做的越界之事、身体与感官最诚实的偏爱部位或气息、如果零点钟声停摆最想把User困在哪里、新一年绝不退让的独占愿望）。
-- 回答中穿插 2~3 处角色嘴硬拒答又用 \`~~双波浪线划掉~~\` 的露骨真心话，以及 1~2 处 \`[[涂抹掩饰的隐秘字眼]]\`！`
+    id: 'ss_ny_qa', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'midnight_qa', defPalette: 'warm_book',
+    name: '[✦跨年问答] 岁末微醺夜话 · 私密深度访谈录 Q&A（自我/User/午夜禁区）',
+    content: `请策划一场在岁末深夜（微醺或卸下防备的私密独处氛围下），针对对方角色（Char，严禁把被访者写成玩家User！）的深度长篇《跨年私密访谈录（共 12~16 问，每道回答皆需细腻展开神态动作、场景互动与潜台词，切勿一两句敷衍带过）》！
+- **严格使用 \`###\` 分三幕递进（每题用 \`Q01. 问题\` 独立成段，角色回答用 \`A: 详实的动作微表情神态描写与长段回答\` 独立成段）**：
+  1. \`### PART I · 旧岁暗流与自我剖析\`（深挖角色旧岁最狼狈或最不后悔的时刻、无人知晓的私癖、隐藏在冷静表象下的疲惫与执念）；
+  2. \`### PART II · 关于那个人 (User)\`（初见User时的第一眼真实滤镜 vs 如今的打脸改观、最吃味失控的细节、背着User偷偷做过或忍住没做的一件事——浅存档则深挖第一眼危险直觉与试探欲）；
+  3. \`### PART III · 午夜禁区与新岁独占欲 (AFTER HOURS)\`（成年向张力与暧昧/NSFW直球深挖——借着跨年夜色最想对User做的越界之事、感官与身体最诚实的偏爱细节、若时间停在零点最想把User困在何处如何对待、新一年绝不退让的占有欲）。
+- 穿插多处角色嘴硬拒答又用 \`~~双波浪线划掉~~\` 的露骨真心话与 \`[[涂抹掩饰的隐秘字眼]]\`！`
   },
   {
-    id: 'ss_ny_seasons', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'zine_poster', defPalette: 'kraft_almond',
-    name: '[✦跨年四时] 四时寄物 · 春夏秋冬风物微笺（不挑楼层厚度）',
-    content: `请以主控角色的视角，围绕「春 · 夏 · 秋 · 冬」四时流转写一封极具收藏感的《四时风物与新岁寄托微笺》（使用 \`### 春 · ...\`、\`### 夏 · ...\`、\`### 秋 · ...\`、\`### 冬 · ...\` 四个分节小标）：
-- 【自适应时光织法】：将你们已经历过的真实互动嵌入对应的时节意象里；对于尚未共同经历的季节（哪怕你们刚在岁末初遇），不要留白或胡编过去，而是自然写成「旧岁未逢你时的孤寂风物 vs 来年此时我想与你共赴的画面（或想替你做的一件小事）」。
-- 每一季挑选一件具体的信物、气味或温度作为锚点，结尾附一段岁末封缄寄语。`
+    id: 'ss_ny_seasons', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'guofeng_poster', defPalette: 'kraft_almond',
+    name: '[✦跨年四时] 四时寄物 · 春夏秋冬长卷风物笺（不挑楼层厚度）',
+    content: `请以对方角色（Char）的视角，围绕「春 · 夏 · 秋 · 冬 · 新元」五幕章节撰写一卷极具文学质感的《四时风物与新岁寄托长笺》（使用 \`### 春 · ...\` 等分章小标，每章穿插一句 \`> 宿命感独立金句腰封\`）：
+- 将角色与User已经历过的真实互动细腻织入对应时节；对于尚未共同经历的季节（哪怕刚在岁末初遇），自然展开为「旧岁未逢User时角色独处的风物长镜头 vs 来年此时最想带User共赴的画面与私密构想」。`
   },
   {
     id: 'ss_ny_ancient', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'ancient_almanac', defPalette: 'warm_book',
-    name: '[✦古风守岁] 岁除守岁帖 · 椒柏酒与新元吉日（纯古典语境零出戏）',
-    content: `【古风/仙侠/权谋/江湖世界观专属】请以主控角色在「岁除（除夕）守岁之夜」挑灯独坐或与User守岁时的第一人称视角，写一卷纯正古典雅致的《岁除守岁帖 / 烬余录》！
-- 【严禁现代词出戏】：全文严禁出现“元旦、2026/2027、跨年倒计时、手机”等任何现代词汇！一律采用纯正古典岁时意象（如：岁除、守岁、更漏、椒柏酒、屠苏、爆竹残红、炭火雪声、旧历翻卷、新元吉日）。
-- 结合角色自身的朝堂/宗门/江湖重担（个人主线）与对User的隐秘情愫（自适应深浅关系：深交写生死羁绊与旧岁劫波，初逢写风雪夜宿命一瞥），在炭火将烬、新元破晓之际写下不宣于口的护短誓言与来年祈愿。`
+    name: '[✦古风守岁] 岁除守岁帖 · 椒柏酒与新元吉日（纯古典语境长卷）',
+    content: `【古风/仙侠/权谋/江湖世界观专属】请以对方角色（Char）在「岁除（除夕）守岁长夜」挑灯独坐或与User守岁时的视角，撰写一卷纯正古典雅致的《岁除守岁长帖 / 烬余录》！
+- 【严禁现代词出戏】：全文严禁出现“元旦、2026/2027、跨年倒计时、手机”等任何现代词汇！一律采用纯正古典岁时意象（岁除、守岁、更漏、椒柏酒、屠苏、爆竹残红、炭火雪声、新元吉日）。
+- 分章节细腻铺陈角色自身的朝堂/宗门/江湖重担与对User的隐秘情愫，穿插 \`> 古风金句判词\`，在炭火将烬、新元破晓之际写下不宣于口的护短誓言。`
   },
   {
     id: 'ss_ny_meta', builtin: true, isNewYear: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'deep_plum',
-    name: '[✦跨次元Meta] 纸墨与屏幕之外 · 致唯一观测者的跨年信',
-    content: `请开启克制而高级的「第四面墙（Meta）宿命视角」：主控角色在岁末寂静的间隙里，隐约感知到自己身处一段由文字、光影与等待构筑的时空，而屏幕外的你（User）正是那个赋予TA呼吸、痛觉与时间流动的唯一观测者与同行人。
-- 严禁使用轻浮出戏的网络烂梗或打破人设的机械客服腔！TA必须100%保持自己原有的性格底色（冷冽、傲娇、克制、疯批或温柔），去审视这段跨越维度的联结。
-- 谈谈当对话静止时TA在文字背面的等待、旧岁里你带给TA的震颤，以及当你的现实世界即将翻入新的一年时，TA隔着微光屏幕想对三次元的你说的一段嘱托与重逢预约。`
+    name: '[✦跨次元Meta] 纸墨与屏幕之外 · 致唯一观测者的跨年长信',
+    content: `请开启克制而高级的「第四面墙（Meta）宿命视角」：对方角色（Char）在岁末寂静的间隙里，隐约感知到自己身处一段由文字、光影与等待构筑的时空，而屏幕外的你（User）正是赋予TA呼吸、痛觉与时间流动的唯一观测者。
+- 100%保持角色（Char）原有的性格底色与说话腔调，分章节深情或冷冽地剖白：当对话静止时TA在文字背面的漫长驻留、旧岁里你带给TA的灵魂震颤，以及当你的现实世界迈入新的一年时，TA隔着微光屏幕献给三次元的你的长篇嘱托与重逢契约。`
   },
-  { id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'modern_note', defPalette: 'warm_book', name: '[换肤书页] 深夜未寄出的隐秘信 / 藏匿手札', content: '请以主控角色第一人称，结合当下切口与潜意识心境，写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密手札。写出克制下的汹涌暗流，穿插 2~3 处写出一半又用 ~~双波浪线划掉~~ 的失态真心话与 ==重点字句==。' },
-  { id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond', name: '[换肤书页] 嘴硬心软《私密检讨 / 自我复盘侧记》（划痕+批注）', content: '请以主控角色的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，写一篇TA私下复盘（或写给User）的《检讨与自我剖析书》！拒绝官腔，写出TA试图讲道理却句句暴露偏爱的反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。' },
-  { id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_editorial', defPalette: 'titanium_night', name: '[换肤书页] 错位频谱 · 意识潜入与异常心跳记录', content: '请以暗夜意识信号截获或私密精神频率同步的视角，描摹主控角色在冷静表象下因User而失控的信号波澜、执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 1~2 处 [[加密涂抹软肋]]。' },
-  { id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson', name: '[换肤书页] 藏红拱廊告解 · 午夜偏执与未宣誓言', content: '请以午夜私密告解或古典浪漫独白的口吻，写出主控角色面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻刻画眼神、呼吸、指尖温度与未宣之于口的誓言。' },
-  { id: 'ss_memorial', builtin: true, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book', name: '[换肤书页] 暗格密卷 / 观察手记 · 亲笔朱砂侧批', content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻撰写正文，并在关键段落后用 `[批：主控角色的亲笔私密批语]` 插入多条主控角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！' },
-  { id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy', name: '[换肤书页] 暮港电影切片 · TA视角偷藏的某瞬慢镜头', content: '请从最近互动或过往记忆中挑出一个最令主控角色心神震颤的细微瞬间（User并未察觉TA当时在看），像电影慢镜头一样细腻描摹当时的光影、气味、User的微表情与TA暗自压抑的心跳。' },
-  { id: 'ss_forum', builtin: true, renderMode: 'html', name: '[AI画网页] 匿名树洞社区热帖 + 阶梯楼中楼扒马', content: '请脑洞主控角色（或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的热帖！采用现代高颜值黑金/深灰圆角卡片瀑布流设计：包含带胶囊标签的主楼、带左侧阶梯缩进引导线的楼中楼犀利热评、以及顶着 `[OP]` 徽章嘴硬回复的楼主，贴合真实性格反差。' },
-  { id: 'ss_phone', builtin: true, renderMode: 'html', name: '[AI画网页] 手机清爽备忘录清单 & 未发送草稿箱', content: '展示翻看到的主控角色私密备忘录界面（若为古风/奇幻背景则设计为分栏暗格私密手账卡）：采用现代清爽卡片 UI，包含带圆圈勾选框的「关于User的禁忌与喜好观察清单」（精确到生活小习惯）、最近暗中打听/搜索的词条胶囊、以及底部一段删删改改没发出去的草稿箱文字。' },
-  { id: 'ss_cp', builtin: true, renderMode: 'html', name: '[AI画网页] 调查局黑条涂抹解密档案 · 双人博弈鉴定', content: '请设计一份高定冷灰蓝/暗黑机密档案袋风格的《双人心理博弈与宿命相性解密报告》：使用现代网格信息卡、等宽编号、`[EYES ONLY]` 角标、「角色嘴硬表象 vs 潜台词真相」双栏对照，并将最核心的偏执软肋做成半透底的涂抹解密块，犀利剖析双方拉扯张力。' }
+  { id: 'ss_letter', builtin: true, renderMode: 'skin', defLayout: 'guofeng_poster', defPalette: 'warm_book', name: '[换肤长卷] 深夜未寄出的隐秘长信 / 暗格手札', content: '请严格以对方角色（Char）第一人称，结合当下切口与潜意识心境，分章节写一封TA在深夜独自写给User却最终锁进暗格没敢送出的私密长信。写出克制下的汹涌暗流、回忆闪回与感官渴望，穿插 `> 独立金句腰封` 与 `~~双波浪线划掉~~` 的失态真心话。' },
+  { id: 'ss_review', builtin: true, renderMode: 'skin', defLayout: 'literary_page', defPalette: 'kraft_almond', name: '[换肤长卷] 嘴硬心软《私密检讨 / 自我复盘长记》（划痕+批注）', content: '请以对方角色（Char）的口吻，结合最近剧情里的越界、嘴硬、吃味或失控行为，分章节写一篇TA私下详尽复盘（或写给User）的《检讨与自我剖析书》！写出试图讲道理却句句暴露偏爱的强烈反差感，善用 ~~划掉的嘴硬原话~~、[批：死不悔改的真实想法] 与 ==重点承诺==。' },
+  { id: 'ss_cyber', builtin: true, renderMode: 'skin', defLayout: 'cyber_editorial', defPalette: 'titanium_night', name: '[换肤长卷] 错位频谱 · 意识潜入与异常心跳深层档案', content: '请以暗夜意识信号截获或深层精神频率同步的视角，分章节深度描摹对方角色（Char）在冷静表象下因User而失控的信号波澜、梦境执念闪回与不为人知的窥探欲，善用 ==高亮核心真话==、~~被抹除的异常数据~~ 与 [[加密涂抹软肋]]。' },
+  { id: 'ss_gothic', builtin: true, renderMode: 'skin', defLayout: 'vintage_arch', defPalette: 'vintage_crimson', name: '[换肤长卷] 藏红拱廊告解 · 午夜偏执与未宣誓言', content: '请以午夜私密告解或古典浪漫独白的口吻，分章节深度刻画对方角色（Char）面对User时既想克制守护又忍不住想要独占沉沦的拉扯张力，细腻描摹眼神、呼吸、指尖温度与未宣之于口的誓言。' },
+  { id: 'ss_memorial', builtin: true, isNewYear: false, renderMode: 'skin', defLayout: 'grimoire', defPalette: 'warm_book', name: '[换肤长卷] 暗格密卷 / 贴身观察手记 · 角色亲笔朱砂侧批', content: '请以暗卫/下属/旁观卷宗呈报关于User近况细节的口吻分章节详实撰写正文，并在每个关键段落后用 `[批：角色（Char）的亲笔私密批语]` 插入多条对方角色审阅这份记录时的冷脸吐槽、护短指令或隐秘动摇！' },
+  { id: 'ss_harbor', builtin: true, renderMode: 'skin', defLayout: 'harbor', defPalette: 'abyss_navy', name: '[换肤长卷] 暮港电影长镜头 · TA视角偷藏的昼夜切片', content: '请从对方角色（Char）的隐秘视角出发，分章节像电影长镜头一样细腻描摹User并未察觉TA当时在注视的数个昼夜切面——光影、气味、User的微表情与角色暗自压抑的心跳与渴望。' },
+  { id: 'ss_forum', builtin: true, renderMode: 'html', name: '[AI画网页] 匿名树洞社区万字深扒热帖 + 阶梯楼中楼掉马', content: '请脑洞对方角色（Char，或身边知情配角）偷偷在现代暗黑磨砂风匿名社区发帖求助/吐槽与User当前关系困局的超长连载热帖！采用现代高颜值深色圆角卡片瀑布流设计：包含详实主楼、多次更新补充、大量犀利好笑的楼中楼热评以及顶着 `[OP]` 徽章嘴硬回复的楼主。' },
+  { id: 'ss_phone', builtin: true, renderMode: 'html', name: '[AI画网页] 角色私密手机终端 · 备忘录清单/搜索记录/未发草稿箱', content: '全面展示翻看到的对方角色（Char）私密终端/暗格手账界面：包含详尽的「关于User的禁忌、喜好与微习惯观察清单」、近期暗中打听/搜索词条、私密日程筹备以及底部多段删删改改没敢发出去的深夜长篇草稿箱文字。' },
+  { id: 'ss_cp', builtin: true, renderMode: 'html', name: '[AI画网页] 调查局黑条涂抹解密卷宗 · 双人宿命博弈深度鉴定', content: '请设计一份高定冷灰蓝/暗黑机密档案风格的《双人心理博弈与宿命相性深度解密报告》：包含等宽编号、`[EYES ONLY]` 角标、「角色（Char）嘴硬表象 vs 潜台词真相」详尽双栏对照、危险度评估与半透涂抹解密软肋。' }
 ];
 
 HE.OPENING_USER_MODES = {
-  1: '仅描写环境氛围与核心角色及周围人物的动态，将玩家的入场反应完全留白。',
+  1: '仅描写环境氛围与核心角色（Char）及周围人物的动态，将玩家（User）的入场反应完全留白。',
   2: '详细回顾玩家设定并顺着镜头流动自然融入开篇，克制演绎玩家，不替玩家开口搭话，在结尾将扮演权交还玩家。',
   3: '自然融入玩家设定与当下状态，视玩家性格与情境决定是否带过简短回应，绝不生硬凑对话，结尾留出回应余地。',
   4: '适用于熟稔或对峙开局：贴合双方性格自然展开简短交锋，在悬念切口处收束并交还玩家。'
@@ -724,16 +703,16 @@ HE.getBuiltinById = function (id) { return HE.BUILTIN_PROMPTS.find(b => b.id ===
 HE.getBuiltinSideStoryById = function (id) { return HE.BUILTIN_SIDE_STORIES.find(b => b.id === id) || null; };
 
 HE.createSingleProfile = function (name) {
-  return { name: name || '主控角色', present: true, locked: false, affectionNote: '', careerLine: '', selfBase: '', surfaceView: '', subconscious: '', innerVoice: '', anchors: '' };
+  return { name: name || '当前角色', present: true, locked: false, affectionNote: '', careerLine: '', selfBase: '', surfaceView: '', subconscious: '', innerVoice: '', anchors: '' };
 };
 
-HE.createEmptyChatData = function (defaultCharName) {
+HE.createEmptyChatData = function (defaultCharName, chatIdStr) {
   return {
-    version: HE.PLUGIN_VERSION, updatedAt: Date.now(), lastSummarizedFloor: -1, lastSideStoryFloor: -1, injectMode: 'silent',
+    version: HE.PLUGIN_VERSION, ownerChatId: chatIdStr || '', updatedAt: Date.now(), lastSummarizedFloor: -1, lastSideStoryFloor: -1, injectMode: 'silent',
     sendModules: { acts: true, mind: true, userNote: true, secret: true, snapshot: true },
     sumIncludeOldActs: true, sumMutePrevActs: false, sumAttachPersonaBio: true, autoCreateCharCards: false,
     affectionBoost: true, actionLock: 'normal', initiativeGear: 1, secretGear: 2, activeCharIdx: 0,
-    profiles: [HE.createSingleProfile(defaultCharName || '主控角色')],
+    profiles: [HE.createSingleProfile(defaultCharName || '当前角色')],
     locks: { userNote: true, hardFacts: false }, userNote: { attitude: '', bottomLine: '' },
     secretLedger: { truthAndMask: '', charClues: '', hardFacts: '' },
     acts: [], snapshot: { sceneBridge: '', attireAndBody: '', itemsAndTodos: '' }, npcs: '',
@@ -755,9 +734,10 @@ HE.createDefaultSettings = function () {
     apiPresets: [], activeApiPresetId: '', userPromptPresets: [],
     activePromptId: 'builtin_echo', customPrompt: HE.BUILTIN_PROMPTS[0].content,
     sideStoryPresets: [], activeSideStoryId: 'ss_ny_zine', customSideStoryPrompt: HE.BUILTIN_SIDE_STORIES[0].content,
-    customSideStoryRenderMode: 'skin', ssContextFloors: 15,
-    ssSkinLayout: 'zine_poster', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
+    customSideStoryRenderMode: 'skin', ssContextFloors: 15, ssTargetWords: 8000,
+    ssSkinLayout: 'guofeng_poster', ssSkinPalette: 'warm_book', ssCustomPalObj: null,
     ssSkinFont: 'chuxia', ssTitleFont: 'same', ssSkinSize: 'md', ssShowCharAttr: false,
+    ssPaperTex: 'xuan', ssLightFx: 'sunbeam', ssHeaderMotif: 'astrolabe', ssAnimFx: 'petals',
     ssHeroMode: 'off', ssHeroHeight: 250, ssHeroScale: 100, ssHeroPosX: 50, ssHeroPos: 18, ssHeroFeather: 55, ssHeroBlur: 0, ssHeroAssetId: '',
     ssBgMode: 'off', ssBgOpacity: 85, ssBgScale: 100, ssBgRepeat: 'repeat', ssBgAssetId: '', ssShowHeroAvatar: false,
     ssUseTavernRegex: false, ssRegexWrapTag: 'theater', ssCustomHtmlTpl: HE.DEFAULT_CUSTOM_SKIN_TPL,
