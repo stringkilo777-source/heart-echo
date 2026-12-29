@@ -2,175 +2,259 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.0 模块 4/5：he_theater.js（上篇 · 9款三层电影景深粒子引擎 + 混排工坊）
+// HeartEcho v1.9.1 模块 4/5：he_theater.js（上篇 · 10款高定景深粒子引擎 + 字库混排工坊）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
-// =========================================================================
-// 一、9 款三层电影景深 Canvas 粒子引擎（远景微尘 + 中景精细主体 + 近景柔焦光斑）
-// =========================================================================
-
-const fxState = { rafId: 0, mode: 'off', parts: [], trails: [], cv: null, ctx: null, accentHex: '#c44967', isDark: false };
+const fxState = {
+  rafId: 0,
+  mode: 'off',
+  parts: [],
+  sparks: [],
+  cv: null,
+  ctx: null,
+  accentHex: '#c44967',
+  isDark: false
+};
 
 HE.stopTheaterAnimFx = function () {
-  if (fxState.rafId) { cancelAnimationFrame(fxState.rafId); fxState.rafId = 0; }
+  if (fxState.rafId) {
+    cancelAnimationFrame(fxState.rafId);
+    fxState.rafId = 0;
+  }
   fxState.mode = 'off';
   fxState.parts = [];
-  fxState.trails = [];
+  fxState.sparks = [];
   if (fxState.cv) {
     fxState.ctx?.clearRect(0, 0, fxState.cv.width, fxState.cv.height);
     fxState.cv.style.display = 'none';
   }
 };
 
-function makeOrganicInkPolygon(arms, baseR) {
-  const pts = [];
-  for (let i = 0; i < arms; i++) {
-    const a = (i / arms) * Math.PI * 2;
-    const jitter = 0.58 + Math.random() * 0.68;
-    pts.push({ a, rRatio: jitter });
-  }
-  const splashes = Array.from({ length: 3 + Math.floor(Math.random() * 4) }, () => ({
-    ang: Math.random() * Math.PI * 2,
-    dist: 1.05 + Math.random() * 0.45,
-    sz: Math.max(0.9, baseR * (0.03 + Math.random() * 0.05))
-  }));
-  return { pts, splashes };
-}
-
 function spawnSingleParticle(mode, w, h, randomInit, layerHint) {
-  // layer: 0=远景微缩慢速, 1=中景清晰主体, 2=近景大柔焦光斑
-  const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.14 ? 2 : (Math.random() < 0.38 ? 0 : 1));
-  const depthScale = layer === 2 ? 2.15 : (layer === 0 ? 0.56 : 1.0);
-  const speedScale = layer === 2 ? 1.35 : (layer === 0 ? 0.62 : 1.0);
+  const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.14 ? 2 : (Math.random() < 0.36 ? 0 : 1));
+  const depthScale = layer === 2 ? 2.0 : (layer === 0 ? 0.58 : 1.0);
+  const speedScale = layer === 2 ? 1.28 : (layer === 0 ? 0.65 : 1.0);
 
   if (mode === 'petals') {
     return {
-      layer, x: Math.random() * w, y: randomInit ? Math.random() * h : -24,
-      vx: (-0.25 + Math.random() * 0.85) * speedScale, vy: (0.58 + Math.random() * 0.78) * speedScale,
-      sz: (5.2 + Math.random() * 4.2) * depthScale,
-      rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.028,
-      flip: Math.random() * Math.PI * 2, vFlip: 0.022 + Math.random() * 0.028,
-      sway: Math.random() * Math.PI * 2, alpha: layer === 2 ? 0.22 : (layer === 0 ? 0.34 : 0.66)
+      layer,
+      x: Math.random() * w,
+      y: randomInit ? Math.random() * h : -26,
+      vx: (-0.22 + Math.random() * 0.78) * speedScale,
+      vy: (0.52 + Math.random() * 0.72) * speedScale,
+      sz: (5.6 + Math.random() * 4.4) * depthScale,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.024,
+      flip: Math.random() * Math.PI * 2,
+      vFlip: 0.02 + Math.random() * 0.024,
+      sway: Math.random() * Math.PI * 2,
+      alpha: layer === 2 ? 0.18 : (layer === 0 ? 0.32 : 0.68)
     };
   }
   if (mode === 'snow') {
     return {
-      layer, x: Math.random() * w, y: randomInit ? Math.random() * h : -18,
-      vx: (Math.random() - 0.5) * 0.38 * speedScale, vy: (0.42 + Math.random() * 0.68) * speedScale,
-      sz: (2.6 + Math.random() * 3.0) * depthScale,
-      rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.015,
-      sway: Math.random() * Math.PI * 2, isCrystal: layer === 1 && Math.random() < 0.62,
-      alpha: layer === 2 ? 0.20 : (layer === 0 ? 0.38 : 0.72)
+      layer,
+      x: Math.random() * w,
+      y: randomInit ? Math.random() * h : -14,
+      vx: (Math.random() - 0.5) * 0.35 * speedScale,
+      vy: (0.45 + Math.random() * 0.65) * speedScale,
+      sz: (1.5 + Math.random() * 2.0) * depthScale,
+      sway: Math.random() * Math.PI * 2,
+      alpha: layer === 2 ? 0.22 : (layer === 0 ? 0.36 : 0.72)
+    };
+  }
+  if (mode === 'bigsnow') {
+    return {
+      layer,
+      x: Math.random() * w,
+      y: randomInit ? Math.random() * h : -28,
+      vx: (Math.random() - 0.5) * 0.42 * speedScale,
+      vy: (0.36 + Math.random() * 0.52) * speedScale,
+      sz: (5.8 + Math.random() * 5.2) * (layer === 0 ? 0.62 : 1.05),
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.012,
+      sway: Math.random() * Math.PI * 2,
+      isPuff: layer === 2 || Math.random() < 0.28,
+      alpha: layer === 2 ? 0.24 : (layer === 0 ? 0.40 : 0.78)
     };
   }
   if (mode === 'rain') {
-    const isFar = Math.random() < 0.45;
+    const isFar = Math.random() < 0.46;
     return {
-      isFar, x: Math.random() * (w + 110) - 30, y: randomInit ? Math.random() * h : -40,
-      vx: isFar ? -0.9 : -1.55, vy: isFar ? (6.8 + Math.random() * 3) : (11.5 + Math.random() * 4.5),
-      len: isFar ? (12 + Math.random() * 10) : (22 + Math.random() * 18),
+      isFar,
+      x: Math.random() * (w + 110) - 30,
+      y: randomInit ? Math.random() * h : -40,
+      vx: isFar ? -0.85 : -1.45,
+      vy: isFar ? (6.8 + Math.random() * 3) : (11.2 + Math.random() * 4.2),
+      len: isFar ? (13 + Math.random() * 10) : (24 + Math.random() * 18),
       alpha: isFar ? 0.14 : 0.28
     };
   }
-  if (mode === 'ink') {
-    // 只在纸张四周边缘/角落留白处生成宿墨渗化，绝不遮挡中央文字！
-    const corner = Math.floor(Math.random() * 4);
-    const cx = (corner % 2 === 0) ? (Math.random() * w * 0.22) : (w - Math.random() * w * 0.22);
-    const cy = (corner < 2) ? (Math.random() * h * 0.26) : (h - Math.random() * h * 0.26);
-    const maxR = 38 + Math.random() * 46;
-    const shape = makeOrganicInkPolygon(18, maxR);
+  if (mode === 'ripples') {
+    const maxR = 26 + Math.random() * 38;
     return {
-      x: cx, y: cy, r: randomInit ? Math.random() * maxR * 0.7 : 4, maxR,
-      vr: 0.14 + Math.random() * 0.14, rot: Math.random() * Math.PI * 2,
-      pts: shape.pts, splashes: shape.splashes, alpha: 0.26 + Math.random() * 0.14
-    };
-  }
-  if (mode === 'fireflies') {
-    const isDust = Math.random() < 0.52;
-    return {
-      isDust, x: Math.random() * w, y: randomInit ? Math.random() * h : h + 14,
-      vx: (Math.random() - 0.5) * (isDust ? 0.22 : 0.52),
-      vy: isDust ? (-0.15 - Math.random() * 0.25) : (-0.32 - Math.random() * 0.48),
-      sz: isDust ? (0.9 + Math.random() * 1.1) : (2.2 + Math.random() * 2.2),
-      phase: Math.random() * Math.PI * 2, vPhase: 0.025 + Math.random() * 0.035,
-      alpha: isDust ? 0.35 : 0.82
-    };
-  }
-  if (mode === 'butterflies') {
-    const scaleB = 0.72 + Math.random() * 0.55;
-    return {
-      x: Math.random() * w, y: randomInit ? Math.random() * h : h + 24,
-      vx: (Math.random() - 0.5) * 0.85, vy: -0.42 - Math.random() * 0.55,
-      sz: 7.2 * scaleB, wingPhase: Math.random() * Math.PI * 2,
-      glideTimer: Math.random() * 100, rot: (Math.random() - 0.5) * 0.45,
-      alpha: 0.58 + Math.random() * 0.32
+      x: w * (0.10 + Math.random() * 0.80),
+      y: h * (0.08 + Math.random() * 0.84),
+      r: randomInit ? Math.random() * maxR : 1.5,
+      maxR,
+      vr: 0.22 + Math.random() * 0.16,
+      tilt: 0.52 + Math.random() * 0.22,
+      alpha: 0.42 + Math.random() * 0.22
     };
   }
   if (mode === 'gold') {
-    const isStar = Math.random() < 0.36;
+    const isStar = Math.random() < 0.42;
     return {
-      isStar, x: Math.random() * w, y: randomInit ? Math.random() * h : h + 16,
-      vx: (Math.random() - 0.5) * 0.32, vy: -0.28 - Math.random() * 0.52,
-      sz: isStar ? (3.8 + Math.random() * 3.6) : (1.2 + Math.random() * 1.8),
-      phase: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI,
-      alpha: 0.55 + Math.random() * 0.4
+      isStar,
+      useAccent: Math.random() < 0.45,
+      x: Math.random() * w,
+      y: randomInit ? Math.random() * h : h + 18,
+      vx: (Math.random() - 0.5) * 0.34,
+      vy: -0.24 - Math.random() * 0.48,
+      sz: isStar ? (4.0 + Math.random() * 3.8) : (1.1 + Math.random() * 1.8),
+      phase: Math.random() * Math.PI * 2,
+      vPhase: 0.025 + Math.random() * 0.03,
+      alpha: 0.52 + Math.random() * 0.42
     };
   }
-  if (mode === 'embers') {
-    const isAsh = Math.random() < 0.38;
+  if (mode === 'fireflies') {
+    const isComet = Math.random() < 0.55;
+    const x0 = Math.random() * w;
+    const y0 = randomInit ? Math.random() * h : h + 16;
     return {
-      isAsh, x: Math.random() * w, y: randomInit ? Math.random() * h : h + 18,
-      vx: 0.35 + Math.random() * 0.85, vy: -0.65 - Math.random() * 1.05,
-      sz: isAsh ? (2.2 + Math.random() * 2.6) : (1.6 + Math.random() * 2.2),
-      sway: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI * 2,
-      alpha: isAsh ? 0.36 : 0.88
+      isComet,
+      useAccent: Math.random() < 0.48,
+      x: x0,
+      y: y0,
+      vx: (Math.random() - 0.5) * 0.75,
+      vy: -0.45 - Math.random() * 0.65,
+      sz: isComet ? (1.8 + Math.random() * 1.6) : (1.0 + Math.random() * 1.3),
+      phase: Math.random() * Math.PI * 2,
+      curveFreq: 0.018 + Math.random() * 0.02,
+      history: Array.from({ length: 10 }, () => ({ x: x0, y: y0 })),
+      alpha: isComet ? 0.78 : 0.42
     };
   }
-  // bokeh 胶片浮光漏影
+  if (mode === 'butterflies') {
+    const sc = 0.76 + Math.random() * 0.48;
+    const x0 = Math.random() * w;
+    const y0 = randomInit ? Math.random() * h : h + 32;
+    return {
+      x: x0,
+      y: y0,
+      baseVx: (Math.random() - 0.5) * 0.75,
+      vy: -0.52 - Math.random() * 0.48,
+      sz: 9.5 * sc,
+      wingPhase: Math.random() * Math.PI * 2,
+      t: Math.random() * 200,
+      heading: 0,
+      alpha: 0.72 + Math.random() * 0.24
+    };
+  }
+  // bokeh
   return {
-    x: Math.random() * w, y: Math.random() * h,
-    vx: (Math.random() - 0.5) * 0.18, vy: (Math.random() - 0.5) * 0.18,
-    r: 36 + Math.random() * 68, phase: Math.random() * Math.PI * 2,
-    warmShift: Math.random() > 0.5, alpha: 0.11 + Math.random() * 0.09
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 0.16,
+    vy: (Math.random() - 0.5) * 0.16,
+    r: 38 + Math.random() * 66,
+    phase: Math.random() * Math.PI * 2,
+    warmShift: Math.random() > 0.5,
+    alpha: 0.10 + Math.random() * 0.08
   };
 }
 
-function drawNotchedSakuraPetal(c, sz) {
+function drawGossamerSakuraPetal(c, sz, colHex, baseAlpha, isDark) {
   c.beginPath();
   c.moveTo(0, sz);
-  c.bezierCurveTo(-sz * 0.88, sz * 0.45, -sz * 0.92, -sz * 0.62, -sz * 0.22, -sz);
-  c.lineTo(0, -sz * 0.72); // 花瓣顶端精致小缺口
-  c.lineTo(sz * 0.22, -sz);
-  c.bezierCurveTo(sz * 0.92, -sz * 0.62, sz * 0.88, sz * 0.45, 0, sz);
+  c.bezierCurveTo(-sz * 0.84, sz * 0.42, -sz * 0.90, -sz * 0.58, -sz * 0.20, -sz);
+  c.lineTo(0, -sz * 0.74);
+  c.lineTo(sz * 0.20, -sz);
+  c.bezierCurveTo(sz * 0.90, -sz * 0.58, sz * 0.84, sz * 0.42, 0, sz);
   c.closePath();
+
+  const grad = c.createRadialGradient(0, sz * 0.55, sz * 0.08, 0, 0, sz * 1.45);
+  grad.addColorStop(0, HE.hexToRgbaStr(colHex, baseAlpha));
+  grad.addColorStop(0.55, isDark ? `rgba(255,232,238,${baseAlpha * 0.52})` : HE.hexToRgbaStr(colHex, baseAlpha * 0.42));
+  grad.addColorStop(1, isDark ? `rgba(255,245,248,${baseAlpha * 0.08})` : HE.hexToRgbaStr(colHex, baseAlpha * 0.06));
+  c.fillStyle = grad;
+  c.fill();
 }
 
-function drawSixPointSnowCrystal(c, r) {
+function drawOrnateSnowCrystal(c, r, colStr) {
+  c.strokeStyle = colStr;
+  c.lineWidth = 0.95;
+  c.lineCap = 'round';
   c.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3;
     const cos = Math.cos(a), sin = Math.sin(a);
     c.moveTo(0, 0);
     c.lineTo(cos * r, sin * r);
-    const bx = cos * r * 0.56, by = sin * r * 0.56;
-    const b1 = a + 0.55, b2 = a - 0.55, bl = r * 0.36;
-    c.moveTo(bx, by); c.lineTo(bx + Math.cos(b1) * bl, by + Math.sin(b1) * bl);
-    c.moveTo(bx, by); c.lineTo(bx + Math.cos(b2) * bl, by + Math.sin(b2) * bl);
+    for (const ratio of [0.45, 0.74]) {
+      const bx = cos * r * ratio, by = sin * r * ratio;
+      const bl = r * (ratio === 0.45 ? 0.36 : 0.24);
+      c.moveTo(bx, by); c.lineTo(bx + Math.cos(a + 0.58) * bl, by + Math.sin(a + 0.58) * bl);
+      c.moveTo(bx, by); c.lineTo(bx + Math.cos(a - 0.58) * bl, by + Math.sin(a - 0.58) * bl);
+    }
   }
   c.stroke();
 }
 
-function drawFourPointStar(c, r) {
+function drawSlenderStarGlint(c, r) {
   c.beginPath();
-  c.moveTo(0, -r * 1.35);
-  c.quadraticCurveTo(r * 0.14, -r * 0.14, r * 1.35, 0);
-  c.quadraticCurveTo(r * 0.14, r * 0.14, 0, r * 1.35);
-  c.quadraticCurveTo(-r * 0.14, r * 0.14, -r * 1.35, 0);
-  c.quadraticCurveTo(-r * 0.14, -r * 0.14, 0, -r * 1.35);
+  c.moveTo(0, -r * 1.45);
+  c.quadraticCurveTo(r * 0.11, -r * 0.11, r * 1.45, 0);
+  c.quadraticCurveTo(r * 0.11, r * 0.11, 0, r * 1.45);
+  c.quadraticCurveTo(-r * 0.11, r * 0.11, -r * 1.45, 0);
+  c.quadraticCurveTo(-r * 0.11, -r * 0.11, 0, -r * 1.45);
   c.closePath();
   c.fill();
+}
+
+function drawEtherealButterfly(c, sz, flap, accentHex, alpha, isDark) {
+  const coreCol = isDark ? `rgba(255,250,240,${alpha * 0.92})` : HE.hexToRgbaStr(accentHex, alpha * 0.85);
+  const edgeCol = isDark ? `rgba(255,255,255,${alpha * 0.75})` : HE.hexToRgbaStr(accentHex, alpha * 0.65);
+
+  for (const dir of [-1, 1]) {
+    c.save();
+    c.scale(dir * flap, 1);
+    const wg = c.createRadialGradient(0, 0, sz * 0.1, sz * 0.7, -sz * 0.2, sz * 1.65);
+    wg.addColorStop(0, isDark ? `rgba(255,252,242,${alpha * 0.82})` : HE.hexToRgbaStr(accentHex, alpha * 0.62));
+    wg.addColorStop(0.6, HE.hexToRgbaStr(accentHex, alpha * (isDark ? 0.46 : 0.34)));
+    wg.addColorStop(1, HE.hexToRgbaStr(accentHex, alpha * 0.08));
+    c.fillStyle = wg;
+    c.strokeStyle = edgeCol;
+    c.lineWidth = 0.75;
+
+    // 连贯一体化的前翅 + 后翅 + 优雅燕尾轮廓
+    c.beginPath();
+    c.moveTo(0, -sz * 0.28);
+    c.bezierCurveTo(sz * 0.52, -sz * 1.18, sz * 1.58, -sz * 1.05, sz * 1.38, -sz * 0.18);
+    c.bezierCurveTo(sz * 1.24, sz * 0.10, sz * 0.86, sz * 0.16, sz * 0.72, sz * 0.18);
+    c.bezierCurveTo(sz * 1.08, sz * 0.38, sz * 0.98, sz * 0.96, sz * 0.54, sz * 1.12);
+    c.lineTo(sz * 0.44, sz * 1.36); // 灵动小燕尾尖
+    c.lineTo(sz * 0.32, sz * 1.04);
+    c.bezierCurveTo(sz * 0.14, sz * 0.94, sz * 0.04, sz * 0.62, 0, sz * 0.36);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+
+  // 纤细发光蝶身与微弧触角
+  c.fillStyle = coreCol;
+  c.beginPath();
+  c.ellipse(0, sz * 0.06, sz * 0.07, sz * 0.44, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = edgeCol;
+  c.lineWidth = 0.55;
+  c.beginPath();
+  c.moveTo(0, -sz * 0.34); c.quadraticCurveTo(-sz * 0.22, -sz * 0.68, -sz * 0.34, -sz * 0.74);
+  c.moveTo(0, -sz * 0.34); c.quadraticCurveTo(sz * 0.22, -sz * 0.68, sz * 0.34, -sz * 0.74);
+  c.stroke();
 }
 
 HE.startTheaterAnimFx = function (effectId, palObj) {
@@ -189,12 +273,12 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
   fxState.mode = effectId;
   fxState.accentHex = palObj?.accent || '#c44967';
   fxState.isDark = !!palObj?.dark;
-  fxState.trails = [];
+  fxState.sparks = [];
 
-  const counts = { petals: 26, snow: 32, rain: 48, ink: 5, fireflies: 30, butterflies: 9, gold: 28, embers: 28, bokeh: 7 };
+  const counts = { petals: 24, snow: 30, bigsnow: 20, rain: 46, ripples: 7, gold: 28, fireflies: 20, butterflies: 7, bokeh: 7 };
   const maxCnt = counts[effectId] || 22;
   fxState.parts = Array.from({ length: maxCnt }, (_, idx) => {
-    const lHint = (effectId === 'petals' || effectId === 'snow') ? (idx < 3 ? 2 : (idx < 12 ? 0 : 1)) : undefined;
+    const lHint = (effectId === 'petals' || === 'bigsnow') ? (idx < 3 ? 2 : (idx < 10 ? 0 : 1)) : undefined;
     return spawnSingleParticle(effectId, w, h, true, lHint);
   });
 
@@ -206,15 +290,21 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
     const c = fxState.ctx;
     c.clearRect(0, 0, w, h);
 
-    // 绘制灵蝶留下的磷粉消散尾迹
-    for (let t = fxState.trails.length - 1; t >= 0; t--) {
-      const tr = fxState.trails[t];
-      tr.life -= 0.022;
-      tr.y += 0.15;
-      if (tr.life <= 0) { fxState.trails.splice(t, 1); continue; }
+    // 灵蝶散落的闪烁星芒磷粉尾迹
+    for (let s = fxState.sparks.length - 1; s >= 0; s--) {
+      const sp = fxState.sparks[s];
+      sp.life -= 0.018;
+      sp.y += 0.14;
+      sp.x += sp.vx;
+      if (sp.life <= 0) { fxState.sparks.splice(s, 1); continue; }
       c.save();
-      c.fillStyle = fxState.isDark ? `rgba(255,244,214,${tr.life * 0.55})` : HE.hexToRgbaStr(fxState.accentHex, tr.life * 0.45);
-      c.beginPath(); c.arc(tr.x, tr.y, tr.r * tr.life, 0, Math.PI * 2); c.fill();
+      c.translate(sp.x, sp.y);
+      const spA = sp.life * (fxState.isDark ? 0.72 : 0.55);
+      c.fillStyle = sp.isStar
+        ? (fxState.isDark ? `rgba(255,250,232,${spA})` : HE.hexToRgbaStr(fxState.accentHex, spA))
+        : HE.hexToRgbaStr(fxState.accentHex, spA * 0.8);
+      if (sp.isStar) drawSlenderStarGlint(c, sp.r * sp.life * 1.5);
+      else { c.beginPath(); c.arc(0, 0, sp.r * sp.life, 0, Math.PI * 2); c.fill(); }
       c.restore();
     }
 
@@ -223,42 +313,39 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
       c.save();
 
       if (effectId === 'petals') {
-        p.sway += 0.02; p.flip += p.vFlip; p.rot += p.vRot;
-        p.x += p.vx + Math.sin(p.sway) * 0.48; p.y += p.vy;
+        p.sway += 0.019; p.flip += p.vFlip; p.rot += p.vRot;
+        p.x += p.vx + Math.sin(p.sway) * 0.45; p.y += p.vy;
         if (p.y > h + 30 || p.x < -40 || p.x > w + 40) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
         if (p.layer === 2) {
-          // 近景大虚焦柔光花影
-          const g = c.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.sz * 1.4);
-          g.addColorStop(0, HE.hexToRgbaStr(fxState.accentHex, p.alpha * (fxState.isDark ? 0.65 : 0.48)));
+          const g = c.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.sz * 1.3);
+          g.addColorStop(0, HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.45));
           g.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.4, 0, Math.PI * 2); c.fill();
+          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.3, 0, Math.PI * 2); c.fill();
         } else {
           c.translate(p.x, p.y); c.rotate(p.rot);
-          const flipScale = Math.max(0.22, Math.abs(Math.cos(p.flip)));
-          c.scale(flipScale, 1);
-          const grad = c.createLinearGradient(0, -p.sz, 0, p.sz);
-          const baseA = p.alpha * (fxState.isDark ? 0.82 : 0.62);
-          grad.addColorStop(0, fxState.isDark ? `rgba(255,235,240,${baseA})` : HE.hexToRgbaStr(fxState.accentHex, baseA * 0.65));
-          grad.addColorStop(1, HE.hexToRgbaStr(fxState.accentHex, baseA));
-          c.fillStyle = grad;
-          drawNotchedSakuraPetal(c, p.sz);
-          c.fill();
+          c.scale(Math.max(0.24, Math.abs(Math.cos(p.flip))), 1);
+          drawGossamerSakuraPetal(c, p.sz, fxState.accentHex, p.alpha * (fxState.isDark ? 0.78 : 0.62), fxState.isDark);
         }
       } else if (effectId === 'snow') {
-        p.sway += 0.016; p.rot += p.vRot;
-        p.x += p.vx + Math.sin(p.sway) * 0.36; p.y += p.vy;
-        if (p.y > h + 24) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-        const snowCol = fxState.isDark ? `rgba(255,255,255,${p.alpha * 0.78})` : HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.45);
-        if (p.layer === 2) {
-          const g = c.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, p.sz * 1.3);
-          g.addColorStop(0, snowCol); g.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.3, 0, Math.PI * 2); c.fill();
-        } else if (p.isCrystal) {
-          c.translate(p.x, p.y); c.rotate(p.rot);
-          c.strokeStyle = snowCol; c.lineWidth = 0.85;
-          drawSixPointSnowCrystal(c, p.sz);
+        p.sway += 0.016;
+        p.x += p.vx + Math.sin(p.sway) * 0.34; p.y += p.vy;
+        if (p.y > h + 20) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
+        const col = fxState.isDark ? `rgba(255,255,255,${p.alpha * 0.76})` : HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.42);
+        const g = c.createRadialGradient(p.x, p.y, 0.2, p.x, p.y, p.sz * 1.4);
+        g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.4, 0, Math.PI * 2); c.fill();
+      } else if (effectId === 'bigsnow') {
+        p.sway += 0.015; p.rot += p.vRot;
+        p.x += p.vx + Math.sin(p.sway) * 0.48; p.y += p.vy;
+        if (p.y > h + 32) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
+        const col = fxState.isDark ? `rgba(255,255,255,${p.alpha * 0.82})` : HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.52);
+        if (p.isPuff) {
+          const g = c.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, p.sz * 1.35);
+          g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.35, 0, Math.PI * 2); c.fill();
         } else {
-          c.fillStyle = snowCol; c.beginPath(); c.arc(p.x, p.y, p.sz * 0.55, 0, Math.PI * 2); c.fill();
+          c.translate(p.x, p.y); c.rotate(p.rot);
+          drawOrnateSnowCrystal(c, p.sz, col);
         }
       } else if (effectId === 'rain') {
         p.x += p.vx; p.y += p.vy;
@@ -268,114 +355,88 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
         g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, rCol);
         c.strokeStyle = g; c.lineWidth = p.isFar ? 0.75 : 1.15;
         c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.vx * 2, p.y + p.len); c.stroke();
-      } else if (effectId === 'ink') {
-        // 真·生宣宿墨分形渗化（浓墨芯 + 淡墨水痕毛边 + 飞白墨星）
+      } else if (effectId === 'ripples') {
         p.r += p.vr;
         const prog = p.r / p.maxR;
         if (prog >= 1) { fxState.parts[i] = spawnSingleParticle(effectId, w, h, false); c.restore(); continue; }
-        const fade = prog < 0.25 ? (prog / 0.25) : Math.pow(1 - (prog - 0.25) / 0.75, 1.4);
-        const inkBase = fxState.isDark ? fxState.accentHex : '#221e1d';
-        const curA = p.alpha * fade * (fxState.isDark ? 0.42 : 0.26);
-
-        c.translate(p.x, p.y); c.rotate(p.rot);
-        for (const scalePass of [1.0, 0.62]) {
-          c.beginPath();
-          const pts = p.pts;
-          for (let k = 0; k <= pts.length; k++) {
-            const cur = pts[k % pts.length], nxt = pts[(k + 1) % pts.length];
-            const r1 = p.r * cur.rRatio * scalePass, r2 = p.r * nxt.rRatio * scalePass;
-            const x1 = Math.cos(cur.a) * r1, y1 = Math.sin(cur.a) * r1;
-            const x2 = Math.cos(nxt.a) * r2, y2 = Math.sin(nxt.a) * r2;
-            if (k === 0) c.moveTo(x1, y1);
-            else c.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2);
-          }
-          c.closePath();
-          c.fillStyle = HE.hexToRgbaStr(inkBase, scalePass === 1 ? curA * 0.55 : curA);
-          c.fill();
-        }
-        p.splashes.forEach(sp => {
-          const sx = Math.cos(sp.ang) * p.r * sp.dist, sy = Math.sin(sp.ang) * p.r * sp.dist;
-          c.fillStyle = HE.hexToRgbaStr(inkBase, curA * 0.75);
-          c.beginPath(); c.arc(sx, sy, sp.sz, 0, Math.PI * 2); c.fill();
-        });
-      } else if (effectId === 'fireflies') {
-        p.phase += p.vPhase;
-        p.x += p.vx + Math.sin(p.phase * 0.6) * 0.35; p.y += p.vy;
-        if (p.y < -20 || p.x < -20 || p.x > w + 20) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-        const pulse = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(p.phase)), 1.6);
-        const curA = p.alpha * pulse;
-        if (p.isDust) {
-          c.fillStyle = fxState.isDark ? `rgba(255,235,190,${curA * 0.5})` : HE.hexToRgbaStr(fxState.accentHex, curA * 0.4);
-          c.beginPath(); c.arc(p.x, p.y, p.sz, 0, Math.PI * 2); c.fill();
-        } else {
-          const g = c.createRadialGradient(p.x, p.y, 0.4, p.x, p.y, p.sz * 4.5);
-          g.addColorStop(0, `rgba(255,252,230,${curA})`);
-          g.addColorStop(0.28, fxState.isDark ? `rgba(255,212,115,${curA * 0.65})` : HE.hexToRgbaStr(fxState.accentHex, curA * 0.55));
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 4.5, 0, Math.PI * 2); c.fill();
-        }
-      } else if (effectId === 'butterflies') {
-        // 燕尾凤蝶：快慢交替滑翔振翅 + 洒落微光磷粉尾迹
-        p.glideTimer += 1;
-        const isGliding = (p.glideTimer % 140) > 95;
-        p.wingPhase += isGliding ? 0.035 : 0.16;
-        p.x += p.vx + Math.sin(p.glideTimer * 0.03) * 0.55;
-        p.y += p.vy * (isGliding ? 0.55 : 1.0);
-        if (!isGliding && Math.random() < 0.22 && fxState.trails.length < 45) {
-          fxState.trails.push({ x: p.x + (Math.random() - 0.5) * 6, y: p.y + 4, r: 1.1 + Math.random() * 1.2, life: 0.9 });
-        }
-        if (p.y < -30 || p.x < -35 || p.x > w + 35) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-
-        const flap = 0.22 + 0.78 * Math.abs(Math.cos(p.wingPhase));
+        const fade = Math.pow(1 - prog, 1.35);
+        const ripCol = fxState.isDark ? `rgba(225,238,255,${p.alpha * fade * 0.55})` : HE.hexToRgbaStr(fxState.accentHex, p.alpha * fade * 0.46);
         c.translate(p.x, p.y);
-        c.rotate(p.rot + Math.sin(p.glideTimer * 0.03) * 0.22);
-        const wingA = p.alpha * (fxState.isDark ? 0.82 : 0.64);
-        const wGrad = c.createRadialGradient(0, 0, 1, 0, 0, p.sz * 1.6);
-        wGrad.addColorStop(0, fxState.isDark ? `rgba(255,248,232,${wingA})` : HE.hexToRgbaStr(fxState.accentHex, wingA));
-        wGrad.addColorStop(1, HE.hexToRgbaStr(fxState.accentHex, wingA * 0.42));
-        c.fillStyle = wGrad;
-
-        for (const dir of [-1, 1]) {
-          c.save(); c.scale(dir * flap, 1);
-          // 上前翅（修长高挑）
-          c.beginPath(); c.moveTo(0, 0);
-          c.bezierCurveTo(p.sz * 0.8, -p.sz * 1.35, p.sz * 1.75, -p.sz * 0.75, p.sz * 1.25, p.sz * 0.08);
-          c.quadraticCurveTo(p.sz * 0.5, p.sz * 0.15, 0, 0); c.fill();
-          // 下后翅（带灵动小燕尾）
-          c.beginPath(); c.moveTo(0, p.sz * 0.06);
-          c.bezierCurveTo(p.sz * 1.05, p.sz * 0.2, p.sz * 0.95, p.sz * 1.05, p.sz * 0.42, p.sz * 1.28);
-          c.lineTo(p.sz * 0.28, p.sz * 0.92);
-          c.quadraticCurveTo(p.sz * 0.08, p.sz * 0.75, 0, p.sz * 0.35); c.fill();
-          c.restore();
+        c.scale(1, p.tilt);
+        c.strokeStyle = ripCol;
+        c.lineWidth = 0.85;
+        c.beginPath(); c.arc(0, 0, p.r, 0, Math.PI * 2); c.stroke();
+        if (p.r > 8) {
+          c.globalAlpha = 0.55;
+          c.lineWidth = 0.55;
+          c.beginPath(); c.arc(0, 0, p.r * 0.62, 0, Math.PI * 2); c.stroke();
         }
       } else if (effectId === 'gold') {
-        // 跨年鎏金星屑与十字星芒
-        p.phase += 0.04; p.x += p.vx + Math.sin(p.phase * 0.5) * 0.25; p.y += p.vy;
+        p.phase += p.vPhase;
+        p.x += p.vx + Math.sin(p.phase * 0.5) * 0.28; p.y += p.vy;
         if (p.y < -20) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-        const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(p.phase));
-        const goldCol = fxState.isDark ? `rgba(246,214,148,${p.alpha * twinkle})` : `rgba(192,138,56,${p.alpha * twinkle * 0.82})`;
+        const twinkle = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(p.phase)), 1.4);
+        const baseHex = p.useAccent ? fxState.accentHex : (fxState.isDark ? '#f4d594' : '#c69244');
         c.translate(p.x, p.y);
-        c.fillStyle = goldCol;
-        if (p.isStar) { c.rotate(Math.sin(p.phase * 0.3) * 0.2); drawFourPointStar(c, p.sz * (0.7 + twinkle * 0.35)); }
+        c.fillStyle = HE.hexToRgbaStr(baseHex, p.alpha * twinkle * (fxState.isDark ? 0.92 : 0.76));
+        if (p.isStar) drawSlenderStarGlint(c, p.sz * (0.65 + twinkle * 0.4));
         else { c.beginPath(); c.arc(0, 0, p.sz, 0, Math.PI * 2); c.fill(); }
-      } else if (effectId === 'embers') {
-        // 战损/虐文烬余火星与黑灰残片
-        p.sway += 0.035; p.rot += 0.03;
-        p.x += p.vx + Math.sin(p.sway) * 0.55; p.y += p.vy;
-        if (p.y < -20 || p.x > w + 25) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-        if (p.isAsh) {
-          c.translate(p.x, p.y); c.rotate(p.rot);
-          c.fillStyle = fxState.isDark ? `rgba(160,152,148,${p.alpha * 0.5})` : `rgba(68,58,54,${p.alpha * 0.45})`;
-          c.beginPath(); c.moveTo(-p.sz, 0); c.lineTo(0, -p.sz * 0.6); c.lineTo(p.sz, p.sz * 0.3); c.lineTo(-p.sz * 0.3, p.sz * 0.7); c.closePath(); c.fill();
-        } else {
-          const g = c.createRadialGradient(p.x, p.y, 0.3, p.x, p.y, p.sz * 3.0);
-          g.addColorStop(0, `rgba(255,235,180,${p.alpha})`);
-          g.addColorStop(0.4, `rgba(235,92,42,${p.alpha * 0.72})`);
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 3.0, 0, Math.PI * 2); c.fill();
+      } else if (effectId === 'fireflies') {
+        p.phase += 0.032;
+        const curVx = p.vx + Math.sin(p.phase * 0.85) * 0.65;
+        p.x += curVx; p.y += p.vy;
+        if (p.y < -30 || p.x < -30 || p.x > w + 30) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
+        else {
+          p.history.pop();
+          p.history.unshift({ x: p.x, y: p.y });
         }
+        const baseHex = p.useAccent ? fxState.accentHex : (fxState.isDark ? '#f7d88b' : '#c98a4b');
+        const pulse = 0.35 + 0.65 * Math.abs(Math.sin(p.phase));
+        const curA = p.alpha * pulse;
+
+        if (p.isComet && p.history.length > 2) {
+          c.beginPath();
+          c.moveTo(p.history[0].x, p.history[0].y);
+          for (let k = 1; k < p.history.length; k++) c.lineTo(p.history[k].x, p.history[k].y);
+          const tg = c.createLinearGradient(p.x, p.y, p.history[p.history.length - 1].x, p.history[p.history.length - 1].y);
+          tg.addColorStop(0, HE.hexToRgbaStr(baseHex, curA * 0.62));
+          tg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.strokeStyle = tg;
+          c.lineWidth = p.sz * 0.75;
+          c.lineCap = 'round';
+          c.stroke();
+        }
+        const g = c.createRadialGradient(p.x, p.y, 0.3, p.x, p.y, p.sz * 3.8);
+        g.addColorStop(0, fxState.isDark ? `rgba(255,252,238,${curA})` : HE.hexToRgbaStr(baseHex, curA));
+        g.addColorStop(0.35, HE.hexToRgbaStr(baseHex, curA * 0.48));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 3.8, 0, Math.PI * 2); c.fill();
+      } else if (effectId === 'butterflies') {
+        p.t += 1;
+        const isGliding = (p.t % 150) > 105;
+        p.wingPhase += isGliding ? 0.032 : 0.14;
+        const curVx = p.baseVx + Math.sin(p.t * 0.028) * 0.78;
+        const curVy = p.vy * (isGliding ? 0.62 : 1.0);
+        p.x += curVx; p.y += curVy;
+        p.heading = Math.atan2(curVy, curVx) + Math.PI / 2;
+
+        if (Math.random() < 0.34 && fxState.sparks.length < 55) {
+          fxState.sparks.push({
+            x: p.x + (Math.random() - 0.5) * 9,
+            y: p.y + (Math.random() - 0.5) * 9,
+            vx: (Math.random() - 0.5) * 0.22,
+            r: 1.0 + Math.random() * 1.3,
+            isStar: Math.random() < 0.38,
+            life: 0.92
+          });
+        }
+        if (p.y < -38 || p.x < -45 || p.x > w + 45) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
+
+        const flap = 0.20 + 0.80 * Math.abs(Math.cos(p.wingPhase));
+        c.translate(p.x, p.y);
+        c.rotate(p.heading * 0.65);
+        drawEtherealButterfly(c, p.sz, flap, fxState.accentHex, p.alpha, fxState.isDark);
       } else if (effectId === 'bokeh') {
-        // 微醺胶片呼吸柔焦漏光斑
         p.phase += 0.014;
         p.x += p.vx; p.y += p.vy;
         if (p.x < -p.r) p.x = w + p.r; else if (p.x > w + p.r) p.x = -p.r;
@@ -457,8 +518,7 @@ HE.openCustomFontManagerModal = function (onUpdated) {
       rawArr.forEach((it, idx) => {
         const fam = String(it?.fontFamily || '').replace(/['"]/g, '').trim(), url = String(it?.url || '').trim(), nm = String(it?.displayName || it?.name || '').trim();
         if (!fam || fam === 'undefined' || !url || !nm) return;
-        const st = `'${fam}', serif`; if (seenFam.has(st)) return; seenFam.add(st);
-        next.push({ id: 'uf_' + Date.now() + '_' + idx, cat: 'custom', short: nm.slice(0, 7), name: '自添 · ' + nm, url, stack: st, titleWeight: 400 });
+        const st = `'${fam}', serif`; if (seenFam.has(st)) return; seenFam.add(st); next.push({ id: 'uf_' + Date.now() + '_' + idx, cat: 'custom', short: nm.slice(0, 7), name: '自添 · ' + nm, url, stack: st, titleWeight: 400 });
         added++;
       });
       HE.saveImportedCustomFonts(next); closeSelf();
@@ -509,7 +569,7 @@ HE.openSpanBrushModal = function (curCfg, prefillText, onChanged) {
 
     bodyEl.innerHTML = `
       <div class="he-card-head" style="flex-wrap:nowrap;"><span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ICONS.feather} 局部混排笔 · 单独改词句字体与字号</span><button type="button" class="he-btn" id="he-sbm-x">${ICONS.close}</button></div>
-      <div class="he-card" style="padding:9px 11px; gap:7px;">
+      <div class="he-card" style="padding:9px 11px; gap:7px; overflow:visible !important;">
         <input class="he-input" id="he-sbm-txt" value="${escapeHtml(draftTxt)}" placeholder="输入目标字词（例：2027 / 岁除 / 唯独你）" />
         <div class="he-custom-dd"><button type="button" class="he-custom-dd-btn" id="he-sbm-dd-toggle"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curFontLabel)}</span><span style="color:var(--he-accent); font-size:11px; flex-shrink:0;">${ddOpen ? '收起 ▲' : '选字体 ▼'}</span></button>${ddItemsHtml}</div>
         <div class="he-drawer-row"><span class="he-drawer-lbl">倍率</span><div class="he-chip-scroll"><span class="he-num-chip">缩放<input type="number" step="0.1" min="0.6" max="3.5" id="he-sbm-scale" value="${escapeHtml(scaleVal)}" />x</span><button type="button" class="he-pill-chip" data-quick-sc="1.3">1.3x</button><button type="button" class="he-pill-chip" data-quick-sc="1.6">1.6x</button><button type="button" class="he-pill-chip" data-quick-sc="2.0">2.0x</button><button type="button" class="he-pill-chip" data-quick-sc="2.5">2.5x</button></div></div>
@@ -570,11 +630,24 @@ HE.openCustomSkinWorkshopModal = function (onSavedCallback) {
     if (typeof onSavedCallback === 'function') onSavedCallback();
   });
 };
-// === [he_theater.js 上篇到此结束！回复“继续”获取下篇即可完整闭合] ===
-  // === [he_theater.js 下篇起点：紧接上篇末尾粘贴（直至文件末尾 })(); 完整闭合）] ===
+// === [he_theater.js 上篇结束！回复“继续”获取下篇即可完整闭合] ===
+  // === [he_theater.js 下篇起点：紧接上篇末尾粘贴（清爽悬浮下拉番外馆 + 文风预设 + 无缝续写阅读器）] ===
+
+// 校准行内批注正则，确保 [批：...] 100% 精准渲染
+HE.formatInlineLiteraryMarks = function (rawLine, pal, spanRules) {
+  let s = HE.escapeHtml(rawLine);
+  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, '<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原">$1</span>');
+  s = s.replace(/~~([\s\S]+?)~~/g, '<span data-he-strike="' + HE.escapeHtml(pal.accent) + '" style="text-decoration:line-through !important; text-decoration-color:' + pal.accent + ' !important; text-decoration-thickness:1.3px !important; color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; opacity:0.88; padding:0 2px;">$1</span>');
+  s = s.replace(/==([\s\S]+?)==/g, '<span data-he-mark="' + HE.escapeHtml(pal.mark) + '" style="background:linear-gradient(180deg, transparent 56%, ' + pal.mark + ' 56%) !important; color:' + pal.text + ' !important; -webkit-text-fill-color:' + pal.text + ' !important; padding:0 2px; border-radius:2px;">$1</span>');
+  s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; font-weight:600;">$1</strong>');
+  const sideReg = new RegExp('\\[(?:侧批\vert{}批注\vert{}眉批\vert{}批)\\s*[:：]\\s*([\\s\\S]+?)\\]', 'g');
+  s = s.replace(sideReg, '<span class="he-side-note" style="display:inline-block; color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; border:1px solid ' + pal.border + ' !important; background:' + pal.mark + ' !important; font-size:0.84em; line-height:1.4; padding:1px 7px; margin:0 4px; border-radius:3px;">✦ $1</span>');
+  s = s.replace(/\*([^*\n]+)\*/g, '<em style="color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; font-style:italic;">$1</em>');
+  return HE.applyCustomSpanRulesToHtml(s, spanRules, pal);
+};
 
 // =========================================================================
-// 三、全屏阅读器（四栏清晰拆分：纸纹/窗影/动效/顶饰 + 单篇装帧隔离 + 仿真翻页 + 超清导图）
+// 三、全屏阅读器（四栏清晰拆分 + 单篇隔离 + 仿真翻页 + 无缝续写下一章）
 // =========================================================================
 
 let cachedStageSelection = '', selectionWatcherBound = false, cachedWheelImageData = null;
@@ -661,7 +734,7 @@ HE.openTheaterViewerModal = function (storyObj) {
   let forceSkinView = !hasRawHtml;
   let drawerOpen = false, expandPanel = '', wheelTarget = 'paper';
   let isPagedMode = false, curPageIdx = 0;
-  const pagesArr = buildBalancedPagesFromStory(storyObj);
+  let pagesArr = buildBalancedPagesFromStory(storyObj);
   const savedScrollMap = { lay: 0, pal: 0, tex: 0, lgt: 0, fx: 0, mtf: 0, fnt: 0, tfnt: 0, sz: 0, hero: 0, bg: 0 };
 
   const effInit = HE.getStoryEffectiveSkinCfg(storyObj);
@@ -700,7 +773,7 @@ HE.openTheaterViewerModal = function (storyObj) {
       gs.ssSkinLayout = clonedCfg.layout; gs.ssSkinPalette = clonedCfg.palette;
       gs.ssCustomPalObj = clonedCfg.customPalObj ? JSON.parse(JSON.stringify(clonedCfg.customPalObj)) : null;
       gs.ssSkinFont = clonedCfg.font; gs.ssTitleFont = clonedCfg.titleFont || 'same'; gs.ssSkinSize = clonedCfg.size;
-      gs.ssPaperTex = clonedCfg.paperTex || 'xuan'; gs.ssLightFx = clonedCfg.lightFx || 'none';
+      gs.ssPaperTex = clonedCfg.paperTex || 'flat'; gs.ssLightFx = clonedCfg.lightFx || 'none';
       gs.ssHeaderMotif = clonedCfg.motif || 'none'; gs.ssAnimFx = clonedCfg.animFx || 'off';
       gs.ssShowCharAttr = !!clonedCfg.showCharAttr;
       HE.saveGlobalSettings();
@@ -716,7 +789,7 @@ HE.openTheaterViewerModal = function (storyObj) {
     pageBarEl.classList.add('he-open');
     pageBarEl.innerHTML = `
       <button type="button" class="he-btn" id="he-pg-prev" ${curPageIdx <= 0 ? 'disabled style="opacity:0.4;"' : ''}>${ICONS.back} <span>上一页</span></button>
-      <span style="font-size:12px; color:var(--he-text); font-weight:600;">第 ${curPageIdx + 1} / ${pagesArr.length} 页 <small style="color:var(--he-muted); font-weight:normal;">(轻触左右边缘可翻页)</small></span>
+      <span style="font-size:12px; color:var(--he-text); font-weight:600;">第 ${curPageIdx + 1} / ${pagesArr.length} 页 <small style="color:var(--he-muted); font-weight:normal;">(轻触左右边缘翻页)</small></span>
       <button type="button" class="he-btn he-btn-primary" id="he-pg-next" ${curPageIdx >= pagesArr.length - 1 ? 'disabled style="opacity:0.4;"' : ''}><span>下一页 →</span></button>`;
     pageBarEl.querySelector('#he-pg-prev')?.addEventListener('click', e => { e.stopPropagation(); if (curPageIdx > 0) { curPageIdx--; refreshStageOnly(true); bodyEl.scrollTop = 0; } });
     pageBarEl.querySelector('#he-pg-next')?.addEventListener('click', e => { e.stopPropagation(); if (curPageIdx < pagesArr.length - 1) { curPageIdx++; refreshStageOnly(true); bodyEl.scrollTop = 0; } });
@@ -780,10 +853,10 @@ HE.openTheaterViewerModal = function (storyObj) {
     const builtinSwatches = SS_PALETTES.map((p, idx) => `<button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${p.id}" title="${idx + 1}. ${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button>`).join('');
     const customSwatches = customPals.map(p => `<span class="he-asset-wrap"><button type="button" class="he-swatch-a ${p.id === curCfg.palette ? 'is-on' : ''}" data-tv-pal="${escapeHtml(p.id)}" title="${escapeHtml(p.name)}" style="background:${p.paper} !important; color:${p.text} !important; -webkit-text-fill-color:${p.text} !important;">A<i style="background:${p.accent} !important;"></i></button><button type="button" class="he-mini-del" data-del-cpal="${escapeHtml(p.id)}">×</button></span>`).join('');
 
-    const texPills = SS_PAPER_TEXTURES.map(t => `<button type="button" class="he-pill-chip ${t.id === curCfg.paperTex ? 'is-on' : ''}" data-tv-tex="${t.id}" title="${escapeHtml(t.name)}">${escapeHtml(t.short)}</button>`).join('');
-    const lightPills = SS_LIGHT_FX.map(l => `<button type="button" class="he-pill-chip ${l.id === curCfg.lightFx ? 'is-on' : ''}" data-tv-lgt="${l.id}" title="${escapeHtml(l.name)}">${escapeHtml(l.short)}</button>`).join('');
-    const animPills = SS_ANIM_FX.map(a => `<button type="button" class="he-pill-chip ${a.id === curCfg.animFx ? 'is-on' : ''}" data-tv-anim="${a.id}" title="${escapeHtml(a.name)}">${escapeHtml(a.short)}</button>`).join('');
-    const motifPills = SS_HEADER_MOTIFS.map(m => `<button type="button" class="he-pill-chip ${m.id === curCfg.motif ? 'is-on' : ''}" data-tv-mtf="${m.id}" title="${escapeHtml(m.name)}">${escapeHtml(m.short)}</button>`).join('');
+    const texPills = SS_PAPER_TEXTURES.map(t => `<button type="button" class="he-pill-chip ${t.id === curCfg.paperTex ? 'is-on' : ''}" data-tv-tex="${t.id}">${escapeHtml(t.short)}</button>`).join('');
+    const lightPills = SS_LIGHT_FX.map(l => `<button type="button" class="he-pill-chip ${l.id === curCfg.lightFx ? 'is-on' : ''}" data-tv-lgt="${l.id}">${escapeHtml(l.short)}</button>`).join('');
+    const animPills = SS_ANIM_FX.map(a => `<button type="button" class="he-pill-chip ${a.id === curCfg.animFx ? 'is-on' : ''}" data-tv-anim="${a.id}">${escapeHtml(a.short)}</button>`).join('');
+    const motifPills = SS_HEADER_MOTIFS.map(m => `<button type="button" class="he-pill-chip ${m.id === curCfg.motif ? 'is-on' : ''}" data-tv-mtf="${m.id}">${escapeHtml(m.short)}</button>`).join('');
 
     const fntPills = allFonts.map(f => `<button type="button" class="he-pill-chip ${f.id === curCfg.font ? 'is-on' : ''}" data-tv-fnt="${escapeHtml(f.id)}">${escapeHtml(f.short)}</button>`).join('');
     const curTitleFnt = curCfg.titleFont || 'same';
@@ -813,7 +886,7 @@ HE.openTheaterViewerModal = function (storyObj) {
           <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
             <div class="he-row" style="justify-content:space-between;"><span class="he-hint">明度 (<span id="he-wh-l-lbl">${curHsl.l}</span>%)</span><input class="he-input he-inline-inp" id="he-wh-hex-inp" value="${escapeHtml(curTargetHex)}" style="width:86px !important; height:25px !important; padding:2px 6px !important; font-family:monospace; font-size:12px !important;" /></div>
             <input type="range" id="he-wh-l-range" min="4" max="98" value="${curHsl.l}" style="width:100% !important; accent-color:var(--he-accent) !important;" />
-            <div class="he-hint">单篇独立调色保存，绝不连坐改变其他旧篇！</div>
+            <div class="he-hint">单篇独立保存，不连坐旧篇！</div>
           </div>
         </div>
       </div>` : '';
@@ -823,91 +896,21 @@ HE.openTheaterViewerModal = function (storyObj) {
     const tfntExpandHtml = expandPanel === 'tfnt' ? buildFontCategoryGridHtml(allFonts, curTitleFnt, 'data-tv-tfnt', true) : '';
 
     drawerEl.innerHTML = `
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">版式</span>
-        <div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>
-        ${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 7px !important;"><span>工坊</span></button>` : ''}
-        <button type="button" class="he-pill-chip ${expandPanel === 'lay' ? 'is-on' : ''}" data-tv-exp="lay">${expandPanel === 'lay' ? '收起▲' : '全部▼'}</button>
-      </div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">版式</span><div class="he-chip-scroll" data-scroll-key="lay">${layPills}</div>${curCfg.layout === 'custom_tpl' ? `<button type="button" class="he-btn he-btn-primary" id="he-tv-edit-tpl" style="height:26px !important; min-height:26px !important; padding:0 7px !important;"><span>工坊</span></button>` : ''}<button type="button" class="he-pill-chip ${expandPanel === 'lay' ? 'is-on' : ''}" data-tv-exp="lay">${expandPanel === 'lay' ? '收起▲' : '全部▼'}</button></div>
       ${layExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">纸墨</span>
-        <div class="he-chip-scroll" data-scroll-key="pal">${customSwatches}${builtinSwatches}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'pal_wheel' || curCfg.palette === 'custom_live' ? 'is-on' : ''}" data-tv-exp="pal_wheel">${expandPanel === 'pal_wheel' ? '收色环▲' : '🎨色环'}</button>
-        <button type="button" class="he-pill-chip" id="he-tv-set-global-def" title="将当前装帧设为今后新生成文章的默认装帧">设为默认</button>
-      </div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">纸墨</span><div class="he-chip-scroll" data-scroll-key="pal">${customSwatches}${builtinSwatches}</div><button type="button" class="he-pill-chip ${expandPanel === 'pal_wheel' \vert{}\vert{} curCfg.palette === 'custom_live' ? 'is-on' : ''}" data-tv-exp="pal_wheel">${expandPanel === 'pal_wheel' ? '收色环▲' : '🎨色环'}</button><button type="button" class="he-pill-chip" id="he-tv-set-global-def">设为默认</button></div>
       ${wheelPanelHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">纸纹</span>
-        <div class="he-chip-scroll" data-scroll-key="tex">${texPills}</div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">窗影</span>
-        <div class="he-chip-scroll" data-scroll-key="lgt">${lightPills}</div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">动效</span>
-        <div class="he-chip-scroll" data-scroll-key="fx">${animPills}</div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">顶饰</span>
-        <div class="he-chip-scroll" data-scroll-key="mtf">${motifPills}</div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">正文</span>
-        <div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'fnt' ? 'is-on' : ''}" data-tv-exp="fnt">${expandPanel === 'fnt' ? '收起▲' : '全部▼'}</button>
-        <button type="button" class="he-btn" id="he-tv-add-font" style="height:26px !important; min-height:26px !important; padding:0 7px !important;">${ICONS.plus}<span>字库</span></button>
-      </div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">纸纹</span><div class="he-chip-scroll" data-scroll-key="tex">${texPills}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">窗影</span><div class="he-chip-scroll" data-scroll-key="lgt">${lightPills}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">动效</span><div class="he-chip-scroll" data-scroll-key="fx">${animPills}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">顶饰</span><div class="he-chip-scroll" data-scroll-key="mtf">${motifPills}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">正文</span><div class="he-chip-scroll" data-scroll-key="fnt">${fntPills}</div><button type="button" class="he-pill-chip ${expandPanel === 'fnt' ? 'is-on' : ''}" data-tv-exp="fnt">${expandPanel === 'fnt' ? '收起▲' : '全部▼'}</button><button type="button" class="he-btn" id="he-tv-add-font" style="height:26px !important; min-height:26px !important; padding:0 7px !important;">${ICONS.plus}<span>字库</span></button></div>
       ${fntExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">标题</span>
-        <div class="he-chip-scroll" data-scroll-key="tfnt">${titleFntPills}</div>
-        <button type="button" class="he-pill-chip ${expandPanel === 'tfnt' ? 'is-on' : ''}" data-tv-exp="tfnt">${expandPanel === 'tfnt' ? '收起▲' : '全部▼'}</button>
-      </div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">标题</span><div class="he-chip-scroll" data-scroll-key="tfnt">${titleFntPills}</div><button type="button" class="he-pill-chip ${expandPanel === 'tfnt' ? 'is-on' : ''}" data-tv-exp="tfnt">${expandPanel === 'tfnt' ? '收起▲' : '全部▼'}</button></div>
       ${tfntExpandHtml}
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">字号</span>
-        <div class="he-chip-scroll" data-scroll-key="sz">
-          ${szPills}
-          <button type="button" class="he-pill-chip ${(curCfg.spanRules && curCfg.spanRules.length) ? 'is-on' : ''}" id="he-tv-drawer-brush">混排笔(${(curCfg.spanRules || []).length})</button>
-          <button type="button" class="he-pill-chip ${curCfg.showCharAttr ? 'is-on' : ''}" id="he-tv-toggle-attr">${curCfg.showCharAttr ? '署名:显' : '署名:隐'}</button>
-          ${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}
-        </div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">顶图</span>
-        <div class="he-chip-scroll" data-scroll-key="hero">
-          <input type="file" id="he-tv-up-hero" accept="image/*" style="display:none !important;" />
-          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'off' ? 'is-on' : ''}" data-tv-hmode="off">关</button>
-          <button type="button" class="he-pill-chip ${curCfg.heroMode === 'avatar' ? 'is-on' : ''}" data-tv-hmode="avatar">角色头像</button>
-          <button type="button" class="he-pill-chip" id="he-tv-btn-up-hero">+选顶图</button>
-          ${heroThumbs}
-          ${curCfg.heroMode !== 'off' ? `
-            <span class="he-num-chip">缩<input type="number" id="he-tv-inp-hsc" min="50" max="300" value="${curCfg.heroScale ?? 100}" />%</span>
-            <span class="he-num-chip">横X<input type="number" id="he-tv-inp-hpx" min="0" max="100" value="${curCfg.heroPosX ?? 50}" />%</span>
-            <span class="he-num-chip">纵Y<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos ?? 18}" />%</span>
-            <span class="he-num-chip">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span>
-            <span class="he-num-chip">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span>
-            <span class="he-num-chip">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>
-          ` : ''}
-        </div>
-      </div>
-      <div class="he-drawer-row">
-        <span class="he-drawer-lbl">透底</span>
-        <div class="he-chip-scroll" data-scroll-key="bg">
-          <input type="file" id="he-tv-up-bg" accept="image/*" style="display:none !important;" />
-          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'off' ? 'is-on' : ''}" data-tv-bgmode="off">纯纸无图</button>
-          <button type="button" class="he-pill-chip ${curCfg.bgMode === 'tavern' ? 'is-on' : ''}" data-tv-bgmode="tavern">酒馆背景</button>
-          <button type="button" class="he-pill-chip" id="he-tv-btn-up-bg">+选透底图</button>
-          ${bgThumbs}
-          ${curCfg.bgMode !== 'off' ? `
-            <span class="he-num-chip">纸雾<input type="number" id="he-tv-inp-bgop" min="0" max="100" value="${curCfg.bgOpacity}" />%</span>
-            <span class="he-num-chip">缩放<input type="number" id="he-tv-inp-bgsc" min="20" max="250" value="${curCfg.bgScale}" />%</span>
-            <button type="button" class="he-pill-chip is-on" id="he-tv-cycle-bgrep">${repLabelMap[curCfg.bgRepeat] || '平铺不拉伸'}</button>
-          ` : ''}
-        </div>
-      </div>`;
+      <div class="he-drawer-row"><span class="he-drawer-lbl">字号</span><div class="he-chip-scroll" data-scroll-key="sz">${szPills}<button type="button" class="he-pill-chip ${(curCfg.spanRules && curCfg.spanRules.length) ? 'is-on' : ''}" id="he-tv-drawer-brush">混排笔(${(curCfg.spanRules || []).length})</button><button type="button" class="he-pill-chip ${curCfg.showCharAttr ? 'is-on' : ''}" id="he-tv-toggle-attr">${curCfg.showCharAttr ? '署名:显' : '署名:隐'}</button>${hasRawHtml ? `<button type="button" class="he-pill-chip is-on" id="he-tv-back-raw">切回原版HTML</button>` : ''}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">顶图</span><div class="he-chip-scroll" data-scroll-key="hero"><input type="file" id="he-tv-up-hero" accept="image/*" style="display:none !important;" /><button type="button" class="he-pill-chip ${curCfg.heroMode === 'off' ? 'is-on' : ''}" data-tv-hmode="off">关</button><button type="button" class="he-pill-chip ${curCfg.heroMode === 'avatar' ? 'is-on' : ''}" data-tv-hmode="avatar">角色头像</button><button type="button" class="he-pill-chip" id="he-tv-btn-up-hero">+选顶图</button>${heroThumbs}${curCfg.heroMode !== 'off' ? `<span class="he-num-chip">缩<input type="number" id="he-tv-inp-hsc" min="50" max="300" value="${curCfg.heroScale ?? 100}" />%</span><span class="he-num-chip">横X<input type="number" id="he-tv-inp-hpx" min="0" max="100" value="${curCfg.heroPosX ?? 50}" />%</span><span class="he-num-chip">纵Y<input type="number" id="he-tv-inp-hp" min="0" max="100" value="${curCfg.heroPos ?? 18}" />%</span><span class="he-num-chip">高<input type="number" id="he-tv-inp-hh" min="60" max="600" value="${curCfg.heroHeight}" />px</span><span class="he-num-chip">羽化<input type="number" id="he-tv-inp-hf" min="0" max="95" value="${curCfg.heroFeather ?? 55}" />%</span><span class="he-num-chip">柔焦<input type="number" id="he-tv-inp-hb" min="0" max="15" step="0.5" value="${curCfg.heroBlur ?? 0}" />px</span>` : ''}</div></div>
+      <div class="he-drawer-row"><span class="he-drawer-lbl">透底</span><div class="he-chip-scroll" data-scroll-key="bg"><input type="file" id="he-tv-up-bg" accept="image/*" style="display:none !important;" /><button type="button" class="he-pill-chip ${curCfg.bgMode === 'off' ? 'is-on' : ''}" data-tv-bgmode="off">纯纸无图</button><button type="button" class="he-pill-chip ${curCfg.bgMode === 'tavern' ? 'is-on' : ''}" data-tv-bgmode="tavern">酒馆背景</button><button type="button" class="he-pill-chip" id="he-tv-btn-up-bg">+选透底图</button>${bgThumbs}${curCfg.bgMode !== 'off' ? `<span class="he-num-chip">纸雾<input type="number" id="he-tv-inp-bgop" min="0" max="100" value="${curCfg.bgOpacity}" />%</span><span class="he-num-chip">缩放<input type="number" id="he-tv-inp-bgsc" min="20" max="250" value="${curCfg.bgScale}" />%</span><button type="button" class="he-pill-chip is-on" id="he-tv-cycle-bgrep">${repLabelMap[curCfg.bgRepeat] || '平铺不拉伸'}</button>` : ''}</div></div>`;
 
     restoreDrawerScrollPositions();
     drawerEl.querySelectorAll('.he-chip-scroll[data-scroll-key]').forEach(sc => sc.addEventListener('scroll', () => { const k = sc.getAttribute('data-scroll-key'); if (k) savedScrollMap[k] = sc.scrollLeft; }, { passive: true }));
@@ -958,6 +961,7 @@ HE.openTheaterViewerModal = function (storyObj) {
     const bindQuickChip = (attr, field, closeExp) => {
       drawerEl.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', e => {
         e.stopPropagation(); curCfg[field] = b.getAttribute(attr);
+        if (field === 'paperTex') curCfg._v191CleanTex = true;
         if (field === 'motif') curCfg._userPickedMotif = true;
         if (field === 'lightFx') curCfg._userPickedLight = true;
         if (field === 'font' || (field === 'titleFont' && curCfg.titleFont !== 'same')) HE.ensureCloudFontLoaded(curCfg[field]);
@@ -1061,9 +1065,51 @@ HE.openTheaterViewerModal = function (storyObj) {
     const pagedInfo = (isPagedMode && forceSkinView && pagesArr.length > 1)
       ? { paras: pagesArr[curPageIdx] || pagesArr[0], pageIdx: curPageIdx, totalPages: pagesArr.length }
       : null;
-    bodyEl.innerHTML = `<div id="he-tv-img-result" style="display:none; width:100%; max-width:650px; margin:0 auto 12px;" class="he-card"></div><div id="he-tv-stage" class="${animateFlip ? 'he-paged-anim' : ''}" style="width:100%; display:flex; justify-content:center;">${HE.renderStoryStageHtml(storyObj, forceSkinView, curCfg, pagedInfo)}</div>`;
+    const contBarHtml = forceSkinView
+      ? `<div style="width:100%; max-width:636px; margin:14px auto 4px; display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--he-panel); border:1px solid var(--he-border); border-radius:8px;"><span class="he-hint">当前共 ${(storyObj.content || '').length} 字 · 意犹未尽可顺着末尾继续扩写</span><button type="button" class="he-btn he-btn-primary" id="he-tv-cont-chap">${ICONS.spark} <span>无缝续写下一章</span></button></div>`
+      : '';
+    bodyEl.innerHTML = `<div id="he-tv-img-result" style="display:none; width:100%; max-width:650px; margin:0 auto 12px;" class="he-card"></div><div id="he-tv-stage" class="${animateFlip ? 'he-paged-anim' : ''}" style="width:100%; display:flex; justify-content:center;">${HE.renderStoryStageHtml(storyObj, forceSkinView, curCfg, pagedInfo)}</div>${contBarHtml}`;
     syncPageBar();
     HE.startTheaterAnimFx(forceSkinView ? (curCfg.animFx || 'off') : 'off', getActivePalObjNow());
+
+    bodyEl.querySelector('#he-tv-cont-chap')?.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      if (HE.state.isSummarizing) { HE.showToast('已有任务运行中', 'err'); return; }
+      const guide = await HE.openCustomInputModal('无缝续写下一章', '选填本章剧情走向叮嘱（留空则由 AI 顺着上文情绪自然推进 3500+ 字新章节）：', '', true, '例：写跨年零点钟声响起后的失控靠近，或补充一段未公开的后续章节...');
+      if (guide === null) return;
+      const btnEl = bodyEl.querySelector('#he-tv-cont-chap');
+      HE.state.isSummarizing = true;
+      HE.updateFabBusyBadge(true, '续写新章');
+      if (btnEl) btnEl.innerHTML = `${ICONS.spark} <span>续写中...</span>`;
+
+      const dWork = HE.getWorkingData();
+      const gs = HE.state.globalSettings;
+      const cName = storyObj.charName || HE.getCtx().name2 || 'Char';
+      const styleRule = (gs.enableSideStoryStyle !== false && gs.sideStoryStylePrompt?.trim()) ? `\n【文风要求】：${gs.sideStoryStylePrompt.trim()}` : '';
+      const sys = `你是长篇特刊主笔。请严格延续角色「${cName}」（Char）的视角，紧接【前文末尾】无缝续写 1~2 个全新饱满章节（约 3000~4500 字）！\n- 开头用 \`### 新章节名\` 起笔，保持 2~4 句话空一行的呼吸感短段落，穿插 1~2 句 \`> 独占一行的撞色金句腰封\`；严禁输出 HTML 标签或重复前文已写过的内容。${styleRule}`;
+      const usr = `【角色(${cName})心智档案】\n${HE.buildDynamicControlBlock(dWork, false, false)}\n\n【前文末尾 2200 字切片（请紧接最后一句话自然往下写）】\n${String(storyObj.content || '').slice(-2200)}${guide.trim() ? `\n\n【本章续写走向要求】：${guide.trim()}` : ''}`;
+
+      const res = await HE.callCleanLLM(sys, usr, len => {
+        HE.updateFabBusyBadge(true, `续${len}字`);
+        if (btnEl && document.body.contains(btnEl)) btnEl.innerHTML = `${ICONS.spark} <span>+${len}字...</span>`;
+      }, true, '无缝续写新章', 8192);
+      HE.state.isSummarizing = false;
+      HE.updateFabBusyBadge(false);
+      if (!res?.text) { refreshStageOnly(false); return; }
+
+      const nextChunk = HE.stripModelReasoningBlocks(res.text).replace(/<!--\s*(?:TITLE|COORDS|TAGS|EPIGRAPH|AMBIENT)\s*[:：][\s\S]*?-->/gi, '').trim();
+      storyObj.content = `${String(storyObj.content || '').trim()}\n\n${nextChunk}`;
+      const vault = HE.loadSideStoryVault().slice();
+      const hit = vault.find(x => x.id === storyObj.id);
+      if (hit) { hit.content = storyObj.content; HE.saveSideStoryVault(vault); }
+      pagesArr = buildBalancedPagesFromStory(storyObj);
+      if (isPagedMode) curPageIdx = Math.max(0, pagesArr.length - 1);
+      syncTopModalTitle();
+      refreshStageOnly(true);
+      if (typeof HE.state.activeSideStoryRefreshHook === 'function') HE.state.activeSideStoryRefreshHook();
+      HE.flashFabDoneCheckmark();
+      HE.showToast(`新章已无缝续入！当前总计 ${storyObj.content.length} 字`, 'ok');
+    });
   }
 
   bodyEl.onclick = e => {
@@ -1139,7 +1185,7 @@ HE.closeTheaterViewerModal = function () {
 };
 
 // =========================================================================
-// 四、零原生 <select> 自绘下拉番外与跨年总馆
+// 四、全宽舒展悬浮下拉番外总馆 + 文笔调料盒多预设一键保存/切换
 // =========================================================================
 
 HE.openSideStoryWbPickerModal = function (d, fromSummaryTab) {
@@ -1159,8 +1205,8 @@ HE.openSideStoryWbPickerModal = function (d, fromSummaryTab) {
       const shown = entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.content.toLowerCase().includes(q));
       const ddHtml = ddOpen ? `<div class="he-custom-dd-list">${books.map(b => `<button type="button" class="he-custom-dd-opt ${b === curBook ? 'is-on' : ''}" data-pick-b="${escapeHtml(b)}"><span>${escapeHtml(b)}${b === bound ? ' (绑定)' : ''}</span>${b === curBook ? '<span>✓</span>' : ''}</button>`).join('')}</div>` : '';
       wrap.innerHTML = `
-        <div class="he-row" style="justify-content:space-between; align-items:flex-start;">
-          <div class="he-custom-dd" style="flex:1; max-width:250px;"><button type="button" class="he-custom-dd-btn" id="he-sswb-dd"><span>${escapeHtml(curBook)}</span><span style="color:var(--he-accent); font-size:11px;">${ddOpen ? '▲' : '▼'}</span></button>${ddHtml}</div>
+        <div class="he-row" style="justify-content:space-between; align-items:center;">
+          <div class="he-custom-dd" style="flex:1; max-width:250px;"><button type="button" class="he-custom-dd-btn" id="he-sswb-dd"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curBook)}</span><span style="color:var(--he-accent); font-size:11px;">${ddOpen ? '▲' : '▼'}</span></button>${ddHtml}</div>
           <div class="he-row"><button type="button" class="he-btn" id="he-sswb-cancel">${ICONS.back} <span>返回</span></button><button type="button" class="he-btn he-btn-danger" id="he-sswb-clear"><span>清空</span></button><button type="button" class="he-btn he-btn-primary" id="he-sswb-done">${ICONS.check} <span>保存(${pickedMap.size})</span></button></div>
         </div>
         <input class="he-input" id="he-sswb-filter" value="${escapeHtml(filterKw)}" placeholder="过滤条目名称..." />
@@ -1172,8 +1218,7 @@ HE.openSideStoryWbPickerModal = function (d, fromSummaryTab) {
         </div>`;
       wrap.querySelector('#he-sswb-dd')?.addEventListener('click', e => { e.stopPropagation(); ddOpen = !ddOpen; renderAll(false); });
       wrap.querySelectorAll('[data-pick-b]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); loadBook(b.getAttribute('data-pick-b')); }));
-      const fInp = wrap.querySelector('#he-sswb-filter');
-      fInp?.addEventListener('input', e => { filterKw = e.target.value; renderAll(false); const ni = wrap.querySelector('#he-sswb-filter'); if (ni) { ni.focus(); ni.setSelectionRange(filterKw.length, filterKw.length); } });
+      wrap.querySelector('#he-sswb-filter')?.addEventListener('input', e => { filterKw = e.target.value; renderAll(false); const ni = wrap.querySelector('#he-sswb-filter'); if (ni) { ni.focus(); ni.setSelectionRange(filterKw.length, filterKw.length); } });
       wrap.querySelectorAll('.he-sswb-chk').forEach(chk => chk.addEventListener('change', () => {
         const ent = shown[parseInt(chk.getAttribute('data-idx'), 10)], k = chk.getAttribute('data-k');
         if (!ent || !k) return;
@@ -1219,15 +1264,9 @@ HE.executeSideStoryGeneration = async function (d, presetObj, extraNote, attachC
   const minReqTokens = Math.max(8192, Math.round(targetWords * 1.65));
 
   const ctxBlocks = [HE.buildArchiveDepthContextHint(d, curCharName, curUserName)];
-  if (d.ssAttachCardDesc !== false) {
-    const bio = HE.getActiveCharacterBaseBio(); if (bio) ctxBlocks.push(`【对方角色(Char · ${curCharName})原始设定】\n${bio}`);
-  }
-  if (d.ssAttachUserPersona !== false) {
-    const uBio = HE.getActiveUserPersonaBio(); if (uBio) ctxBlocks.push(`【互动对象 · ${uBio}】`);
-  }
-  if (Array.isArray(d.ssPickedWbEntries) && d.ssPickedWbEntries.length) {
-    ctxBlocks.push(`【精选世界书补充设定】\n` + d.ssPickedWbEntries.map(e => `• [${e.name}]：${e.content}`).join('\n'));
-  }
+  if (d.ssAttachCardDesc !== false) { const bio = HE.getActiveCharacterBaseBio(); if (bio) ctxBlocks.push(`【对方角色(Char · ${curCharName})原始设定】\n${bio}`); }
+  if (d.ssAttachUserPersona !== false) { const uBio = HE.getActiveUserPersonaBio(); if (uBio) ctxBlocks.push(`【互动对象 · ${uBio}】`); }
+  if (Array.isArray(d.ssPickedWbEntries) && d.ssPickedWbEntries.length) ctxBlocks.push(`【精选世界书补充设定】\n` + d.ssPickedWbEntries.map(e => `• [${e.name}]：${e.content}`).join('\n'));
   if (attachContext !== false) {
     ctxBlocks.push(`【角色(${curCharName})长期心智与分幕记忆档案】\n${HE.buildFormattedPromptBlock(d, false, false)}`);
     if (HE.isValidActiveChat() && floorDepth > 0) {
@@ -1238,7 +1277,7 @@ HE.executeSideStoryGeneration = async function (d, presetObj, extraNote, attachC
   }
   if (extraNote) ctxBlocks.push(`【本次特别命题与细节叮嘱（最高优先级）】：${extraNote}`);
 
-  const lengthRule = `\n\n【目标篇幅与章节呼吸感硬性要求】：\n- 请严格站在角色「${curCharName}」（Char）的视角撰写（切勿将玩家「${curUserName}」误作第一人称“我”！）。\n- 本篇目标总篇幅为 **至少 ${targetWords} 字左右** 的深度长卷！请勿匆忙收尾或缩水敷衍，务必分成多个饱满章节层层铺陈细节、对话闪回、感官温度与潜台词张力，并且保持 2~4 句话即分段空行的舒适呼吸感！`;
+  const lengthRule = `\n\n【目标篇幅与章节呼吸感要求】：\n- 严格站在角色「${curCharName}」（Char）的视角撰写（切勿将玩家「${curUserName}」误作第一人称“我”！）。\n- 请围绕 **${targetWords} 字左右的目标体量** 充分展开细节、场景对话与潜台词张力（切忌两三千字草草收尾！），自然划分为 4~7 个饱满章节并保持 2~4 句话分段空行的呼吸感！`;
   const styleAddon = (gs.enableSideStoryStyle !== false && gs.sideStoryStylePrompt?.trim()) ? `\n\n【行文文风与去八股审美要求】：\n${gs.sideStoryStylePrompt.trim()}` : '';
 
   S.isSummarizing = true;
@@ -1258,7 +1297,8 @@ HE.executeSideStoryGeneration = async function (d, presetObj, extraNote, attachC
     palette: presetObj?.defPalette || gs.ssSkinPalette || 'warm_book',
     customPalObj: gs.ssCustomPalObj || null,
     font: gs.ssSkinFont || 'chuxia', titleFont: gs.ssTitleFont || 'same', size: gs.ssSkinSize || 'md',
-    paperTex: gs.ssPaperTex || 'xuan', lightFx: gs.ssLightFx || 'none', _userPickedLight: true,
+    paperTex: gs.ssPaperTex || 'flat', _v191CleanTex: true,
+    lightFx: gs.ssLightFx || 'none', _userPickedLight: true,
     motif: gs.ssHeaderMotif || 'none', _userPickedMotif: true, animFx: gs.ssAnimFx || 'off',
     showCharAttr: !!gs.ssShowCharAttr, heroMode: gs.ssHeroMode || 'off',
     heroHeight: Number(gs.ssHeroHeight) || 260, heroScale: Number(gs.ssHeroScale) || 100,
@@ -1292,18 +1332,16 @@ HE.openSideStoryModal = function (d) {
   const hasCurrentCharStories = activeCharDefault && vaultInit.some(s => s.charName === activeCharDefault);
 
   let attachContext = true, vaultTab = 'all', charFilter = hasCurrentCharStories ? activeCharDefault : 'ALL';
-  let onlyCurrentChat = false, searchKw = '', pageLimit = 15, batchMode = false, openDdKey = '';
+  let onlyCurrentChat = false, searchKw = '', pageLimit = 15, batchMode = false, openDdKey = '', styleFoldOpen = false;
   const selectedBatchIds = new Set();
 
   const NY_QUICK_LIST = [
-    { id: 'ss_ny_zine', label: '✦ 岁末错位画报' },
-    { id: 'ss_ny_qa', label: '✦ 微醺私密访谈Q&A' },
-    { id: 'ss_ny_seasons', label: '✦ 四时国风长笺' },
-    { id: 'ss_ny_ancient', label: '✦ 古风守岁帖' },
+    { id: 'ss_ny_zine', label: '✦ 岁末错位画报' }, { id: 'ss_ny_qa', label: '✦ 微醺私密访谈Q&A' },
+    { id: 'ss_ny_seasons', label: '✦ 四时国风长笺' }, { id: 'ss_ny_ancient', label: '✦ 古风守岁帖' },
     { id: 'ss_ny_meta', label: '✦ 跨次元Meta长信' }
   ];
 
-  function buildInlineDdHtml(ddKey, curLabel, items, dataAttr, curVal, maxW) {
+  function buildFullDdHtml(ddKey, curLabel, items, dataAttr, curVal, maxW) {
     const isOpen = openDdKey === ddKey;
     const listHtml = isOpen ? `<div class="he-custom-dd-list">${items.map(it => `<button type="button" class="he-custom-dd-opt ${it.val === curVal ? 'is-on' : ''}" ${dataAttr}="${escapeHtml(it.val)}"><span>${escapeHtml(it.label)}</span>${it.val === curVal ? '<span>✓</span>' : ''}</button>`).join('')}</div>` : '';
     return `<div class="he-custom-dd" style="${maxW ? `max-width:${maxW};` : ''}"><button type="button" class="he-custom-dd-btn" data-dd-toggle="${ddKey}"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curLabel)}</span><span style="color:var(--he-accent); font-size:10.5px; flex-shrink:0;">${isOpen ? '▲' : '▼'}</span></button>${listHtml}</div>`;
@@ -1312,18 +1350,21 @@ HE.openSideStoryModal = function (d) {
   function renderBox(body) {
     const gs = S.globalSettings;
     const prevNoteEl = body.querySelector('#he-ss-extra-note'); if (prevNoteEl) S.ssDraftExtraNote = prevNoteEl.value;
+    const prevStyFold = body.querySelector('#he-ss-style-fold'); if (prevStyFold) styleFoldOpen = prevStyFold.open;
 
-    const allPresets = HE.getAllSideStoryPresets(), allFonts = HE.getAllAvailableSkinFonts(), allPals = HE.getAllAvailablePalettes();
+    const allPresets = HE.getAllSideStoryPresets(), allFonts = HE.getAllAvailableSkinFonts(), allPals = HE.getAllAvailablePalettes(), allStyles = HE.getAllStylePresets();
     const curPrm = allPresets.find(p => p.id === gs.activeSideStoryId) || BUILTIN_SIDE_STORIES[0];
     const promptText = curPrm.builtin ? curPrm.content : (gs.customSideStoryPrompt || curPrm.content);
     const curRenderMode = gs.customSideStoryRenderMode || curPrm.renderMode || 'skin';
     const isSkinMode = curRenderMode === 'skin';
     const wbPickedCnt = Array.isArray(d.ssPickedWbEntries) ? d.ssPickedWbEntries.length : 0;
 
+    const curStyObj = allStyles.find(s => s.id === gs.activeStylePresetId) || allStyles[0];
+    const styDdHtml = buildFullDdHtml('style_pre', curStyObj ? curStyObj.name : '选择文风预设', allStyles.map(s => ({ val: s.id, label: s.name })), 'data-pick-ss-sty', curStyObj?.id || '', '');
+
     const actsCnt = Array.isArray(d?.acts) ? d.acts.filter(a => a && a.summary).length : 0;
     const chatLen = HE.isValidActiveChat() ? (ctx.chat || []).length : 0;
     const depthBadgeTxt = (actsCnt >= 2 || chatLen >= 28) ? `深厚羁绊档 (${actsCnt}幕/${chatLen}楼)` : `初逢浅存档 (${chatLen}楼·自动写序章)`;
-
     const nyQuickPillsHtml = NY_QUICK_LIST.map(it => `<button type="button" class="he-pill-chip ${curPrm.id === it.id ? 'is-on' : ''}" data-ny-quick="${it.id}">${escapeHtml(it.label)}</button>`).join('');
 
     const vault = HE.loadSideStoryVault();
@@ -1335,28 +1376,42 @@ HE.openSideStoryModal = function (d) {
       if (vaultTab === 'starred' && !st.starred) return false;
       if (charFilter !== 'ALL' && st.charName !== charFilter) return false;
       if (onlyCurrentChat && activeChatId && st.chatId !== activeChatId) return false;
-      if (searchKw) { const q = searchKw.toLowerCase(); if (!`${st.charName || ''} ${st.title || ''} ${st.templateName || ''} ${st.chatId || ''}`.toLowerCase().includes(q)) return false; }
+      if (searchKw) { const q = searchKw.toLowerCase(); if (!`${st.charName || ''}${st.title || ''} ${st.templateName || ''}${st.chatId || ''}`.toLowerCase().includes(q)) return false; }
       return true;
     });
     const visibleSlice = filteredList.slice(0, pageLimit), hasMore = filteredList.length > pageLimit;
 
-    const presetDdHtml = buildInlineDdHtml('preset', curPrm.name, allPresets.map(p => ({ val: p.id, label: p.name })), 'data-pick-ss-prm', curPrm.id, '');
+    const presetDdHtml = buildFullDdHtml('preset', curPrm.name, allPresets.map(p => ({ val: p.id, label: p.name })), 'data-pick-ss-prm', curPrm.id, '');
     const rModeItems = [{ val: 'skin', label: '海报/书页装帧 (支持景深动效/窗影/翻页/超清导图)' }, { val: 'html', label: 'AI 自由画网页 (匿名论坛盖楼/手机终端)' }];
-    const rModeDdHtml = buildInlineDdHtml('rmode', (rModeItems.find(x => x.val === curRenderMode) || rModeItems[0]).label, rModeItems, 'data-pick-ss-rmode', curRenderMode, '');
+    const rModeDdHtml = buildFullDdHtml('rmode', (rModeItems.find(x => x.val === curRenderMode) || rModeItems[0]).label, rModeItems, 'data-pick-ss-rmode', curRenderMode, '');
+
+    // ★ 修复图六挤压：三个按钮共享父级 100% 全宽悬浮弹出层，菜单宽敞舒展绝不挤成竖条！
     const curLayObj = SS_LAYOUTS.find(x => x.id === gs.ssSkinLayout) || SS_LAYOUTS[0];
     const curPalObj = allPals.find(x => x.id === gs.ssSkinPalette) || allPals[1];
     const curFntObj = allFonts.find(x => x.id === gs.ssSkinFont) || allFonts[0];
-    const layDdHtml = buildInlineDdHtml('lay', `初版: ${curLayObj.short}`, SS_LAYOUTS.map(x => ({ val: x.id, label: x.name })), 'data-pick-ss-lay', curLayObj.id, '');
-    const palDdHtml = buildInlineDdHtml('pal', `初色: ${curPalObj.short}`, allPals.map(x => ({ val: x.id, label: x.name })), 'data-pick-ss-pal', curPalObj.id, '');
-    const fntDdHtml = buildInlineDdHtml('fnt', `初字: ${curFntObj.short}`, allFonts.map(x => ({ val: x.id, label: x.name })), 'data-pick-ss-fnt', curFntObj.id, '');
+    let sharedTriListHtml = '';
+    if (openDdKey === 'lay') sharedTriListHtml = `<div class="he-custom-dd-list">${SS_LAYOUTS.map(x => `<button type="button" class="he-custom-dd-opt ${x.id === curLayObj.id ? 'is-on' : ''}" data-pick-ss-lay="${x.id}"><span>${escapeHtml(x.name)}</span>${x.id === curLayObj.id ? '<span>✓</span>' : ''}</button>`).join('')}</div>`;
+    else if (openDdKey === 'pal') sharedTriListHtml = `<div class="he-custom-dd-list">${allPals.map(x => `<button type="button" class="he-custom-dd-opt ${x.id === curPalObj.id ? 'is-on' : ''}" data-pick-ss-pal="${escapeHtml(x.id)}"><span>${escapeHtml(x.name)}</span>${x.id === curPalObj.id ? '<span>✓</span>' : ''}</button>`).join('')}</div>`;
+    else if (openDdKey === 'fnt') sharedTriListHtml = `<div class="he-custom-dd-list">${allFonts.map(x => `<button type="button" class="he-custom-dd-opt ${x.id === curFntObj.id ? 'is-on' : ''}" data-pick-ss-fnt="${escapeHtml(x.id)}"><span>${escapeHtml(x.name)}</span>${x.id === curFntObj.id ? '<span>✓</span>' : ''}</button>`).join('')}</div>`;
+
+    const triSkinBarHtml = isSkinMode ? `
+      <div class="he-custom-dd" style="position:relative !important; width:100% !important;">
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
+          <button type="button" class="he-custom-dd-btn" data-dd-toggle="lay"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curLayObj.short)}</span><span style="color:var(--he-accent); font-size:10px;">${openDdKey === 'lay' ? '▲' : '▼'}</span></button>
+          <button type="button" class="he-custom-dd-btn" data-dd-toggle="pal"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curPalObj.short)}</span><span style="color:var(--he-accent); font-size:10px;">${openDdKey === 'pal' ? '▲' : '▼'}</span></button>
+          <button type="button" class="he-custom-dd-btn" data-dd-toggle="fnt"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(curFntObj.short)}</span><span style="color:var(--he-accent); font-size:10px;">${openDdKey === 'fnt' ? '▲' : '▼'}</span></button>
+        </div>
+        ${sharedTriListHtml}
+      </div>` : '';
+
     const charItems = [{ val: 'ALL', label: `全部角色总馆 (${vault.length})` }, ...allCharsInVault.map(cn => ({ val: cn, label: `角色：${cn} (${vault.filter(s => s.charName === cn).length})` }))];
-    const charDdHtml = buildInlineDdHtml('char', (charItems.find(x => x.val === charFilter) || charItems[0]).label, charItems, 'data-pick-vt-char', charFilter, '200px');
+    const charDdHtml = buildFullDdHtml('char', (charItems.find(x => x.val === charFilter) || charItems[0]).label, charItems, 'data-pick-vt-char', charFilter, '210px');
 
     const blindSet = new Set(Array.isArray(gs.ssBlindPool) && gs.ssBlindPool.length ? gs.ssBlindPool : allPresets.map(p => p.id));
     const blindPoolChecksHtml = allPresets.map(p => `<label class="he-mod-chk-label"><input type="checkbox" class="he-ss-pool-chk" value="${escapeHtml(p.id)}" ${blindSet.has(p.id) ? 'checked' : ''} /><span>${escapeHtml(p.name.replace(/^\[.*?\]\s*/, ''))}</span></label>`).join('');
 
     const archiveHtml = !visibleSlice.length
-      ? `<div class="he-hint">暂无特刊或番外。点上方快捷胶囊即可生成 8000 字章节呼吸感长卷！</div>`
+      ? `<div class="he-hint">暂无特刊或番外。点上方快捷胶囊即可生成章节呼吸感长卷！</div>`
       : visibleSlice.map((st, idx) => {
         const shortBranch = st.chatId ? String(st.chatId).slice(-10) : '';
         const isChecked = selectedBatchIds.has(st.id) ? 'checked' : '';
@@ -1376,7 +1431,7 @@ HE.openSideStoryModal = function (d) {
               <div class="he-ss-preview-wrap" id="he-ss-slot-${escapeHtml(st.id)}">${idx === 0 && !batchMode ? HE.renderStoryStageHtml(st) : ''}</div>
               <div class="he-row" style="justify-content:space-between; margin-top:4px;">
                 <div class="he-row">
-                  <button type="button" class="he-btn he-btn-primary" data-ss-full="${escapeHtml(st.id)}">${ICONS.palette} <span>全屏阅读 / 动效翻页存图</span></button>
+                  <button type="button" class="he-btn he-btn-primary" data-ss-full="${escapeHtml(st.id)}">${ICONS.palette} <span>全屏阅读 / 续写存图</span></button>
                   <button type="button" class="he-btn" data-ss-follow="${escapeHtml(st.id)}">${ICONS.spark} <span>追问彩蛋</span></button>
                   <button type="button" class="he-btn" data-ss-rename="${escapeHtml(st.id)}">${ICONS.edit} <span>改名</span></button>
                 </div>
@@ -1391,7 +1446,7 @@ HE.openSideStoryModal = function (d) {
       }).join('') + (hasMore ? `<button type="button" class="he-btn" id="he-ss-load-more" style="width:100% !important;"><span>展开更多记录（剩余 ${filteredList.length - pageLimit} 篇）</span></button>` : '');
 
     body.innerHTML = `
-      <div class="he-card">
+      <div class="he-card" style="overflow:visible !important;">
         <div class="he-card-head">
           <span>心动番外 & 岁末特刊台</span>
           <div class="he-row">
@@ -1406,10 +1461,10 @@ HE.openSideStoryModal = function (d) {
           <div class="he-row" style="justify-content:space-between;"><span style="font-size:11.5px; font-weight:600; color:var(--he-accent);">✦ 岁末新元 · 非数字化跨年特刊一键台</span><span class="he-badge">${escapeHtml(depthBadgeTxt)}</span></div>
           <div class="he-chip-scroll">${nyQuickPillsHtml}</div>
         </div>
-        <div><div class="he-label"><span>创作主题玩法（再点一次即可收起）：</span></div>${presetDdHtml}</div>
-        <div style="background:var(--he-input-bg); padding:8px 10px; border-radius:6px; border:1px solid var(--he-border); display:flex; flex-direction:column; gap:7px;">
+        <div><div class="he-label"><span>创作主题玩法：</span></div>${presetDdHtml}</div>
+        <div style="background:var(--he-input-bg); padding:8px 10px; border-radius:6px; border:1px solid var(--he-border); display:flex; flex-direction:column; gap:7px; overflow:visible !important;">
           ${rModeDdHtml}
-          ${isSkinMode ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${layDdHtml}${palDdHtml}${fntDdHtml}</div>` : ''}
+          ${triSkinBarHtml}
         </div>
         <div class="he-label"><span>${curPrm.builtin ? '当前玩法指令（内置只读，点右侧放大修改可另存）' : '当前玩法指令'}</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-prm">${ICONS.max}</button></div>
         <textarea class="he-textarea" id="he-ss-prompt-ta" ${curPrm.builtin ? 'readonly' : ''} style="min-height:62px;">${escapeHtml(promptText)}</textarea>
@@ -1428,12 +1483,21 @@ HE.openSideStoryModal = function (d) {
             <div class="he-row" style="margin-top:4px;"><button type="button" class="he-pill-chip ${gs.ssAutoMode !== 'auto' ? 'is-on' : ''}" data-ss-amode="off">关闭自动生成</button><button type="button" class="he-pill-chip ${gs.ssAutoMode === 'auto' ? 'is-on' : ''}" data-ss-amode="auto">每满 N 楼自动抽盲盒</button><span class="he-label">N：</span><input class="he-input he-inline-inp" type="number" id="he-ss-auto-int" value="${gs.ssAutoInterval || 30}" /></div>
           </div>
         </details>
-        <details class="he-fold">
-          <summary><span>${ICONS.feather} 番外全局文笔调料盒（文风与去八股）</span></summary>
-          <div class="he-fold-form">
-            <div class="he-row" style="justify-content:space-between;"><label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-ss-enable-style" ${gs.enableSideStoryStyle !== false ? 'checked' : ''} /><span>启用文风要求</span></label><div class="he-row"><button type="button" class="he-btn" id="he-ss-imp-preset"><span>从预设导入</span></button><button type="button" class="he-btn he-btn-primary" id="he-ss-save-style"><span>保存调料盒</span></button></div></div>
-            <div class="he-label"><span>文风词条内容</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-style">${ICONS.max}</button></div>
-            <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:60px;">${escapeHtml(gs.sideStoryStylePrompt || '')}</textarea>
+        <details class="he-fold" id="he-ss-style-fold" ${styleFoldOpen ? 'open' : ''} style="overflow:visible !important;">
+          <summary><span>${ICONS.feather} 番外文笔调料盒预设（当前：${escapeHtml((curStyObj?.name || '默认').replace(/^\[.*?\]\s*/, '').slice(0, 12))}）</span></summary>
+          <div class="he-fold-form" style="overflow:visible !important;">
+            <div class="he-row" style="justify-content:space-between;">
+              <label class="he-row" style="font-size:12px; cursor:pointer;"><input type="checkbox" id="he-ss-enable-style" ${gs.enableSideStoryStyle !== false ? 'checked' : ''} /><span>启用文风要求</span></label>
+              <div class="he-row">
+                <button type="button" class="he-btn" id="he-ss-imp-preset"><span>吸取预设词</span></button>
+                <button type="button" class="he-btn he-btn-primary" id="he-ss-save-style"><span>存文风</span></button>
+                <button type="button" class="he-btn" id="he-ss-new-style">${ICONS.plus} <span>另存新预设</span></button>
+                <button type="button" class="he-btn he-btn-danger" id="he-ss-del-style">${ICONS.trash}</button>
+              </div>
+            </div>
+            ${styDdHtml}
+            <div class="he-label"><span>文风词条内容（可自由修改后点「另存新预设」）</span><button type="button" class="he-zoom-icon-btn" id="he-ss-zoom-style">${ICONS.max}</button></div>
+            <textarea class="he-textarea" id="he-ss-style-ta" style="min-height:66px;">${escapeHtml(gs.sideStoryStylePrompt || '')}</textarea>
           </div>
         </details>
         <div class="he-row" style="justify-content:flex-end;">
@@ -1442,7 +1506,7 @@ HE.openSideStoryModal = function (d) {
           <button type="button" class="he-btn he-btn-primary" id="he-ss-run-btn">${ICONS.spark} <span>${S.isSummarizing ? '生成中...' : '开始生成长卷'}</span></button>
         </div>
       </div>
-      <div class="he-card">
+      <div class="he-card" style="overflow:visible !important;">
         <div class="he-card-head">
           <div class="he-row">
             <button type="button" class="he-btn ${vaultTab === 'all' ? 'he-btn-primary' : ''}" id="he-vt-all"><span>最近 (${unstarredTotal}/100)</span></button>
@@ -1450,9 +1514,9 @@ HE.openSideStoryModal = function (d) {
           </div>
           <button type="button" class="he-btn ${batchMode ? 'he-btn-primary' : ''}" id="he-vt-batch-toggle">${ICONS.listCheck} <span>${batchMode ? '退出批量' : '批量/导存'}</span></button>
         </div>
-        <div class="he-row" style="justify-content:space-between; align-items:flex-start;">
+        <div class="he-row" style="justify-content:space-between; align-items:center;">
           ${charDdHtml}
-          <label class="he-row" style="font-size:12px; cursor:pointer; height:31px;"><input type="checkbox" id="he-vt-only-chat" ${onlyCurrentChat ? 'checked' : ''} /><span>仅本分支</span></label>
+          <label class="he-row" style="font-size:12px; cursor:pointer; height:32px;"><input type="checkbox" id="he-vt-only-chat" ${onlyCurrentChat ? 'checked' : ''} /><span>仅本分支</span></label>
           <input class="he-input" id="he-vt-search" value="${escapeHtml(searchKw)}" placeholder="搜标题/角色..." style="flex:1; min-width:105px !important;" />
         </div>
         ${batchMode ? `<div class="he-card" style="padding:8px 10px;"><div class="he-row" style="justify-content:space-between;"><div class="he-row"><button type="button" class="he-btn" id="he-vt-sel-all"><span>全选</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-batch-star">${ICONS.starFill} <span>加星标</span></button><button type="button" class="he-btn he-btn-danger" id="he-vt-batch-del">${ICONS.trash} <span>删勾选(${selectedBatchIds.size})</span></button></div><div class="he-row"><input type="file" id="he-vt-imp-file" accept=".json,application/json" style="display:none !important;" /><button type="button" class="he-btn" id="he-vt-exp-btn">${ICONS.download} <span>导出包</span></button><button type="button" class="he-btn he-btn-primary" id="he-vt-imp-btn">${ICONS.plus} <span>导入包</span></button></div></div></div>` : ''}
@@ -1462,7 +1526,9 @@ HE.openSideStoryModal = function (d) {
     S.activeSideStoryRefreshHook = () => { if (document.body.contains(body)) renderBox(body); };
 
     body.querySelectorAll('[data-dd-toggle]').forEach(btn => btn.addEventListener('click', e => {
-      e.stopPropagation(); const k = btn.getAttribute('data-dd-toggle'); openDdKey = (openDdKey === k) ? '' : k; renderBox(body);
+      e.stopPropagation();
+      const styTa = body.querySelector('#he-ss-style-ta'); if (styTa) gs.sideStoryStylePrompt = styTa.value;
+      const k = btn.getAttribute('data-dd-toggle'); openDdKey = (openDdKey === k) ? '' : k; renderBox(body);
     }));
 
     const switchPresetById = pid => {
@@ -1487,6 +1553,51 @@ HE.openSideStoryModal = function (d) {
     body.querySelectorAll('[data-pick-ss-pal]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openDdKey = ''; gs.ssSkinPalette = b.getAttribute('data-pick-ss-pal'); HE.saveGlobalSettings(); renderBox(body); }));
     body.querySelectorAll('[data-pick-ss-fnt]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openDdKey = ''; gs.ssSkinFont = b.getAttribute('data-pick-ss-fnt'); HE.ensureCloudFontLoaded(gs.ssSkinFont); HE.saveGlobalSettings(); renderBox(body); }));
     body.querySelectorAll('[data-pick-vt-char]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openDdKey = ''; charFilter = b.getAttribute('data-pick-vt-char') || 'ALL'; pageLimit = 15; renderBox(body); }));
+
+    // ★ 文笔调料盒多预设切换、保存、新建与删除
+    body.querySelectorAll('[data-pick-ss-sty]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); openDdKey = ''; styleFoldOpen = true;
+      const sid = b.getAttribute('data-pick-ss-sty');
+      const hit = HE.getAllStylePresets().find(s => s.id === sid);
+      if (hit) { gs.activeStylePresetId = hit.id; gs.sideStoryStylePrompt = hit.content; HE.saveGlobalSettings(); renderBox(body); HE.showToast(`已切换文风：${hit.name.replace(/^\[.*?\]\s*/, '')}`, 'ok'); }
+    }));
+    body.querySelector('#he-ss-new-style')?.addEventListener('click', async () => {
+      styleFoldOpen = true;
+      const curTxt = (body.querySelector('#he-ss-style-ta')?.value || '').trim();
+      const nm = await HE.openCustomInputModal('另存为新文风预设', '请输入这套文风的名称：', '专属定制文风', false, '');
+      if (!nm || !nm.trim()) return;
+      const newId = 'sty_user_' + Date.now();
+      gs.ssStylePresets = Array.isArray(gs.ssStylePresets) ? gs.ssStylePresets : [];
+      gs.ssStylePresets.push({ id: newId, builtin: false, name: '自定 · ' + nm.trim(), content: curTxt });
+      gs.activeStylePresetId = newId; gs.sideStoryStylePrompt = curTxt;
+      HE.saveGlobalSettings(); renderBox(body); HE.showToast(`已保存文风预设「${nm.trim()}」`, 'ok');
+    });
+    body.querySelector('#he-ss-save-style')?.addEventListener('click', async e => {
+      styleFoldOpen = true;
+      const curTxt = body.querySelector('#he-ss-style-ta')?.value || '';
+      gs.sideStoryStylePrompt = curTxt;
+      gs.enableSideStoryStyle = !!body.querySelector('#he-ss-enable-style')?.checked;
+      if (curStyObj && !curStyObj.builtin) {
+        const uTarget = (gs.ssStylePresets || []).find(s => s.id === curStyObj.id);
+        if (uTarget) uTarget.content = curTxt;
+        HE.saveGlobalSettings(); HE.flashButtonSaved(e.currentTarget, '已更新');
+      } else {
+        const nm = await HE.openCustomInputModal('保存为专属文风预设', '内置文风只读，输入名称将为您存为新文风预设：', '定制·' + (curStyObj?.name || '文风').replace(/^\[.*?\]\s*/, '').slice(0, 10), false, '');
+        if (!nm || !nm.trim()) { HE.saveGlobalSettings(); return; }
+        const newId = 'sty_user_' + Date.now();
+        gs.ssStylePresets.push({ id: newId, builtin: false, name: '自定 · ' + nm.trim(), content: curTxt });
+        gs.activeStylePresetId = newId;
+        HE.saveGlobalSettings(); renderBox(body); HE.showToast('已另存为新文风预设！', 'ok');
+      }
+    });
+    body.querySelector('#he-ss-del-style')?.addEventListener('click', () => {
+      styleFoldOpen = true;
+      if (!curStyObj || curStyObj.builtin) { HE.showToast('内置文风基底不可删除', 'err'); return; }
+      gs.ssStylePresets = (gs.ssStylePresets || []).filter(s => s.id !== curStyObj.id);
+      const def0 = HE.getAllStylePresets()[0];
+      gs.activeStylePresetId = def0.id; gs.sideStoryStylePrompt = def0.content;
+      HE.saveGlobalSettings(); renderBox(body); HE.showToast('已删除该自定文风', 'ok');
+    });
 
     body.querySelector('#he-ss-target-words')?.addEventListener('change', e => { const n = parseInt(e.target.value, 10); gs.ssTargetWords = isNaN(n) ? 8000 : Math.max(500, Math.min(20000, n)); e.target.value = String(gs.ssTargetWords); HE.saveGlobalSettings(); });
     body.querySelector('#he-ss-target-words')?.addEventListener('click', e => e.stopPropagation());
@@ -1585,11 +1696,6 @@ HE.openSideStoryModal = function (d) {
     body.querySelector('#he-ss-user-persona')?.addEventListener('change', async e => { d.ssAttachUserPersona = !!e.target.checked; await HE.saveWorkingData(); });
     body.querySelector('#he-ss-pick-wb-btn')?.addEventListener('click', () => { S.ssDraftExtraNote = body.querySelector('#he-ss-extra-note')?.value ?? S.ssDraftExtraNote; HE.openSideStoryWbPickerModal(d, false); });
     body.querySelector('#he-ss-enable-style')?.addEventListener('change', e => { gs.enableSideStoryStyle = !!e.target.checked; HE.saveGlobalSettings(); });
-    body.querySelector('#he-ss-save-style')?.addEventListener('click', e => {
-      gs.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || '';
-      gs.enableSideStoryStyle = !!body.querySelector('#he-ss-enable-style')?.checked;
-      HE.saveGlobalSettings(); HE.flashButtonSaved(e.currentTarget, '已保存');
-    });
     body.querySelector('#he-ss-imp-preset')?.addEventListener('click', () => { gs.sideStoryStylePrompt = body.querySelector('#he-ss-style-ta')?.value || ''; HE.openImportStPresetModal('sidestyle'); });
     body.querySelector('#he-ss-new-prm')?.addEventListener('click', async () => {
       const name = await HE.openCustomInputModal('新建番外玩法', '请输入新模板名称：', '自定义特刊玩法', false, '');
