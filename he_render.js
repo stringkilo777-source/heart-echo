@@ -2,50 +2,10 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.8.9 模块 2/5：he_render.js（画质精修 & 单张超清导图完整版）
-// 修复：1.顶图零遮挡1600px原画直出不发糊 2.默认关闭顶饰星轨 3.出血位海报顶图 4.单张完整超清长图不乱切页
+// HeartEcho v1.9.0 模块 2/5：he_render.js（真纸浆厚度肌理 + 具象窗影竹影 + 中轴天顶徽章完整版）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
-
-// ★ 直接校准默认配置与 1600px 超清图片导入（无需重贴 he_data.js）
-const _origCreateDefSet = HE.createDefaultSettings;
-if (typeof _origCreateDefSet === 'function') {
-  HE.createDefaultSettings = function () {
-    const s = _origCreateDefSet();
-    s.ssHeaderMotif = 'none';
-    s.ssLightFx = 'none';
-    s.ssAnimFx = 'off';
-    return s;
-  };
-}
-
-HE.compressVisualFileToDataUrl = function (file) {
-  return new Promise((resolve, reject) => {
-    if (!file) { reject(new Error('未选择图片')); return; }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取失败'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('解码失败'));
-      img.onload = () => {
-        try {
-          const maxW = 1600;
-          let w = img.naturalWidth || img.width || 600, h = img.naturalHeight || img.height || 600;
-          if (w > maxW) { h = Math.max(32, Math.round(h * (maxW / w))); w = maxW; }
-          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-          const ctx2d = cv.getContext('2d');
-          ctx2d.imageSmoothingEnabled = true;
-          ctx2d.imageSmoothingQuality = 'high';
-          ctx2d.drawImage(img, 0, 0, w, h);
-          resolve(cv.toDataURL('image/jpeg', 0.94));
-        } catch (err) { reject(err); }
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
-};
 
 HE.state = {
   globalSettings: HE.createDefaultSettings(),
@@ -260,6 +220,8 @@ HE.flashButtonSaved = function (btnEl, tempText) {
   setTimeout(() => { btnEl.classList.remove('he-btn-saved'); btnEl.innerHTML = origHtml; }, 1400);
 };
 
+const LEGACY_LIGHT_MAP = { sunbeam: 'blinds', moonlight: 'bamboo' };
+
 HE.loadGlobalSettings = function () {
   try {
     const ctx = HE.getCtx();
@@ -285,14 +247,12 @@ HE.loadGlobalSettings = function () {
     if (gs.ssTitleFont !== 'same' && !allFonts.some(x => x.id === gs.ssTitleFont)) gs.ssTitleFont = 'same';
     if (!HE.SS_SIZES.some(x => x.id === gs.ssSkinSize)) gs.ssSkinSize = 'md';
     if (!HE.SS_PAPER_TEXTURES.some(x => x.id === gs.ssPaperTex)) gs.ssPaperTex = 'xuan';
-    if (!HE.SS_LIGHT_FX.some(x => x.id === gs.ssLightFx)) gs.ssLightFx = 'none';
+    gs.ssLightFx = HE.normalizeSkinOptionId(gs.ssLightFx, LEGACY_LIGHT_MAP, HE.SS_LIGHT_FX, 'none');
     if (!HE.SS_HEADER_MOTIFS.some(x => x.id === gs.ssHeaderMotif)) gs.ssHeaderMotif = 'none';
     if (!HE.SS_ANIM_FX.some(x => x.id === gs.ssAnimFx)) gs.ssAnimFx = 'off';
 
-    // 自动清洗上一版误设的强制星轨顶饰与糊脸光影
     if (!localStorage.getItem('he_v189_clean_motif_once')) {
-      gs.ssHeaderMotif = 'none';
-      gs.ssLightFx = 'none';
+      gs.ssHeaderMotif = 'none'; gs.ssLightFx = 'none';
       localStorage.setItem('he_v189_clean_motif_once', '1');
     }
 
@@ -595,89 +555,191 @@ HE.saveEmergencyFloorBackup = function (actionLabel) {
 };
 
 // =========================================================================
-// 细腻纸张纤维纹理 + 不遮挡顶图的柔和光影 + 大尺寸背景水印星盘（默认关闭！）
+// ★ 一、真·实体纸浆肌理（纸浆云团+浮雕受光+自然草木丝） & 具象窗影剪影（百叶斜阳/疏影修竹）
 // =========================================================================
 
 const paperTexDataCache = {};
+const goboLightDataCache = {};
 
 HE.getProceduralPaperDataUrl = function (texId, isDark) {
   if (!texId || texId === 'flat') return '';
-  const key = `${texId}_${isDark ? 'd' : 'l'}`;
+  const key = `v190_${texId}_${isDark ? 'd' : 'l'}`;
   if (paperTexDataCache[key]) return paperTexDataCache[key];
   try {
-    const sz = 160;
+    const sz = 240;
     const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
     const c = cv.getContext('2d');
-    let seed = texId === 'xuan' ? 1337 : (texId === 'cotton' ? 4209 : 7919);
+    let seed = texId === 'xuan' ? 2027 : (texId === 'cotton' ? 5183 : 8641);
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    const grainCnt = texId === 'cotton' ? 1100 : 550;
-    for (let i = 0; i < grainCnt; i++) {
-      const x = rnd() * sz, y = rnd() * sz;
-      c.fillStyle = rnd() > 0.5
-        ? (isDark ? 'rgba(255,255,255,0.022)' : 'rgba(255,255,255,0.18)')
-        : (isDark ? 'rgba(0,0,0,0.12)' : 'rgba(72,54,38,0.032)');
-      c.fillRect(x, y, 1.1, 1.1);
+    // 第 1 层：手工抄纸的「纸浆厚薄云团」（告别塑料纯色块！）
+    for (let i = 0; i < 28; i++) {
+      const cx = rnd() * sz, cy = rnd() * sz, rad = 28 + rnd() * 58;
+      const isLightPatch = i % 2 === 0;
+      // 跨边界无缝平铺绘制
+      for (const ox of [-sz, 0, sz]) {
+        for (const oy of [-sz, 0, sz]) {
+          if (cx + ox + rad < 0 || cx + ox - rad > sz || cy + oy + rad < 0 || cy + oy - rad > sz) continue;
+          const g = c.createRadialGradient(cx + ox, cy + oy, 1, cx + ox, cy + oy, rad);
+          if (isLightPatch) {
+            g.addColorStop(0, isDark ? 'rgba(255,250,242,0.032)' : 'rgba(255,255,255,0.28)');
+          } else {
+            g.addColorStop(0, isDark ? 'rgba(0,0,0,0.14)' : 'rgba(96,72,48,0.036)');
+          }
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = g;
+          c.beginPath(); c.arc(cx + ox, cy + oy, rad, 0, Math.PI * 2); c.fill();
+        }
+      }
     }
+
     if (texId === 'xuan') {
-      for (let i = 0; i < 36; i++) {
-        const sx = rnd() * sz, sy = rnd() * sz, ang = rnd() * Math.PI * 2, len = 12 + rnd() * 24;
-        c.beginPath(); c.moveTo(sx, sy);
-        c.quadraticCurveTo(sx + Math.cos(ang + 0.45) * (len * 0.5), sy + Math.sin(ang + 0.45) * (len * 0.5), sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
-        c.strokeStyle = (i % 3 === 0) ? (isDark ? 'rgba(255,250,240,0.04)' : 'rgba(255,255,255,0.28)') : (isDark ? 'rgba(0,0,0,0.16)' : 'rgba(95,72,48,0.052)');
-        c.lineWidth = 0.5 + rnd() * 0.5; c.stroke();
+      // 云龙宣纸：两头尖中间柔的真草木长短纤维丝 + 微细檀皮斑
+      for (let i = 0; i < 58; i++) {
+        const sx = rnd() * sz, sy = rnd() * sz, ang = rnd() * Math.PI * 2, len = 14 + rnd() * 34;
+        const bend = (rnd() - 0.5) * 14;
+        const mx = sx + Math.cos(ang) * (len * 0.5) - Math.sin(ang) * bend;
+        const my = sy + Math.sin(ang) * (len * 0.5) + Math.cos(ang) * bend;
+        const ex = sx + Math.cos(ang) * len, ey = sy + Math.sin(ang) * len;
+        const isWhiteSilk = rnd() > 0.42;
+        c.strokeStyle = isWhiteSilk
+          ? (isDark ? 'rgba(255,252,245,0.075)' : 'rgba(255,255,255,0.52)')
+          : (isDark ? 'rgba(0,0,0,0.24)' : 'rgba(112,84,56,0.088)');
+        c.lineWidth = isWhiteSilk ? (0.6 + rnd() * 0.7) : (0.45 + rnd() * 0.5);
+        c.lineCap = 'round';
+        for (const ox of [-sz, 0, sz]) {
+          for (const oy of [-sz, 0, sz]) {
+            c.beginPath(); c.moveTo(sx + ox, sy + oy); c.quadraticCurveTo(mx + ox, my + oy, ex + ox, ey + oy); c.stroke();
+          }
+        }
+      }
+    } else if (texId === 'cotton') {
+      // 冷压水彩棉纸：一亮一暗成对的微浮雕凹凸孔隙（产生真实侧受光立体感，而非脏麻点！）
+      for (let i = 0; i < 620; i++) {
+        const x = rnd() * sz, y = rnd() * sz, r = 0.8 + rnd() * 1.3;
+        c.fillStyle = isDark ? 'rgba(255,255,255,0.032)' : 'rgba(255,255,255,0.34)';
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+        c.fillStyle = isDark ? 'rgba(0,0,0,0.18)' : 'rgba(82,64,46,0.048)';
+        c.beginPath(); c.arc(x + 0.85, y + 0.85, r, 0, Math.PI * 2); c.fill();
       }
     } else if (texId === 'laid') {
-      c.fillStyle = isDark ? 'rgba(255,255,255,0.018)' : 'rgba(80,60,40,0.028)';
-      for (let y = 0; y < sz; y += 4) c.fillRect(0, y, sz, 1);
-      c.fillStyle = isDark ? 'rgba(255,255,255,0.026)' : 'rgba(80,60,40,0.038)';
-      for (let x = 32; x < sz; x += 52) c.fillRect(x, 0, 1, sz);
+      // 手抄古籍竹帘宣：带自然纤维粗细起伏的竹帘横印 + 纵向缚丝链纹
+      for (let y = 2; y < sz; y += 5) {
+        const alpha = isDark ? (0.022 + rnd() * 0.018) : (0.038 + rnd() * 0.025);
+        c.strokeStyle = isDark ? `rgba(255,250,240,${alpha})` : `rgba(88,64,42,${alpha})`;
+        c.lineWidth = 0.8 + rnd() * 0.4;
+        c.beginPath(); c.moveTo(0, y); c.lineTo(sz, y); c.stroke();
+        c.strokeStyle = isDark ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.24)';
+        c.lineWidth = 0.6;
+        c.beginPath(); c.moveTo(0, y + 1.2); c.lineTo(sz, y + 1.2); c.stroke();
+      }
+      for (let x = 30; x < sz; x += 60) {
+        c.strokeStyle = isDark ? 'rgba(255,250,240,0.035)' : 'rgba(88,64,42,0.055)';
+        c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(x, 0); c.lineTo(x, sz); c.stroke();
+      }
     }
     paperTexDataCache[key] = cv.toDataURL('image/png');
     return paperTexDataCache[key];
   } catch (_) { return ''; }
 };
 
-HE.buildLightFxCss = function (lightId, isDark) {
-  if (lightId === 'sunbeam') {
-    return isDark
-      ? 'linear-gradient(128deg, rgba(255,232,190,0.06) 0%, rgba(0,0,0,0.14) 38%, rgba(255,235,200,0.05) 60%, rgba(0,0,0,0.22) 100%)'
-      : 'linear-gradient(128deg, rgba(255,252,240,0.34) 0%, rgba(90,68,45,0.055) 38%, rgba(255,250,235,0.25) 60%, rgba(70,52,35,0.085) 100%)';
-  }
-  if (lightId === 'candle') {
-    return isDark
-      ? 'radial-gradient(circle at 50% 45%, rgba(255,195,120,0.06) 0%, rgba(0,0,0,0.06) 58%, rgba(0,0,0,0.36) 100%)'
-      : 'radial-gradient(circle at 50% 45%, rgba(255,245,220,0.22) 0%, rgba(120,85,50,0.02) 60%, rgba(65,42,24,0.13) 100%)';
-  }
-  if (lightId === 'moonlight') {
-    return isDark
-      ? 'linear-gradient(155deg, rgba(175,210,255,0.07) 0%, rgba(0,0,0,0.03) 50%, rgba(0,0,0,0.28) 100%)'
-      : 'linear-gradient(155deg, rgba(235,246,255,0.35) 0%, rgba(60,85,115,0.03) 52%, rgba(40,60,88,0.08) 100%)';
-  }
-  return '';
+// ★ 具象窗影剪影生成器（百叶窗斜阳 / 右上角柔焦竹叶疏影 / 孤灯聚光）
+HE.getProceduralGoboLightDataUrl = function (lightId, isDark) {
+  if (!lightId || lightId === 'none' || lightId === 'candle') return '';
+  const key = `gobo_${lightId}_${isDark ? 'd' : 'l'}`;
+  if (goboLightDataCache[key]) return goboLightDataCache[key];
+  try {
+    const w = 520, h = 680;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+
+    if (lightId === 'blinds') {
+      // 午后百叶窗斜阳：柔和虚化的温暖斜向百叶光栅与窗框十字影
+      c.save();
+      c.filter = 'blur(11px)';
+      c.translate(w * 0.5, h * 0.35);
+      c.rotate(-24 * Math.PI / 180);
+      for (let y = -420; y < 460; y += 54) {
+        c.fillStyle = isDark ? 'rgba(255,222,168,0.072)' : 'rgba(255,252,238,0.52)';
+        c.fillRect(-450, y, 900, 24);
+        c.fillStyle = isDark ? 'rgba(0,0,0,0.22)' : 'rgba(78,56,36,0.078)';
+        c.fillRect(-450, y + 24, 900, 30);
+      }
+      // 竖向窗棂阴影
+      c.fillStyle = isDark ? 'rgba(0,0,0,0.28)' : 'rgba(78,56,36,0.10)';
+      c.fillRect(-35, -500, 24, 1000);
+      c.restore();
+    } else if (lightId === 'bamboo') {
+      // 疏影横斜：右上角斜探入画的柔焦虚化修竹枝叶投影
+      c.save();
+      c.filter = 'blur(7.5px)';
+      const shadowCol = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(64,52,40,0.115)';
+      c.strokeStyle = shadowCol;
+      c.fillStyle = shadowCol;
+      c.lineCap = 'round';
+      // 两枝斜竹竿
+      c.lineWidth = 5;
+      c.beginPath(); c.moveTo(w + 20, -10); c.quadraticCurveTo(w * 0.72, h * 0.16, w * 0.42, h * 0.28); c.stroke();
+      c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(w + 10, h * 0.14); c.quadraticCurveTo(w * 0.80, h * 0.28, w * 0.58, h * 0.44); c.stroke();
+
+      const drawLeaf = (lx, ly, ang, len, wid) => {
+        c.save(); c.translate(lx, ly); c.rotate(ang);
+        c.beginPath(); c.moveTo(0, 0);
+        c.quadraticCurveTo(len * 0.45, -wid, len, 0);
+        c.quadraticCurveTo(len * 0.45, wid, 0, 0);
+        c.fill(); c.restore();
+      };
+      const clusters = [
+        [w * 0.84, h * 0.08, 2.3], [w * 0.70, h * 0.17, 2.5], [w * 0.54, h * 0.24, 2.6],
+        [w * 0.86, h * 0.24, 2.2], [w * 0.72, h * 0.34, 2.45], [w * 0.62, h * 0.41, 2.7]
+      ];
+      clusters.forEach(([cx, cy, baseA]) => {
+        drawLeaf(cx, cy, baseA - 0.32, 68, 10);
+        drawLeaf(cx, cy, baseA + 0.05, 82, 11.5);
+        drawLeaf(cx, cy, baseA + 0.42, 60, 9);
+      });
+      c.restore();
+    }
+    goboLightDataCache[key] = cv.toDataURL('image/png');
+    return goboLightDataCache[key];
+  } catch (_) { return ''; }
 };
 
-// ★ 顶饰升级为「右上角大尺寸极淡半透明背景星盘水印」（不再挂在脑门正中间搞笑，且默认关闭！）
+// =========================================================================
+// ★ 二、中轴天顶穹顶徽章（星盘/怀表不再尴尬悬空！）& 极简盘长红线结（告别毛毛虫！）
+// =========================================================================
+
 HE.buildAnimatedHeaderMotifHtml = function (motifId, pal) {
   if (!motifId || motifId === 'none') return '';
-  const c = pal.accent;
+  const c = pal.accent, sub = pal.border;
+
+  // 1. 中轴半圆天顶塔罗星盘（紧贴卡片正顶端中轴切出下半圆穹顶，与标题完美对称！）
   if (motifId === 'astrolabe') {
-    return `<div style="position:absolute; top:-26px; right:-26px; width:156px; height:156px; opacity:0.16; pointer-events:none; z-index:1;"><svg width="156" height="156" viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54" stroke="${c}" stroke-width="0.8"/><g class="he-anim-cw"><circle cx="60" cy="60" r="44" stroke="${c}" stroke-width="0.9" stroke-dasharray="4 6"/><rect x="29" y="29" width="62" height="62" stroke="${c}" stroke-width="0.7" opacity="0.7"/><rect x="29" y="29" width="62" height="62" stroke="${c}" stroke-width="0.7" opacity="0.7" transform="rotate(45 60 60)"/></g><g class="he-anim-ccw"><circle cx="60" cy="60" r="28" stroke="${c}" stroke-width="0.8" stroke-dasharray="2 4"/></g><path d="M60 44L63 57L76 60L63 63L60 76L57 63L44 60L57 57Z" fill="${c}" opacity="0.75"/></svg></div>`;
+    return `<div style="width:184px; height:84px; margin:-30px auto 14px; overflow:hidden; display:flex; justify-content:center; align-items:flex-end; pointer-events:none; opacity:0.86;"><svg width="172" height="172" viewBox="0 0 160 160" fill="none" style="margin-bottom:2px;"><circle cx="80" cy="80" r="74" stroke="${sub}" stroke-width="1"/><circle cx="80" cy="80" r="68" stroke="${c}" stroke-width="0.9" opacity="0.55"/><g class="he-anim-cw"><circle cx="80" cy="80" r="58" stroke="${c}" stroke-width="1.1" stroke-dasharray="3 6"/><rect x="39" y="39" width="82" height="82" stroke="${c}" stroke-width="0.75" opacity="0.55"/><rect x="39" y="39" width="82" height="82" stroke="${c}" stroke-width="0.75" opacity="0.55" transform="rotate(45 80 80)"/><circle cx="80" cy="22" r="2.6" fill="${c}"/><circle cx="80" cy="138" r="2.6" fill="${c}"/><circle cx="22" cy="80" r="2.6" fill="${c}"/><circle cx="138" cy="80" r="2.6" fill="${c}"/></g><g class="he-anim-ccw"><circle cx="80" cy="80" r="38" stroke="${c}" stroke-width="0.9" stroke-dasharray="8 4" opacity="0.75"/><ellipse cx="80" cy="80" rx="52" ry="22" stroke="${c}" stroke-width="0.75" opacity="0.48" transform="rotate(28 80 80)"/><ellipse cx="80" cy="80" rx="52" ry="22" stroke="${c}" stroke-width="0.75" opacity="0.48" transform="rotate(-28 80 80)"/></g><path class="he-anim-pulse" d="M80 64L83.5 76.5L96 80L83.5 83.5L80 96L76.5 83.5L64 80L76.5 76.5Z" fill="${c}"/></svg></div>`;
   }
+
+  // 2. 中轴半圆天顶走针怀表（紧贴卡片正顶端中轴露出罗马刻度表盘下半弧）
   if (motifId === 'clock') {
-    return `<div style="position:absolute; top:-22px; right:-22px; width:148px; height:148px; opacity:0.16; pointer-events:none; z-index:1;"><svg width="148" height="148" viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="52" stroke="${c}" stroke-width="1"/><circle cx="60" cy="60" r="45" stroke="${c}" stroke-width="0.7" stroke-dasharray="2 5"/><text x="60" y="24" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif">XII</text><text x="98" y="63" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif">III</text><text x="60" y="102" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif">VI</text><text x="22" y="63" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif">IX</text><g class="he-anim-cw"><line x1="60" y1="60" x2="60" y2="30" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></g><g class="he-anim-fast-cw"><line x1="60" y1="60" x2="84" y2="60" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/></g><circle cx="60" cy="60" r="3" fill="${c}"/></svg></div>`;
+    return `<div style="width:184px; height:82px; margin:-30px auto 14px; overflow:hidden; display:flex; justify-content:center; align-items:flex-end; pointer-events:none; opacity:0.88;"><svg width="168" height="168" viewBox="0 0 160 160" fill="none" style="margin-bottom:2px;"><circle cx="80" cy="80" r="73" stroke="${c}" stroke-width="1.1" opacity="0.75"/><circle cx="80" cy="80" r="66" stroke="${c}" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.6"/><circle cx="80" cy="80" r="50" stroke="${sub}" stroke-width="0.8"/><text x="137" y="83" text-anchor="middle" fill="${c}" font-size="10" font-family="Georgia,serif">III</text><text x="128" y="112" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif" opacity="0.8">IV</text><text x="108" y="132" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif" opacity="0.8">V</text><text x="80" y="140" text-anchor="middle" fill="${c}" font-size="10.5" font-family="Georgia,serif">VI</text><text x="52" y="132" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif" opacity="0.8">VII</text><text x="32" y="112" text-anchor="middle" fill="${c}" font-size="9" font-family="Georgia,serif" opacity="0.8">VIII</text><text x="23" y="83" text-anchor="middle" fill="${c}" font-size="10" font-family="Georgia,serif">IX</text><g class="he-anim-cw"><line x1="80" y1="80" x2="80" y2="120" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/></g><g class="he-anim-fast-cw"><line x1="80" y1="80" x2="126" y2="96" stroke="${c}" stroke-width="1.15" stroke-linecap="round" opacity="0.85"/></g><circle cx="80" cy="80" r="3.5" fill="${c}"/></svg></div>`;
   }
+
+  // 3. 阴晴月相（你夸好看的款，微调细节更显清透）
   if (motifId === 'lunar') {
-    return `<div style="display:flex; justify-content:center; align-items:center; margin:0 auto 16px; opacity:0.75;"><svg width="150" height="24" viewBox="0 0 168 28" fill="none"><line x1="12" y1="14" x2="156" y2="14" stroke="${pal.border}" stroke-width="0.8"/><circle cx="34" cy="14" r="4.5" stroke="${c}" stroke-width="0.9" opacity="0.5"/><path d="M60 8.5A5.5 5.5 0 1 0 60 19.5A4 5.5 0 1 1 60 8.5Z" fill="${c}" opacity="0.7"/><circle class="he-anim-pulse" cx="84" cy="14" r="6.8" fill="${c}"/><path d="M108 8.5A5.5 5.5 0 1 1 108 19.5A4 5.5 0 1 0 108 8.5Z" fill="${c}" opacity="0.7"/><circle cx="134" cy="14" r="4.5" stroke="${c}" stroke-width="0.9" opacity="0.5"/></svg></div>`;
+    return `<div style="display:flex; justify-content:center; align-items:center; margin:0 auto 16px; opacity:0.84;"><svg width="164" height="26" viewBox="0 0 168 28" fill="none"><line x1="10" y1="14" x2="158" y2="14" stroke="${sub}" stroke-width="0.85"/><circle cx="32" cy="14" r="4.5" stroke="${c}" stroke-width="0.95" opacity="0.52"/><path d="M58 8.2A5.8 5.8 0 1 0 58 19.8A4.2 5.8 0 1 1 58 8.2Z" fill="${c}" opacity="0.72"/><circle class="he-anim-pulse" cx="84" cy="14" r="7" fill="${c}"/><path d="M110 8.2A5.8 5.8 0 1 1 110 19.8A4.2 5.8 0 1 0 110 8.2Z" fill="${c}" opacity="0.72"/><circle cx="136" cy="14" r="4.5" stroke="${c}" stroke-width="0.95" opacity="0.52"/></svg></div>`;
   }
+
+  // 4. 极简丝线盘长同心结（彻底砍掉毛毛虫扭曲线！绷直极细丝线 + 中央镂空几何盘长菱花）
   if (motifId === 'redthread') {
-    return `<div style="display:flex; justify-content:center; align-items:center; margin:0 auto 14px; opacity:0.78;"><svg width="160" height="22" viewBox="0 0 180 24" fill="none"><path d="M8 14C36 3 58 23 90 12C122 1 144 21 172 10" stroke="${c}" stroke-width="1.15" stroke-linecap="round"/><circle class="he-anim-pulse" cx="90" cy="12" r="2.6" fill="${c}"/></svg></div>`;
+    const redCol = '#b93a32';
+    return `<div style="display:flex; justify-content:center; align-items:center; margin:0 auto 16px; opacity:0.88;"><svg width="196" height="26" viewBox="0 0 196 26" fill="none"><line x1="6" y1="13" x2="75" y2="13" stroke="${redCol}" stroke-width="0.95" opacity="0.72"/><line x1="121" y1="13" x2="190" y2="13" stroke="${redCol}" stroke-width="0.95" opacity="0.72"/><circle cx="75" cy="13" r="1.6" fill="${redCol}"/><circle cx="121" cy="13" r="1.6" fill="${redCol}"/><g class="he-anim-pulse"><path d="M98 3L108 13L98 23L88 13Z" stroke="${redCol}" stroke-width="1.15"/><path d="M93 8L103 8L103 18L93 18Z" stroke="${redCol}" stroke-width="0.9" opacity="0.8"/><circle cx="98" cy="13" r="2.1" fill="${redCol}"/></g></svg></div>`;
   }
   return '';
 };
 
 // =========================================================================
-// 排版引擎：杂志零白边出血大顶图 + 高张力标题对比 + 满幅撞色腰封
+// 三、排版引擎（自动避让不撞车 + 压边实体纸厚 + 具象窗影叠印）
 // =========================================================================
 
 HE.applyCustomSpanRulesToHtml = function (htmlStr, spanRules, pal) {
@@ -784,9 +846,8 @@ HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
     spanRules: []
   };
   const stClone = storyObj?.skinCfg ? JSON.parse(JSON.stringify(storyObj.skinCfg)) : {};
-  // 若旧篇没有显式保存过 motif/lightFx，强制默认关闭防污染
   if (stClone.motif === 'astrolabe' && !stClone._userPickedMotif) stClone.motif = 'none';
-  if (stClone.lightFx === 'sunbeam' && !stClone._userPickedLight) stClone.lightFx = 'none';
+  if ((stClone.lightFx === 'sunbeam' || stClone.lightFx === 'blinds') && !stClone._userPickedLight) stClone.lightFx = 'none';
 
   const ovClone = overrideCfg ? JSON.parse(JSON.stringify(overrideCfg)) : {};
   const merged = Object.assign(baseDefaults, stClone, ovClone);
@@ -797,7 +858,7 @@ HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
   if (merged.titleFont !== 'same' && !allFonts.some(x => x.id === merged.titleFont)) merged.titleFont = 'same';
   if (!HE.SS_SIZES.some(x => x.id === merged.size)) merged.size = 'md';
   if (!HE.SS_PAPER_TEXTURES.some(x => x.id === merged.paperTex)) merged.paperTex = 'xuan';
-  if (!HE.SS_LIGHT_FX.some(x => x.id === merged.lightFx)) merged.lightFx = 'none';
+  merged.lightFx = HE.normalizeSkinOptionId(merged.lightFx, LEGACY_LIGHT_MAP, HE.SS_LIGHT_FX, 'none');
   if (!HE.SS_HEADER_MOTIFS.some(x => x.id === merged.motif)) merged.motif = 'none';
   if (!HE.SS_ANIM_FX.some(x => x.id === merged.animFx)) merged.animFx = 'off';
   if (!['off', 'avatar', 'custom'].includes(merged.heroMode)) merged.heroMode = 'off';
@@ -960,10 +1021,13 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
   const paperFill = hasBgImg ? HE.hexToRgbaStr(pal.paper, alphaRatio) : pal.paper;
 
   const texDataUrl = HE.getProceduralPaperDataUrl(cfg.paperTex, pal.dark);
-  const lightGradientCss = HE.buildLightFxCss(cfg.lightFx, pal.dark);
-  const motifHtml = isSubPage ? '' : HE.buildAnimatedHeaderMotifHtml(cfg.motif, pal);
+  const goboDataUrl = HE.getProceduralGoboLightDataUrl(cfg.lightFx, pal.dark);
+  const candleCss = cfg.lightFx === 'candle'
+    ? (pal.dark ? 'radial-gradient(circle at 50% 42%, rgba(255,195,120,0.08) 0%, rgba(0,0,0,0.08) 56%, rgba(0,0,0,0.46) 100%)' : 'radial-gradient(circle at 50% 42%, rgba(255,248,228,0.32) 0%, rgba(110,78,48,0.03) 58%, rgba(58,38,20,0.18) 100%)')
+    : '';
+  const hasActiveMotif = !isSubPage && cfg.motif && cfg.motif !== 'none';
+  const motifHtml = hasActiveMotif ? HE.buildAnimatedHeaderMotifHtml(cfg.motif, pal) : '';
 
-  // ★ 关键画质修复：顶图层置于 z-index:4，彻底高于纸纹层(1)与光影层(2)，顶图永远 100% 清透原画直出绝不发雾发糊！
   const safeHeroCssUrl = heroUrl ? heroUrl.replace(/'/g, '%27').replace(/\)/g, '%29') : '';
   const vMaskCss = HE.buildSmoothFeatherMaskCss(cfg.heroFeather);
   const hScale = Number(cfg.heroScale || 100), posX = Number(cfg.heroPosX ?? 50), posY = Number(cfg.heroPos ?? 18), blurVal = Number(cfg.heroBlur || 0);
@@ -984,7 +1048,6 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     ? `<div class="he-hero-clip" data-hero-url="${HE.escapeHtml(heroUrl)}" data-hero-scale="${hScale}" data-hero-posx="${posX}" data-hero-pos="${posY}" data-hero-feather="${cfg.heroFeather}" data-hero-blur="${blurVal}" style="width:100%; height:${cfg.heroHeight}px; overflow:hidden; position:relative; z-index:4; margin-bottom:${overlapBottom}px; ${vMaskCss}"><div class="he-hero-box" style="${innerBoxStyle}"></div></div>`
     : '';
 
-  // 有顶图时采用杂志零白边出血设计（去掉外围死板灰边），视觉张力直接拉满！
   const outerPadCss = safeHeroCssUrl ? 'padding:0; border-radius:8px;' : `background:${pal.bg}; padding:8px; border-radius:8px;`;
   const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-ff:${safeTitleStack}; --he-title-fw:${titleFw}; --he-paper:${paperFill}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
 
@@ -996,18 +1059,32 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     ? `<blockquote class="he-page-unit he-prose-epigraph" style="font-family:${safeStack}; font-size:${(sizeObj.px * 0.90).toFixed(1)}px; line-height:1.8; color:${pal.sub}; border-left:2.5px solid ${pal.accent}; padding:4px 0 4px 14px; margin:0 0 22px 0;">${HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules).replace(/\n/g, '<br/>')}</blockquote>`
     : '';
 
+  // 实体纸张四周边框微米级压边厚度内阴影（让纸张立刻告别扁平塑料感）
+  const paperEdgeInset = cfg.paperTex !== 'flat'
+    ? (pal.dark ? 'inset 0 0 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06), ' : 'inset 0 0 26px rgba(92,68,44,0.11), inset 0 1px 0 rgba(255,255,255,0.65), ')
+    : '';
+
   const wrapCardShell = (radiusPx, shadowStr, innerHtml) => {
-    const texOverlayHtml = texDataUrl ? `<div class="he-tex-overlay" data-tex-id="${cfg.paperTex}" data-tex-dark="${pal.dark ? '1' : '0'}" style="position:absolute; inset:0; background-image:url('${texDataUrl}'); background-repeat:repeat; background-size:160px 160px; pointer-events:none; z-index:1;"></div>` : '';
-    const lightOverlayHtml = lightGradientCss ? `<div class="he-light-overlay" data-light-id="${cfg.lightFx}" data-light-dark="${pal.dark ? '1' : '0'}" style="position:absolute; inset:0; background-image:${lightGradientCss}; pointer-events:none; z-index:2;"></div>` : '';
+    const texOverlayHtml = texDataUrl ? `<div class="he-tex-overlay" data-tex-id="${cfg.paperTex}" data-tex-dark="${pal.dark ? '1' : '0'}" style="position:absolute; inset:0; background-image:url('${texDataUrl}'); background-repeat:repeat; background-size:240px 240px; pointer-events:none; z-index:1;"></div>` : '';
+    let lightOverlayHtml = '';
+    if (goboDataUrl) {
+      const bgSizeCss = cfg.lightFx === 'bamboo' ? '480px auto' : '100% 680px';
+      const bgRepCss = cfg.lightFx === 'bamboo' ? 'no-repeat' : 'repeat-y';
+      const bgPosCss = cfg.lightFx === 'bamboo' ? 'right top' : 'center top';
+      lightOverlayHtml = `<div class="he-light-overlay" data-light-id="${cfg.lightFx}" data-light-dark="${pal.dark ? '1' : '0'}" style="position:absolute; inset:0; background-image:url('${goboDataUrl}'); background-size:${bgSizeCss}; background-repeat:${bgRepCss}; background-position:${bgPosCss}; pointer-events:none; z-index:2;"></div>`;
+    } else if (candleCss) {
+      lightOverlayHtml = `<div class="he-light-overlay" data-light-id="candle" data-light-dark="${pal.dark ? '1' : '0'}" style="position:absolute; inset:0; background-image:${candleCss}; pointer-events:none; z-index:2;"></div>`;
+    }
     const finalRad = safeHeroCssUrl ? 8 : radiusPx;
+    const combinedShadow = paperEdgeInset + shadowStr;
     if (!hasBgImg) {
-      return `<div class="he-card-shell" data-paper-hex="${pal.paper}" style="position:relative; background-color:${pal.paper}; color:${pal.text}; border:1px solid ${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${shadowStr};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
+      return `<div class="he-card-shell" data-paper-hex="${pal.paper}" data-has-inset="${cfg.paperTex !== 'flat' ? '1' : '0'}" data-is-dark="${pal.dark ? '1' : '0'}" style="position:relative; background-color:${pal.paper}; color:${pal.text}; border:1px solid ${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${combinedShadow};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
     }
     const safeBgCssUrl = bgUrl.replace(/'/g, '%27').replace(/\)/g, '%29');
     let bgSizeVal = `${cfg.bgScale}% auto`, bgRepVal = 'repeat';
     if (cfg.bgRepeat === 'cover') { bgSizeVal = 'cover'; bgRepVal = 'no-repeat'; }
     else if (cfg.bgRepeat === 'top') { bgSizeVal = `${cfg.bgScale}% auto`; bgRepVal = 'no-repeat'; }
-    return `<div class="he-card-shell" data-bg-url="${HE.escapeHtml(bgUrl)}" data-bg-op="${cfg.bgOpacity}" data-bg-scale="${cfg.bgScale}" data-bg-rep="${cfg.bgRepeat}" data-paper-hex="${pal.paper}" style="position:relative; background-color:${pal.paper}; background-image:linear-gradient(${paperFill}, ${paperFill}), url('${safeBgCssUrl}'); background-size:100% 100%, ${bgSizeVal}; background-repeat:no-repeat, ${bgRepVal}; background-position:center top, center top; color:${pal.text}; border:1px solid ${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${shadowStr};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
+    return `<div class="he-card-shell" data-bg-url="${HE.escapeHtml(bgUrl)}" data-bg-op="${cfg.bgOpacity}" data-bg-scale="${cfg.bgScale}" data-bg-rep="${cfg.bgRepeat}" data-paper-hex="${pal.paper}" data-has-inset="${cfg.paperTex !== 'flat' ? '1' : '0'}" data-is-dark="${pal.dark ? '1' : '0'}" style="position:relative; background-color:${pal.paper}; background-image:linear-gradient(${paperFill}, ${paperFill}), url('${safeBgCssUrl}'); background-size:100% 100%, ${bgSizeVal}; background-repeat:no-repeat, ${bgRepVal}; background-position:center top, center top; color:${pal.text}; border:1px solid ${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${combinedShadow};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
   };
 
   if (cfg.layout === 'guofeng_poster') {
@@ -1016,7 +1093,8 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     const tiles = Array.from(cleanKanji.slice(0, 3) || '岁华录');
     const tileBadges = tiles.map((ch, i) => `<span style="display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; background:${i === 0 ? pal.accent : 'transparent'}; color:${i === 0 ? pal.paper : pal.accent}; border:1px solid ${pal.accent}; font-size:11.5px; font-weight:600;">${HE.escapeHtml(ch)}</span>`).join('');
     const bigGhostChar = HE.escapeHtml(cleanKanji ? cleanKanji.slice(-1) : '卷');
-    const cloudSvg = `<svg width="96" height="22" viewBox="0 0 110 26" fill="none" stroke="${pal.accent}" stroke-width="1.1" opacity="0.58"><path d="M6 18c14-10 24 4 38-6s22-8 36 2 16 2 24-3"/><circle cx="78" cy="7" r="2" fill="${pal.accent}" stroke="none"/></svg>`;
+    // ★ 开启了任何顶饰时，自动隐藏小云纹，彻底避免图 3 双线打架！
+    const cloudSvg = hasActiveMotif ? '' : `<svg width="88" height="20" viewBox="0 0 110 26" fill="none" stroke="${pal.accent}" stroke-width="1.05" opacity="0.52"><path d="M8 18c14-9 24 3 38-5s22-7 36 2 16 2 22-2"/></svg>`;
     const headerBlock = isSubPage
       ? `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid ${pal.border}; padding-bottom:8px; margin-bottom:20px; font-size:11.5px; color:${pal.sub};"><span>《${HE.escapeHtml(rawTitle)}》</span><span>第 ${pagedSliceInfo.pageIdx + 1} / ${pagedSliceInfo.totalPages} 页</span></div>`
       : `${motifHtml}<div style="position:relative; padding-bottom:18px; margin-bottom:22px; border-bottom:1.5px solid ${pal.border};"><span class="he-wm-char" style="position:absolute; right:0; top:-12px; font-size:104px; line-height:1; color:${pal.accent}; opacity:0.09;">${bigGhostChar}</span><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;"><div style="display:inline-flex; gap:4px;">${tileBadges}</div><span style="font-size:11.5px; color:${pal.sub}; letter-spacing:0.14em;">${showAttr ? `${charName} · 谨封` : timeStr}</span></div><div class="he-prose-zone" style="position:relative; z-index:2;"><h3 class="he-prose-title" style="${titleInlineBase} font-size:${(sizeObj.px * 1.66).toFixed(1)}px; letter-spacing:0.1em; margin-bottom:10px;">${titleStyled}</h3><div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">${meta.coords ? `<span style="font-size:${(sizeObj.px * 0.8).toFixed(1)}px; color:${pal.accent}; letter-spacing:0.06em;">✦ ${HE.escapeHtml(meta.coords)}</span>` : `<span></span>`}${cloudSvg}</div></div></div>${tagsRowHtml}${epigraphHtml}`;
@@ -1159,7 +1237,7 @@ HE.extractPlainTextFromHtml = function (rawContent) {
 };
 
 // =========================================================================
-// 单张完整超清 Canvas 2D 直绘引擎（绝不擅自切分连弹下载！满血锐度 + 原画级顶图）
+// 四、单张完整超清 Canvas 2D 直绘引擎（1:1 导出纸浆肌理、压边纸厚、具象百叶/竹影与天顶圆弧裁剪！）
 // =========================================================================
 
 function loadImageForCanvas(urlStr) {
@@ -1209,8 +1287,6 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
   const fullH = Math.max(160, Math.ceil(rootRect.height || 600));
   const totalW = w + pad * 2;
   const totalH = fullH + pad * 2;
-
-  // ★ 单张完整不切页！中短篇直出 3.0x 超清，超长篇在安卓 15600px 硬件上限内取最高清晰倍率（绝不切碎连弹多次保存！）
   const scale = Math.max(1.8, Math.min(3.0, Number((15600 / Math.max(totalW, totalH)).toFixed(2))));
 
   const imgMemo = new Map();
@@ -1247,8 +1323,7 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
     const tag = el.tagName.toLowerCase();
 
     if (el.classList?.contains('he-tex-overlay')) {
-      const texId = el.getAttribute('data-tex-id');
-      const isDark = el.getAttribute('data-tex-dark') === '1';
+      const texId = el.getAttribute('data-tex-id'), isDark = el.getAttribute('data-tex-dark') === '1';
       const texIm = await getCachedImg(HE.getProceduralPaperDataUrl(texId, isDark));
       if (texIm) {
         const pat = c2d.createPattern(texIm, 'repeat');
@@ -1258,25 +1333,25 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
     } else if (el.classList?.contains('he-light-overlay')) {
       const lid = el.getAttribute('data-light-id'), isDark = el.getAttribute('data-light-dark') === '1';
       c2d.save();
-      if (lid === 'sunbeam') {
-        const g = c2d.createLinearGradient(bx, by, bx + bw, by + bh * 0.75);
-        g.addColorStop(0, isDark ? 'rgba(255,232,190,0.06)' : 'rgba(255,252,240,0.34)');
-        g.addColorStop(0.38, isDark ? 'rgba(0,0,0,0.14)' : 'rgba(90,68,45,0.055)');
-        g.addColorStop(0.60, isDark ? 'rgba(255,235,200,0.05)' : 'rgba(255,250,235,0.25)');
-        g.addColorStop(1, isDark ? 'rgba(0,0,0,0.22)' : 'rgba(70,52,35,0.085)');
+      traceRoundedRect(c2d, bx, by, bw, bh, bRad);
+      c2d.clip();
+      if (lid === 'candle') {
+        const g = c2d.createRadialGradient(bx + bw * 0.5, by + bh * 0.42, bw * 0.1, bx + bw * 0.5, by + bh * 0.5, Math.max(bw, bh) * 0.72);
+        g.addColorStop(0, isDark ? 'rgba(255,195,120,0.08)' : 'rgba(255,248,228,0.32)');
+        g.addColorStop(0.58, 'rgba(0,0,0,0)');
+        g.addColorStop(1, isDark ? 'rgba(0,0,0,0.46)' : 'rgba(58,38,20,0.18)');
         c2d.fillStyle = g; c2d.fillRect(bx, by, bw, bh);
-      } else if (lid === 'candle') {
-        const g = c2d.createRadialGradient(bx + bw * 0.5, by + bh * 0.45, bw * 0.1, bx + bw * 0.5, by + bh * 0.5, Math.max(bw, bh) * 0.72);
-        g.addColorStop(0, isDark ? 'rgba(255,195,120,0.06)' : 'rgba(255,245,220,0.22)');
-        g.addColorStop(0.6, 'rgba(0,0,0,0)');
-        g.addColorStop(1, isDark ? 'rgba(0,0,0,0.36)' : 'rgba(65,42,24,0.13)');
-        c2d.fillStyle = g; c2d.fillRect(bx, by, bw, bh);
-      } else if (lid === 'moonlight') {
-        const g = c2d.createLinearGradient(bx + bw, by, bx, by + bh);
-        g.addColorStop(0, isDark ? 'rgba(175,210,255,0.07)' : 'rgba(235,246,255,0.35)');
-        g.addColorStop(0.5, 'rgba(0,0,0,0)');
-        g.addColorStop(1, isDark ? 'rgba(0,0,0,0.28)' : 'rgba(40,60,88,0.08)');
-        c2d.fillStyle = g; c2d.fillRect(bx, by, bw, bh);
+      } else {
+        const goboIm = await getCachedImg(HE.getProceduralGoboLightDataUrl(lid, isDark));
+        if (goboIm) {
+          if (lid === 'bamboo') {
+            const dw = Math.min(bw, 480), dh = dw * (goboIm.naturalHeight / (goboIm.naturalWidth || 1));
+            c2d.drawImage(goboIm, bx + bw - dw, by, dw, dh);
+          } else {
+            const dh = 680;
+            for (let yy = by; yy < by + bh; yy += dh) c2d.drawImage(goboIm, bx, yy, bw, dh);
+          }
+        }
       }
       c2d.restore();
       continue;
@@ -1315,8 +1390,7 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
         off.height = Math.max(2, Math.round(bh * scale));
         const octx = off.getContext('2d');
         octx.scale(scale, scale);
-        octx.imageSmoothingEnabled = true;
-        octx.imageSmoothingQuality = 'high';
+        octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
 
         const hScale = parseFloat(el.getAttribute('data-hero-scale')) || 100;
         const posX = (parseFloat(el.getAttribute('data-hero-posx') ?? 50)) / 100;
@@ -1376,9 +1450,20 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
         const svgXml = new XMLSerializer().serializeToString(svgClone).replace(/currentColor/g, cs.color || '#888');
         const svgIm = await getCachedImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgXml));
         if (svgIm) {
-          const pOp = el.parentElement ? (parseFloat(window.getComputedStyle(el.parentElement).opacity) || 1) : 1;
-          c2d.save(); c2d.globalAlpha = (parseFloat(cs.opacity) || 1) * pOp;
-          c2d.drawImage(svgIm, bx, by, bw, bh); c2d.restore();
+          const pEl = el.parentElement;
+          const pCs = pEl ? window.getComputedStyle(pEl) : null;
+          const pOp = pCs ? (parseFloat(pCs.opacity) || 1) : 1;
+          c2d.save();
+          // 还原半圆天顶穹顶仪父级 overflow:hidden 裁剪
+          if (pEl && pCs && pCs.overflow === 'hidden') {
+            const pr = pEl.getBoundingClientRect();
+            c2d.beginPath();
+            c2d.rect(pr.left - rootRect.left + pad, pr.top - rootRect.top + pad, pr.width, pr.height);
+            c2d.clip();
+          }
+          c2d.globalAlpha = (parseFloat(cs.opacity) || 1) * pOp;
+          c2d.drawImage(svgIm, bx, by, bw, bh);
+          c2d.restore();
         }
       } catch (_) {}
       continue;
@@ -1408,6 +1493,25 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
         }
         c2d.restore();
       }
+    }
+
+    // 导出实体纸张四周边框压边厚度微暗角
+    if (el.classList?.contains('he-card-shell') && el.getAttribute('data-has-inset') === '1') {
+      const isDark = el.getAttribute('data-is-dark') === '1';
+      const edgeCol = isDark ? 'rgba(0,0,0,0.28)' : 'rgba(92,68,44,0.085)';
+      c2d.save();
+      traceRoundedRect(c2d, bx, by, bw, bh, bRad);
+      c2d.clip();
+      const ew = 18;
+      const gTop = c2d.createLinearGradient(0, by, 0, by + ew); gTop.addColorStop(0, edgeCol); gTop.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = gTop; c2d.fillRect(bx, by, bw, ew);
+      const gBot = c2d.createLinearGradient(0, by + bh, 0, by + bh - ew); gBot.addColorStop(0, edgeCol); gBot.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = gBot; c2d.fillRect(bx, by + bh - ew, bw, ew);
+      const gL = c2d.createLinearGradient(bx, 0, bx + ew, 0); gL.addColorStop(0, edgeCol); gL.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = gL; c2d.fillRect(bx, by, ew, bh);
+      const gR = c2d.createLinearGradient(bx + bw, 0, bx + bw - ew, 0); gR.addColorStop(0, edgeCol); gR.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = gR; c2d.fillRect(bx + bw - ew, by, ew, bh);
+      c2d.restore();
     }
 
     const bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
@@ -1511,7 +1615,7 @@ HE.downloadStandaloneHtmlCard = function (storyObj, forceSkinOverride, tempSkinC
   if (eff.cfg.layout === 'guofeng_poster') { const zm = allFonts.find(x => x.id === 'zhimang'); if (zm?.url) urlSet.add(zm.url); }
   (eff.cfg.spanRules || []).forEach(r => { const fo = allFonts.find(x => x.id === r.font); if (fo?.url) urlSet.add(fo.url); });
   const links = Array.from(urlSet).map(u => `<link rel="stylesheet" href="${HE.escapeHtml(u)}"/>`).join('');
-  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${HE.escapeHtml(storyObj?.title || '心语回响特刊')}</title>${links}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.35!important;word-break:break-word!important;}.he-serif-num{font-family:'Cinzel',Georgia,serif!important;line-height:0.92!important;}.he-redact-bar{background:#222;color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:rgba(180,90,70,0.18);color:#984b3e;}</style></head><body style="background:${outerBg};margin:0;padding:20px 10px;" onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
+  const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${HE.escapeHtml(storyObj?.title || '心语回响特刊')}</title>${links}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.35!important;word-break:break-word!important;}.he-serif-num{font-family:'Cinzel',Georgia,serif!important;line-height:0.92!important;}.he-redact-bar{background:#222;color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:rgba(180,90,70,0.18);color:#984b3e;}@keyframes he-spin-cw{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes he-spin-ccw{from{transform:rotate(360deg)}to{transform:rotate(0deg)}}@keyframes he-pulse-glow{0%,100%{opacity:.48;transform:scale(.96)}50%{opacity:.98;transform:scale(1.04)}}.he-anim-cw{transform-origin:50% 50%;animation:he-spin-cw 32s linear infinite}.he-anim-fast-cw{transform-origin:50% 50%;animation:he-spin-cw 14s linear infinite}.he-anim-ccw{transform-origin:50% 50%;animation:he-spin-ccw 40s linear infinite}.he-anim-pulse{transform-origin:50% 50%;animation:he-pulse-glow 4.2s ease-in-out infinite}</style></head><body style="background:${outerBg};margin:0;padding:20px 10px;" onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
   const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `心语特刊_${(storyObj?.title || '纪念卡').replace(/[\\/:*?"<>|]/g, '_')}_${Date.now()}.html`;
