@@ -701,8 +701,7 @@ HE.buildAnimatedHeaderMotifHtml = function (motifId, pal) {
   return '';
 };
 // === [he_render.js 上篇结束！回复“继续”获取下篇即可完整闭合] ===
-  
-// === [he_render.js 下篇起点：紧接上篇末尾粘贴（无缝百叶/竹影渲染 + 超清导图闭合）] ===
+  // === [he_render.js 下篇起点：紧接上篇末尾粘贴（无缝百叶/竹影渲染 + 超清导图闭合）] ===
 
 HE.applyCustomSpanRulesToHtml = function (htmlStr, spanRules, pal) {
   if (!htmlStr || !Array.isArray(spanRules) || !spanRules.length) return htmlStr;
@@ -712,17 +711,21 @@ HE.applyCustomSpanRulesToHtml = function (htmlStr, spanRules, pal) {
     const targetTxt = HE.escapeHtml(String(rule?.text || '').trim());
     if (!targetTxt) return;
     const fObj = (rule.font && rule.font !== 'same') ? allFonts.find(x => x.id === rule.font) : null;
-    const ffCss = fObj ? `font-family:${String(fObj.stack).replace(/"/g, "'")} !important;` : ''; const sc = parseFloat(rule.scale); const fsCss = (!isNaN(sc) && sc !== 1) ? `font-size:${sc.toFixed(2)}em !important; line-height:1.28 !important;` : '';
+    const ffCss = fObj ? ('font-family:' + String(fObj.stack).replace(/"/g, "'") + ' !important;') : '';
+    const sc = parseFloat(rule.scale);
+    const fsCss = (!isNaN(sc) && sc !== 1) ? ('font-size:' + sc.toFixed(2) + 'em !important; line-height:1.28 !important;') : '';
     let colVal = '';
     if (rule.color === 'accent') colVal = pal.accent;
     else if (rule.color === 'sub') colVal = pal.sub;
     else if (rule.color === 'ink') colVal = pal.text;
     else if (rule.color && rule.color.startsWith('#')) colVal = rule.color;
-    const colCss = colVal ? `color:${colVal} !important; -webkit-text-fill-color:${colVal} !important;` : '';
-    const openTag = `<span class="he-custom-span" style="${ffCss} ${fsCss} ${colCss} display:inline; vertical-align:baseline;">`;
+    const colCss = colVal ? ('color:' + colVal + ' !important; -webkit-text-fill-color:' + colVal + ' !important;') : '';
+    const openTag = '<span class="he-custom-span" style="' + ffCss + ' ' + fsCss + ' ' + colCss + ' display:inline; vertical-align:baseline;">';
     const segments = out.split(/(<[^>]+>)/g);
     for (let i = 0; i < segments.length; i += 2) {
-      if (segments[i] && segments[i].includes(targetTxt)) segments[i] = segments[i].split(targetTxt).join(`${openTag}${targetTxt}</span>`);
+      if (segments[i] && segments[i].includes(targetTxt)) {
+        segments[i] = segments[i].split(targetTxt).join(openTag + targetTxt + '</span>');
+      }
     }
     out = segments.join('');
   });
@@ -731,21 +734,24 @@ HE.applyCustomSpanRulesToHtml = function (htmlStr, spanRules, pal) {
 
 HE.formatInlineLiteraryMarks = function (rawLine, pal, spanRules) {
   let s = HE.escapeHtml(rawLine);
-  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, `<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原">$1</span>`);
-  s = s.replace(/~~([\s\S]+?)~~/g, `<span data-he-strike="${HE.escapeHtml(pal.accent)}" style="text-decoration:line-through !important; text-decoration-color:${pal.accent} !important; text-decoration-thickness:1.3px !important; color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; opacity:0.88; padding:0 2px;">$1</span>`);
-  s = s.replace(/==([\s\S]+?)==/g, `<span data-he-mark="${HE.escapeHtml(pal.mark)}" style="background:linear-gradient(180deg, transparent 56%, ${pal.mark} 56%) !important; color:${pal.text} !important; -webkit-text-fill-color:${pal.text} !important; padding:0 2px; border-radius:2px;">$1</span>`);
-  s = s.replace(/\*\*([\s\S]+?)\*\*/g, `<strong style="color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; font-weight:600;">$1</strong>`);
-  const sideReg = new RegExp('\\[(?:侧批\vert{}批注\vert{}眉批\vert{}批)\\s*[:：]\\s*([\\s\\S]+?)\\]', 'g');
-  s = s.replace(sideReg, `<span class="he-side-note" style="display:inline-block; color:${pal.accent} !important; -webkit-text-fill-color:${pal.accent} !important; border:1px solid ${pal.border} !important; background:${pal.mark} !important; font-size:0.84em; line-height:1.4; padding:1px 7px; margin:0 4px; border-radius:3px;">✦ $1</span>`);
-  s = s.replace(/\*([^*\n]+)\*/g, `<em style="color:${pal.sub} !important; -webkit-text-fill-color:${pal.sub} !important; font-style:italic;">$1</em>`);
+  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, '<span class="he-redact-bar" data-he-redact="1" title="点击刮开/还原">$1</span>');
+  s = s.replace(/~~([\s\S]+?)~~/g, '<span data-he-strike="' + HE.escapeHtml(pal.accent) + '" style="text-decoration:line-through !important; text-decoration-color:' + pal.accent + ' !important; text-decoration-thickness:1.3px !important; color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; opacity:0.88; padding:0 2px;">$1</span>');
+  s = s.replace(/==([\s\S]+?)==/g, '<span data-he-mark="' + HE.escapeHtml(pal.mark) + '" style="background:linear-gradient(180deg, transparent 56%, ' + pal.mark + ' 56%) !important; color:' + pal.text + ' !important; -webkit-text-fill-color:' + pal.text + ' !important; padding:0 2px; border-radius:2px;">$1</span>');
+  s = s.replace(/\*\*([\s\S]+?)\*\*/g, '<strong style="color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; font-weight:600;">$1</strong>');
+  s = s.replace(/\[(?:侧批\vert{}批注\vert{}眉批\vert{}批)\s*[:：]\s*([\s\S]+?)\]/g, '<span class="he-side-note" style="display:inline-block; color:' + pal.accent + ' !important; -webkit-text-fill-color:' + pal.accent + ' !important; border:1px solid ' + pal.border + ' !important; background:' + pal.mark + ' !important; font-size:0.84em; line-height:1.4; padding:1px 7px; margin:0 4px; border-radius:3px;">✦ $1</span>');
+  s = s.replace(/\*([^*\n]+)\*/g, '<em style="color:' + pal.sub + ' !important; -webkit-text-fill-color:' + pal.sub + ' !important; font-style:italic;">$1</em>');
   return HE.applyCustomSpanRulesToHtml(s, spanRules, pal);
 };
 
 HE.parseStoryMetaAndBody = function (storyObj) {
   let raw = String(storyObj?.content || '').trim();
-  const meta = { coords: String(storyObj?.meta?.coords || '').trim(), tags: String(storyObj?.meta?.tags || '').trim(), epigraph: String(storyObj?.meta?.epigraph || '').trim() };
+  const meta = {
+    coords: String(storyObj?.meta?.coords || '').trim(),
+    tags: String(storyObj?.meta?.tags || '').trim(),
+    epigraph: String(storyObj?.meta?.epigraph || '').trim()
+  };
   const pullComment = (key, targetField) => {
-    const reg = new RegExp(`<!--\\s*${key}\\s*[:：]\\s*([\\s\\S]*?)-->`, 'gi');
+    const reg = new RegExp('<!--\\s*' + key + '\\s*[:：]\\s*([\\s\\S]*?)-->', 'gi');
     raw = raw.replace(reg, (_, val) => {
       const clean = String(val || '').replace(/[\r\n<>]/g, '').trim();
       if (clean && !meta[targetField]) meta[targetField] = clean;
@@ -753,14 +759,17 @@ HE.parseStoryMetaAndBody = function (storyObj) {
     });
   };
   raw = raw.replace(/<!--\s*(?:TITLE|AMBIENT)\s*[:：][\s\S]*?-->/gi, '');
-  pullComment('COORDS', 'coords'); pullComment('TAGS', 'tags'); pullComment('EPIGRAPH', 'epigraph');
+  pullComment('COORDS', 'coords');
+  pullComment('TAGS', 'tags');
+  pullComment('EPIGRAPH', 'epigraph');
   raw = raw.replace(/^```(?:html|xml|markdown|md)?\s*/i, '').replace(/```\s*$/i, '').trim();
   if (/<(?:div|p|span|table|section|article|style)\b/i.test(raw)) {
     raw = raw.replace(/<(?:del|s|strike)\b[^>]*>([\s\S]*?)<\/(?:del|s|strike)>/gi, '~~$1~~');
     raw = raw.replace(/<mark\b[^>]*>([\s\S]*?)<\/mark>/gi, '==$1==');
     raw = raw.replace(/<br\s*\/?>/gi, '\n');
     raw = raw.replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote)>/gi, '\n\n');
-    const tmp = document.createElement('div'); tmp.innerHTML = raw;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = raw;
     tmp.querySelectorAll('style, script').forEach(el => el.remove());
     raw = (tmp.innerText || tmp.textContent || '').trim();
   }
@@ -778,7 +787,9 @@ HE.parseStoryMetaAndBody = function (storyObj) {
       const qTxt = blk.replace(/^>\s*/gm, '').trim();
       if (i === 0 && !meta.epigraph) meta.epigraph = qTxt;
       else if (qTxt) bodyParas.push('>>WAISTBAND<<' + qTxt);
-    } else bodyParas.push(blk);
+    } else {
+      bodyParas.push(blk);
+    }
   });
   const tagList = meta.tags ? meta.tags.split(/[|｜/、，,]+/).map(t => t.trim()).filter(Boolean).slice(0, 4) : [];
   return { meta, tagList, bodyParas, plainText: cleanText };
@@ -790,21 +801,34 @@ HE.normalizeTextForSkinEngine = function (rawContent) {
 
 HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
   const gs = HE.state.globalSettings;
-  const allFonts = HE.getAllAvailableSkinFonts(), allPals = HE.getAllAvailablePalettes();
+  const allFonts = HE.getAllAvailableSkinFonts();
+  const allPals = HE.getAllAvailablePalettes();
   const defHeroMode = gs.ssHeroMode || (gs.ssShowHeroAvatar ? 'avatar' : 'off');
   const baseDefaults = {
     layout: gs.ssSkinLayout || 'guofeng_poster',
     palette: gs.ssSkinPalette || 'warm_book',
     customPalObj: gs.ssCustomPalObj ? JSON.parse(JSON.stringify(gs.ssCustomPalObj)) : null,
-    font: gs.ssSkinFont || 'chuxia', titleFont: gs.ssTitleFont || 'same', size: gs.ssSkinSize || 'md',
-    paperTex: gs.ssPaperTex || 'flat', lightFx: gs.ssLightFx || 'none',
-    motif: gs.ssHeaderMotif || 'none', animFx: gs.ssAnimFx || 'off',
-    showCharAttr: !!gs.ssShowCharAttr, heroMode: defHeroMode,
-    heroHeight: Number(gs.ssHeroHeight) || 260, heroScale: Number(gs.ssHeroScale) || 100,
-    heroPosX: Number(gs.ssHeroPosX ?? 50), heroPos: Number(String(gs.ssHeroPos ?? 18).replace('%', '')) || 18,
-    heroFeather: Number(gs.ssHeroFeather ?? 55), heroBlur: Number(gs.ssHeroBlur ?? 0), heroAssetId: gs.ssHeroAssetId || '',
-    bgMode: gs.ssBgMode || 'off', bgOpacity: typeof gs.ssBgOpacity === 'number' ? gs.ssBgOpacity : 85,
-    bgScale: Number(gs.ssBgScale) || 100, bgRepeat: gs.ssBgRepeat || 'repeat', bgAssetId: gs.ssBgAssetId || '',
+    font: gs.ssSkinFont || 'chuxia',
+    titleFont: gs.ssTitleFont || 'same',
+    size: gs.ssSkinSize || 'md',
+    paperTex: gs.ssPaperTex || 'flat',
+    lightFx: gs.ssLightFx || 'none',
+    motif: gs.ssHeaderMotif || 'none',
+    animFx: gs.ssAnimFx || 'off',
+    showCharAttr: !!gs.ssShowCharAttr,
+    heroMode: defHeroMode,
+    heroHeight: Number(gs.ssHeroHeight) || 260,
+    heroScale: Number(gs.ssHeroScale) || 100,
+    heroPosX: Number(gs.ssHeroPosX ?? 50),
+    heroPos: Number(String(gs.ssHeroPos ?? 18).replace('%', '')) || 18,
+    heroFeather: Number(gs.ssHeroFeather ?? 55),
+    heroBlur: Number(gs.ssHeroBlur ?? 0),
+    heroAssetId: gs.ssHeroAssetId || '',
+    bgMode: gs.ssBgMode || 'off',
+    bgOpacity: typeof gs.ssBgOpacity === 'number' ? gs.ssBgOpacity : 85,
+    bgScale: Number(gs.ssBgScale) || 100,
+    bgRepeat: gs.ssBgRepeat || 'repeat',
+    bgAssetId: gs.ssBgAssetId || '',
     spanRules: []
   };
   const stClone = storyObj?.skinCfg ? JSON.parse(JSON.stringify(storyObj.skinCfg)) : {};
@@ -826,7 +850,10 @@ HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
   merged.animFx = HE.normalizeSkinOptionId(merged.animFx, LEGACY_ANIM_MAP, HE.SS_ANIM_FX, 'off');
   if (!['off', 'avatar', 'custom'].includes(merged.heroMode)) merged.heroMode = 'off';
 
-  const clampInt = (v, minV, maxV, defV) => { const n = parseInt(String(v ?? '').replace('%', ''), 10); return isNaN(n) ? defV : Math.max(minV, Math.min(maxV, n)); };
+  const clampInt = (v, minV, maxV, defV) => {
+    const n = parseInt(String(v ?? '').replace('%', ''), 10);
+    return isNaN(n) ? defV : Math.max(minV, Math.min(maxV, n));
+  };
   merged.heroHeight = clampInt(merged.heroHeight, 60, 600, 260);
   merged.heroScale = clampInt(merged.heroScale, 50, 300, 100);
   merged.heroPosX = clampInt(merged.heroPosX, 0, 100, 50);
@@ -837,7 +864,8 @@ HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
 
   if (!['off', 'tavern', 'custom'].includes(merged.bgMode)) merged.bgMode = 'off';
   let op = Number(merged.bgOpacity);
-  if (isNaN(op)) op = 85; else if (op > 0 && op <= 1) op = Math.round(op * 100);
+  if (isNaN(op)) op = 85;
+  else if (op > 0 && op <= 1) op = Math.round(op * 100);
   merged.bgOpacity = Math.max(0, Math.min(100, Math.round(op)));
   merged.bgScale = clampInt(merged.bgScale, 20, 250, 100);
   if (!['repeat', 'cover', 'top'].includes(merged.bgRepeat)) merged.bgRepeat = 'repeat';
@@ -846,10 +874,14 @@ HE.getStoryEffectiveSkinCfg = function (storyObj, overrideCfg) {
   HE.ensureArtisticWebFontsLoaded(merged.font, merged.titleFont, merged.spanRules, merged.layout);
 
   const defaultWarmPal = HE.SS_PALETTES[1];
-  const palObj = (merged.palette === 'custom_live' && merged.customPalObj?.paper) ? merged.customPalObj : (allPals.find(x => x.id === merged.palette) || defaultWarmPal);
+  const palObj = (merged.palette === 'custom_live' && merged.customPalObj?.paper)
+    ? merged.customPalObj
+    : (allPals.find(x => x.id === merged.palette) || defaultWarmPal);
   const layoutObj = HE.SS_LAYOUTS.find(x => x.id === merged.layout) || HE.SS_LAYOUTS[0];
   const fontObj = allFonts.find(x => x.id === merged.font) || HE.BUILTIN_SS_FONTS[0];
-  const titleFontObj = (merged.titleFont && merged.titleFont !== 'same') ? (allFonts.find(x => x.id === merged.titleFont) || fontObj) : fontObj;
+  const titleFontObj = (merged.titleFont && merged.titleFont !== 'same')
+    ? (allFonts.find(x => x.id === merged.titleFont) || fontObj)
+    : fontObj;
   const sizeObj = HE.SS_SIZES.find(x => x.id === merged.size) || HE.SS_SIZES[2];
   return { cfg: merged, layoutObj, palObj, fontObj, titleFontObj, sizeObj };
 };
@@ -858,7 +890,8 @@ HE.renderSmartBodyParagraphs = function (bodyParas, pal, safeFontStack, safeTitl
   const total = bodyParas.length;
   const basePx = sizeObj?.px || 15.5;
   const baseLh = Math.max(2.0, (sizeObj?.lh || 1.96) + 0.06);
-  const negMargin = -(sidePadPx || 26);
+  const padNum = sidePadPx || 26;
+  const negMargin = -padNum;
   const basePStyle = `font-family:${safeFontStack}; font-size:${basePx}px; line-height:${baseLh}; color:${pal.text}; margin:0 0 1.22em 0; text-align:justify; letter-spacing:0.032em;`;
   let qAutoIdx = 0, secIdx = 0, firstProseSeen = false;
   const cnNums = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
@@ -867,26 +900,34 @@ HE.renderSmartBodyParagraphs = function (bodyParas, pal, safeFontStack, safeTitl
     const trimmed = p.trim();
     if (trimmed.startsWith('>>WAISTBAND<<')) {
       const qRaw = trimmed.slice(13).trim();
-      const qHtml = HE.formatInlineLiteraryMarks(qRaw, { text: pal.paper, sub: pal.paper, accent: pal.paper, border: pal.paper, mark: 'rgba(255,255,255,0.22)' }, spanRules).replace(/\n/g, '<br/>');
+      const invPal = { text: pal.paper, sub: pal.paper, accent: pal.paper, border: pal.paper, mark: 'rgba(255,255,255,0.22)' };
+      const qHtml = HE.formatInlineLiteraryMarks(qRaw, invPal, spanRules).replace(/\n/g, '<br/>');
       if (layoutId === 'guofeng_poster' || layoutId === 'editorial_poster' || layoutId === 'cyber_editorial') {
         const bgGhost = HE.escapeHtml(qRaw.replace(/[~=*_\[\]]/g, '').slice(0, 20));
-        return `<div class="he-page-unit he-waistband" style="position:relative; margin:1.8em ${negMargin}px; padding:20px${Math.abs(negMargin) + 6}px; background-color:${pal.accent}; color:${pal.paper}; overflow:hidden;"><div style="font-size:10.5px; opacity:0.16; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-bottom:5px; color:${pal.paper};">${bgGhost} ·${bgGhost}</div><div style="font-family:${safeTitleStack}; font-size:${(basePx * 1.08).toFixed(1)}px; line-height:1.8; text-align:center; font-weight:500; letter-spacing:0.09em; color:${pal.paper};">“ ${qHtml} ”</div><div style="font-size:10.5px; opacity:0.16; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-top:5px; text-align:right; color:${pal.paper};">${bgGhost} ·${bgGhost}</div></div>`;
+        return `<div class="he-page-unit he-waistband" style="position:relative; margin:1.8em ${negMargin}px; padding:20px${padNum + 6}px; background-color:${pal.accent}; color:${pal.paper}; overflow:hidden;"><div style="font-size:10.5px; opacity:0.16; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-bottom:5px; color:${pal.paper};">${bgGhost} ·${bgGhost}</div><div style="font-family:${safeTitleStack}; font-size:${(basePx * 1.08).toFixed(1)}px; line-height:1.8; text-align:center; font-weight:500; letter-spacing:0.09em; color:${pal.paper};">“ ${qHtml} ”</div><div style="font-size:10.5px; opacity:0.16; letter-spacing:0.4em; white-space:nowrap; overflow:hidden; margin-top:5px; text-align:right; color:${pal.paper};">${bgGhost} ·${bgGhost}</div></div>`;
       }
       return `<blockquote class="he-page-unit he-prose-epigraph" style="font-family:${safeFontStack}; font-size:${(basePx * 0.93).toFixed(1)}px; line-height:1.82; color:${pal.sub}; border-left:2.5px solid${pal.accent}; background:${pal.mark}; padding:9px 15px; margin:1.4em 0; border-radius:0 4px 4px 0;">${HE.formatInlineLiteraryMarks(qRaw, pal, spanRules).replace(/\n/g, '<br/>')}</blockquote>`;
     }
 
-    const singleLine = !trimmed.includes('\n'), plainLen = trimmed.replace(/[~=*_\[\]#]/g, '').length;
+    const singleLine = !trimmed.includes('\n');
+    const plainLen = trimmed.replace(/[~=*_\[\]#]/g, '').length;
     const secMatch = trimmed.match(/^#{2,3}\s+([\s\S]+)$/);
     if (secMatch) {
       secIdx++;
-      const rawSec = secMatch[1].trim(), secTitle = HE.formatInlineLiteraryMarks(rawSec, pal, spanRules);
+      const rawSec = secMatch[1].trim();
+      const secTitle = HE.formatInlineLiteraryMarks(rawSec, pal, spanRules);
       if (layoutId === 'guofeng_poster') {
         const hanzi = rawSec.replace(/[^\u4e00-\u9fa5]/g, '').replace(/^[壹贰叁肆伍陆柒捌玖一二三四五六七八九十]+/, '');
-        const wmChar = HE.escapeHtml(hanzi ? hanzi.charAt(0) : cnNums[(secIdx - 1) % 9]), stampNum = cnNums[(secIdx - 1) % 9];
+        const wmChar = HE.escapeHtml(hanzi ? hanzi.charAt(0) : cnNums[(secIdx - 1) % 9]);
+        const stampNum = cnNums[(secIdx - 1) % 9];
         return `<div class="he-page-unit" style="position:relative; margin:2.1em 0 1.15em 0; padding:12px 0 9px 0; border-bottom:1px solid ${pal.border};"><span class="he-wm-char" style="position:absolute; right:4px; top:-18px; font-size:78px; line-height:1; color:${pal.accent}; opacity:0.11;">${wmChar}</span><div style="display:flex; align-items:center; gap:10px; position:relative; z-index:2;"><span style="background-color:${pal.accent}; color:${pal.paper}; padding:2px 7px; border-radius:2px; font-size:11.5px; font-weight:600; letter-spacing:1px;">${stampNum}</span><div style="font-family:${safeTitleStack}; font-size:${(basePx * 1.18).toFixed(1)}px; font-weight:600; color:${pal.text}; letter-spacing:0.08em;">${secTitle}</div></div></div>`;
       }
-      if (layoutId === 'ancient_almanac') return `<div class="he-page-unit" style="margin:1.7em 0 1.05em 0; padding:7px 12px; border-top:1px solid ${pal.border}; border-bottom:1px solid${pal.border}; text-align:center; font-family:${safeTitleStack}; font-size:${(basePx * 1.08).toFixed(1)}px; color:${pal.accent}; letter-spacing:0.16em;">◇ ${secTitle} ◇</div>`;
-      if (layoutId === 'editorial_poster' || layoutId === 'midnight_qa') return `<div class="he-page-unit" style="margin:1.75em 0 1.05em 0; display:flex; align-items:center; gap:10px;"><span class="he-chrome-lock" style="background:${pal.text}; color:${pal.paper}; padding:2px 7px; border-radius:2px; font-size:10px; letter-spacing:1.2px; flex-shrink:0;">0${secIdx}</span><div style="flex:1; min-width:0; border-bottom:1px solid ${pal.border}; padding-bottom:4px; font-family:${safeTitleStack}; font-size:${(basePx * 1.10).toFixed(1)}px; font-weight:600; color:${pal.accent}; letter-spacing:0.05em;">${secTitle}</div></div>`;
+      if (layoutId === 'ancient_almanac') {
+        return `<div class="he-page-unit" style="margin:1.7em 0 1.05em 0; padding:7px 12px; border-top:1px solid ${pal.border}; border-bottom:1px solid${pal.border}; text-align:center; font-family:${safeTitleStack}; font-size:${(basePx * 1.08).toFixed(1)}px; color:${pal.accent}; letter-spacing:0.16em;">◇ ${secTitle} ◇</div>`;
+      }
+      if (layoutId === 'editorial_poster' || layoutId === 'midnight_qa') {
+        return `<div class="he-page-unit" style="margin:1.75em 0 1.05em 0; display:flex; align-items:center; gap:10px;"><span class="he-chrome-lock" style="background:${pal.text}; color:${pal.paper}; padding:2px 7px; border-radius:2px; font-size:10px; letter-spacing:1.2px; flex-shrink:0;">0${secIdx}</span><div style="flex:1; min-width:0; border-bottom:1px solid ${pal.border}; padding-bottom:4px; font-family:${safeTitleStack}; font-size:${(basePx * 1.10).toFixed(1)}px; font-weight:600; color:${pal.accent}; letter-spacing:0.05em;">${secTitle}</div></div>`;
+      }
       return `<div class="he-page-unit" style="margin:1.5em 0 0.95em 0; border-left:3px solid ${pal.accent}; padding-left:11px; font-family:${safeTitleStack}; font-size:${(basePx * 1.08).toFixed(1)}px; font-weight:600; color:${pal.accent};">${secTitle}</div>`;
     }
 
@@ -913,9 +954,11 @@ HE.renderSmartBodyParagraphs = function (bodyParas, pal, safeFontStack, safeTitl
     const isMetaHeader = singleLine && idx <= 3 && plainLen <= 34 && /^(?:立书人|立约人|检讨人|呈报|事由|时辰|地点|天气|时间|归档|抵押信物|附注)[:：]/.test(trimmed);
     if (isMetaHeader) return `<p class="he-page-unit he-prose-meta-p" style="font-family:${safeFontStack}; font-size:${(basePx * 0.92).toFixed(1)}px; line-height:1.68; color:${pal.sub}; margin:0 0 0.5em 0;">${HE.formatInlineLiteraryMarks(trimmed, pal, spanRules)}</p>`;
 
-    const isFirstProse = !firstProseSeen; firstProseSeen = true;
+    const isFirstProse = !firstProseSeen;
+    firstProseSeen = true;
     if (useDropCap && isFirstProse && plainLen > 8 && !/^[~=*\[「『“"（(]/.test(trimmed)) {
-      const fc = HE.escapeHtml(trimmed.charAt(0)), rest = HE.formatInlineLiteraryMarks(trimmed.slice(1), pal, spanRules).replace(/\n/g, '<br/>');
+      const fc = HE.escapeHtml(trimmed.charAt(0));
+      const rest = HE.formatInlineLiteraryMarks(trimmed.slice(1), pal, spanRules).replace(/\n/g, '<br/>');
       return `<p class="he-page-unit he-prose-p" style="${basePStyle}"><span class="he-drop-cap" style="float:left; font-family:${safeTitleStack}; font-size:${(basePx * 2.35).toFixed(1)}px; line-height:0.92; padding:3px 10px 2px 0; color:${pal.accent};">${fc}</span>${rest}</p>`;
     }
     return `<p class="he-page-unit he-prose-p" style="${basePStyle} ${useIndent ? 'text-indent:2em;' : ''}">${HE.formatInlineLiteraryMarks(trimmed, pal, spanRules).replace(/\n/g, '<br/>')}</p>`;
@@ -938,9 +981,10 @@ HE.tryRenderViaTavernRegex = function (storyObj, plainBody) {
 HE.buildSmoothFeatherMaskCss = function (featherPct) {
   const f = Math.max(0, Math.min(95, Number(featherPct ?? 55)));
   if (f <= 1) return '';
-  const s = Math.max(0, 100 - f), span = 100 - s;
-  const g = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) ${s.toFixed(1)}%, rgba(0,0,0,0.88) ${(s + span * 0.24).toFixed(1)}%, rgba(0,0,0,0.54) ${(s + span * 0.50).toFixed(1)}%, rgba(0,0,0,0.18) ${(s + span * 0.76).toFixed(1)}%, rgba(0,0,0,0.03) ${(s + span * 0.92).toFixed(1)}%, rgba(0,0,0,0) 100%)`;
-  return `-webkit-mask-image:${g} !important; mask-image:${g} !important;`;
+  const s = Math.max(0, 100 - f);
+  const span = 100 - s;
+  const g = 'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) ' + s.toFixed(1) + '%, rgba(0,0,0,0.88) ' + (s + span * 0.24).toFixed(1) + '%, rgba(0,0,0,0.54) ' + (s + span * 0.50).toFixed(1) + '%, rgba(0,0,0,0.18) ' + (s + span * 0.76).toFixed(1) + '%, rgba(0,0,0,0.03) ' + (s + span * 0.92).toFixed(1) + '%, rgba(0,0,0,0) 100%)';
+  return '-webkit-mask-image:' + g + ' !important; mask-image:' + g + ' !important;';
 };
 
 HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
@@ -957,19 +1001,64 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
   const showAttr = !!cfg.showCharAttr && !!rawChar;
   const timeStr = HE.escapeHtml((storyObj?.time || new Date().toLocaleDateString()).split(' ')[0]);
   const recNo = String(storyObj?.ts || 108).slice(-3);
-  const curYear = new Date().getFullYear(), nextYearShort = String(curYear + 1).slice(-2);
+  const curYear = new Date().getFullYear();
+  const nextYearShort = String(curYear + 1).slice(-2);
 
   const safeStack = String(fontObj.stack || 'serif').replace(/"/g, "'");
   const safeTitleStack = String(titleFontObj.stack || safeStack).replace(/"/g, "'");
   const titleFw = titleFontObj.titleWeight || 500;
-  const titleInlineBase = `font-family:${safeTitleStack}; font-size:${(sizeObj.px * 1.48).toFixed(1)}px; line-height:1.4; font-weight:${titleFw}; letter-spacing:0.06em; color:${pal.text}; margin:0 0 12px 0;`;  let heroUrl = ''; if (!isSubPage) { if (cfg.heroMode === 'avatar') heroUrl = HE.getActiveCharacterAvatarUrl(rawChar); else if (cfg.heroMode === 'custom') { const hList = HE.loadHeroAssets(), foundHero = hList.find(b => b.id === cfg.heroAssetId) \vert{}\vert{} hList[0]; if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl; } }  let bgUrl = ''; if (cfg.bgMode === 'tavern') bgUrl = HE.getActiveTavernBgUrl(); else if (cfg.bgMode === 'custom') { const bList = HE.loadBgAssets(), foundBg = bList.find(b => b.id === cfg.bgAssetId) \vert{}\vert{} bList[0]; if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl; } const hasBgImg = !!bgUrl; const alphaRatio = Math.max(0, Math.min(1, (cfg.bgOpacity ?? 85) / 100)); const paperFill = hasBgImg ? HE.hexToRgbaStr(pal.paper, alphaRatio) : pal.paper;  const texDataUrl = HE.getProceduralPaperDataUrl(cfg.paperTex, pal.dark, pal.accent); const hasActiveMotif = !isSubPage && cfg.motif && cfg.motif !== 'none'; const motifHtml = hasActiveMotif ? HE.buildAnimatedHeaderMotifHtml(cfg.motif, pal) : '';  const safeHeroCssUrl = heroUrl ? heroUrl.replace(/'/g, '\%27').replace(/\)/g, '\%29') : ''; const vMaskCss = HE.buildSmoothFeatherMaskCss(cfg.heroFeather); const hScale = Number(cfg.heroScale \vert{}\vert{} 100), posX = Number(cfg.heroPosX ?? 50), posY = Number(cfg.heroPos ?? 18), blurVal = Number(cfg.heroBlur || 0);
-  const overlapBottom = cfg.heroFeather > 15 ? -Math.round(Math.min(34, cfg.heroHeight * (cfg.heroFeather / 100) * 0.25)) : 0;  let innerBoxStyle = ''; if (hScale < 100) { const leftPct = ((100 - hScale) * (posX / 100)).toFixed(2); const sideMask = `linear-gradient(to right, rgba(0,0,0,0) 0\%, rgba(0,0,0,0.92) 13\%, rgba(0,0,0,1) 22\%, rgba(0,0,0,1) 78\%, rgba(0,0,0,0.92) 87\%, rgba(0,0,0,0) 100\%)`; innerBoxStyle = `width:${hScale}%; height:${cfg.heroHeight}px; margin-left:${leftPct}%; background-image:url('${safeHeroCssUrl}'); background-size:cover; background-position:50\%${posY}%; background-repeat:no-repeat; -webkit-mask-image:${sideMask} !important; mask-image:${sideMask} !important; ${blurVal > 0 ? `filter:blur(${blurVal}px);` : ''}`; } else { const zoomFactor = (hScale / 100) + (blurVal > 0 ? blurVal * 0.008 : 0);
-    const scaleCss = zoomFactor !== 1 ? `transform-origin:${posX}% ${posY}%; transform:scale(${zoomFactor.toFixed(3)});` : '';
-    innerBoxStyle = `width:100%; height:${cfg.heroHeight}px; background-image:url('${safeHeroCssUrl}'); background-size:cover; background-position:${posX}\%${posY}%; background-repeat:no-repeat; ${scaleCss}${blurVal > 0 ? `filter:blur(${blurVal}px);` : ''}`;
+  const titleInlineBase = `font-family:${safeTitleStack}; font-size:${(sizeObj.px * 1.48).toFixed(1)}px; line-height:1.4; font-weight:${titleFw}; letter-spacing:0.06em; color:${pal.text}; margin:0 0 12px 0;`;
+
+  let heroUrl = '';
+  if (!isSubPage) {
+    if (cfg.heroMode === 'avatar') {
+      heroUrl = HE.getActiveCharacterAvatarUrl(rawChar);
+    } else if (cfg.heroMode === 'custom') {
+      const hList = HE.loadHeroAssets();
+      const foundHero = hList.find(b => b.id === cfg.heroAssetId) || hList[0];
+      if (foundHero?.dataUrl) heroUrl = foundHero.dataUrl;
+    }
+  }
+
+  let bgUrl = '';
+  if (cfg.bgMode === 'tavern') {
+    bgUrl = HE.getActiveTavernBgUrl();
+  } else if (cfg.bgMode === 'custom') {
+    const bList = HE.loadBgAssets();
+    const foundBg = bList.find(b => b.id === cfg.bgAssetId) || bList[0];
+    if (foundBg?.dataUrl) bgUrl = foundBg.dataUrl;
+  }
+  const hasBgImg = !!bgUrl;
+  const alphaRatio = Math.max(0, Math.min(1, (cfg.bgOpacity ?? 85) / 100));
+  const paperFill = hasBgImg ? HE.hexToRgbaStr(pal.paper, alphaRatio) : pal.paper;
+
+  const texDataUrl = HE.getProceduralPaperDataUrl(cfg.paperTex, pal.dark, pal.accent);
+  const hasActiveMotif = !isSubPage && cfg.motif && cfg.motif !== 'none';
+  const motifHtml = hasActiveMotif ? HE.buildAnimatedHeaderMotifHtml(cfg.motif, pal) : '';
+
+  const safeHeroCssUrl = heroUrl ? heroUrl.replace(/'/g, '%27').replace(/\)/g, '%29') : '';
+  const vMaskCss = HE.buildSmoothFeatherMaskCss(cfg.heroFeather);
+  const hScale = Number(cfg.heroScale || 100);
+  const posX = Number(cfg.heroPosX ?? 50);
+  const posY = Number(cfg.heroPos ?? 18);
+  const blurVal = Number(cfg.heroBlur || 0);
+  const overlapBottom = cfg.heroFeather > 15 ? -Math.round(Math.min(34, cfg.heroHeight * (cfg.heroFeather / 100) * 0.25)) : 0;
+
+  let innerBoxStyle = '';
+  if (hScale < 100) {
+    const leftPct = ((100 - hScale) * (posX / 100)).toFixed(2);
+    const sideMask = 'linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.92) 13%, rgba(0,0,0,1) 22%, rgba(0,0,0,1) 78%, rgba(0,0,0,0.92) 87%, rgba(0,0,0,0) 100%)';
+    const bCss = blurVal > 0 ? ('filter:blur(' + blurVal + 'px);') : '';
+    innerBoxStyle = 'width:' + hScale + '%; height:' + cfg.heroHeight + 'px; margin-left:' + leftPct + '%; background-image:url(\'' + safeHeroCssUrl + '\'); background-size:cover; background-position:50% ' + posY + '%; background-repeat:no-repeat; -webkit-mask-image:' + sideMask + ' !important; mask-image:' + sideMask + ' !important; ' + bCss;
+  } else {
+    const zoomFactor = (hScale / 100) + (blurVal > 0 ? blurVal * 0.008 : 0);
+    const scaleCss = zoomFactor !== 1 ? ('transform-origin:' + posX + '% ' + posY + '%; transform:scale(' + zoomFactor.toFixed(3) + ');') : '';
+    const bCss = blurVal > 0 ? ('filter:blur(' + blurVal + 'px);') : '';
+    innerBoxStyle = 'width:100%; height:' + cfg.heroHeight + 'px; background-image:url(\'' + safeHeroCssUrl + '\'); background-size:cover; background-position:' + posX + '% ' + posY + '%; background-repeat:no-repeat; ' + scaleCss + ' ' + bCss;
   }
 
   const heroHtml = safeHeroCssUrl
-    ? `<div class="he-hero-clip" data-hero-url="${HE.escapeHtml(heroUrl)}" data-hero-scale="${hScale}" data-hero-posx="${posX}" data-hero-pos="${posY}" data-hero-feather="${cfg.heroFeather}" data-hero-blur="${blurVal}" style="width:100%; height:${cfg.heroHeight}px; overflow:hidden; position:relative; z-index:4; margin-bottom:${overlapBottom}px; ${vMaskCss}"><div class="he-hero-box" style="${innerBoxStyle}"></div></div>`
+    ? `<div class="he-hero-clip" data-hero-url="${HE.escapeHtml(heroUrl)}" data-hero-scale="${hScale}" data-hero-posx="${posX}" data-hero-pos="${posY}" data-hero-feather="${cfg.heroFeather}" data-hero-blur="${blurVal}" style="width:100\%; height:${cfg.heroHeight}px; overflow:hidden; position:relative; z-index:4; margin-bottom:${overlapBottom}px; ${vMaskCss}"><div class="he-hero-box" style="${innerBoxStyle}"></div></div>`
     : '';
 
   const outerPadCss = safeHeroCssUrl ? 'padding:0; border-radius:8px;' : `background:${pal.bg}; padding:8px; border-radius:8px;`; const stageVars = `--he-fs:${sizeObj.px}px; --he-lh:${sizeObj.lh}; --he-ff:${safeStack}; --he-title-ff:${safeTitleStack}; --he-title-fw:${titleFw}; --he-paper:${paperFill}; --he-ink:${pal.text}; --he-sub:${pal.sub}; --he-accent:${pal.accent}; --he-mark:${pal.mark}; --he-line:${pal.border};`;
@@ -982,7 +1071,6 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     ? `<blockquote class="he-page-unit he-prose-epigraph" style="font-family:${safeStack}; font-size:${(sizeObj.px * 0.90).toFixed(1)}px; line-height:1.8; color:${pal.sub}; border-left:2.5px solid ${pal.accent}; padding:4px 0 4px 14px; margin:0 0 22px 0;">${HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules).replace(/\n/g, '<br/>')}</blockquote>`
     : '';
 
-  // ★ 零脏阴影、0 接缝 CSS 无限百叶斜阳 & 首尾清雅水墨竹影
   const wrapCardShell = (radiusPx, shadowStr, innerHtml) => {
     const texOverlayHtml = texDataUrl
       ? `<div class="he-tex-overlay" data-tex-id="${cfg.paperTex}" data-tex-dark="${pal.dark ? '1' : '0'}" data-tex-acc="${pal.accent}" style="position:absolute; inset:0; background-image:url('${texDataUrl}'); background-repeat:repeat; background-size:220px 220px; pointer-events:none; z-index:1;"></div>`
@@ -1001,7 +1089,7 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     } else if (cfg.lightFx === 'candle') {
       const cCss = pal.dark
         ? 'radial-gradient(circle at 50% 42%, rgba(255,205,135,0.06) 0%, transparent 62%, rgba(0,0,0,0.34) 100%)'
-        : `radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, transparent 65%, ${HE.hexToRgbaStr(pal.accent, 0.085)} 100%)`;
+        : ('radial-gradient(circle at 50% 42%, rgba(255,255,255,0.45) 0%, transparent 65%, ' + HE.hexToRgbaStr(pal.accent, 0.085) + ' 100%)');
       lightOverlayHtml = `<div class="he-light-overlay" data-light-id="candle" data-light-dark="${pal.dark ? '1' : '0'}" data-light-acc="${pal.accent}" style="position:absolute; inset:0; background-image:${cCss}; pointer-events:none; z-index:2;"></div>`;
     }
 
@@ -1010,10 +1098,11 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
       return `<div class="he-card-shell" data-paper-hex="${pal.paper}" style="position:relative; background-color:${pal.paper}; color:${pal.text}; border:1px solid${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${shadowStr};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
     }
     const safeBgCssUrl = bgUrl.replace(/'/g, '%27').replace(/\)/g, '%29');
-    let bgSizeVal = `${cfg.bgScale}% auto`, bgRepVal = 'repeat';
+    let bgSizeVal = cfg.bgScale + '% auto';
+    let bgRepVal = 'repeat';
     if (cfg.bgRepeat === 'cover') { bgSizeVal = 'cover'; bgRepVal = 'no-repeat'; }
-    else if (cfg.bgRepeat === 'top') { bgSizeVal = `${cfg.bgScale}% auto`; bgRepVal = 'no-repeat'; }
-    return `<div class="he-card-shell" data-bg-url="${HE.escapeHtml(bgUrl)}" data-bg-op="${cfg.bgOpacity}" data-bg-scale="${cfg.bgScale}" data-bg-rep="${cfg.bgRepeat}" data-paper-hex="${pal.paper}" style="position:relative; background-color:${pal.paper}; background-image:linear-gradient(${paperFill}, ${paperFill}), url('${safeBgCssUrl}'); background-size:100% 100%, ${bgSizeVal}; background-repeat:no-repeat, ${bgRepVal}; background-position:center top, center top; color:${pal.text}; border:1px solid ${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${shadowStr};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
+    else if (cfg.bgRepeat === 'top') { bgSizeVal = cfg.bgScale + '% auto'; bgRepVal = 'no-repeat'; }
+    return `<div class="he-card-shell" data-bg-url="${HE.escapeHtml(bgUrl)}" data-bg-op="${cfg.bgOpacity}" data-bg-scale="${cfg.bgScale}" data-bg-rep="${cfg.bgRepeat}" data-paper-hex="${pal.paper}" style="position:relative; background-color:${pal.paper}; background-image:linear-gradient(${paperFill}, ${paperFill}), url('${safeBgCssUrl}'); background-size:100% 100%, ${bgSizeVal}; background-repeat:no-repeat, ${bgRepVal}; background-position:center top, center top; color:${pal.text}; border:1px solid${pal.border}; border-radius:${finalRad}px; overflow:hidden; box-shadow:${shadowStr};">${texOverlayHtml}${lightOverlayHtml}${heroHtml}${innerHtml}</div>`;
   };
 
   if (cfg.layout === 'guofeng_poster') {
@@ -1057,17 +1146,27 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
     const cleanPool = (showAttr ? rawChar : rawTitle).replace(/[^\u4e00-\u9fa5]/g, '');
     const sealTxt = HE.escapeHtml(cleanPool.length >= 2 ? cleanPool.slice(-2) : (cleanPool || '新元'));
     const paras = HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, true, false, cfg.spanRules, 'ancient_almanac', 22);
-    const topLeftNote = showAttr ? `${charName} · 手书` : '岁时私藏 · 谨封', topRightNote = meta.coords ? HE.escapeHtml(meta.coords) : '岁除守岁 · 新元吉日';
+    const topLeftNote = showAttr ? `${charName} · 手书` : '岁时私藏 · 谨封';
+    const topRightNote = meta.coords ? HE.escapeHtml(meta.coords) : '岁除守岁 · 新元吉日';
     const tagPillsAncient = (!isSubPage && tagList.length) ? `<div style="text-align:center; margin-bottom:18px; font-size:${(sizeObj.px * 0.8).toFixed(1)}px; color:${pal.sub}; letter-spacing:0.15em;">「 ${tagList.map(HE.escapeHtml).join(' · ')} 」</div>` : '';
     const inner = `<div style="position:relative; z-index:5; padding:10px;"><div style="border:2px solid ${pal.border}; padding:3px;"><div style="border:1px solid ${pal.border}; padding:28px 22px 26px;"><div class="he-prose-zone">${motifHtml}<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; padding-bottom:8px; margin-bottom:20px; border-bottom:1px solid ${pal.border}; font-size:${(sizeObj.px * 0.78).toFixed(1)}px; color:${pal.sub}; letter-spacing:0.08em;"><span>${topLeftNote}</span><span style="color:${pal.accent};">❖</span><span>${isSubPage ? `卷页 ${pagedSliceInfo.pageIdx + 1}/${pagedSliceInfo.totalPages}` : topRightNote}</span></div>${!isSubPage ? `<div style="text-align:center; margin-bottom:18px;"><h3 class="he-prose-title" style="${titleInlineBase} text-align:center; font-size:${(sizeObj.px * 1.54).toFixed(1)}px; letter-spacing:0.12em; margin-bottom:9px;">${titleStyled}</h3><span style="display:inline-block; padding:2px 9px; border:1px solid ${pal.accent}; color:${pal.accent}; font-size:11px; letter-spacing:3px; border-radius:2px;">${sealTxt}印</span></div>` : ''}${tagPillsAncient}${epigraphHtml}<div>${paras}</div><div style="margin-top:26px; padding-top:10px; border-top:1px solid ${pal.border}; text-align:center; font-size:${(sizeObj.px * 0.76).toFixed(1)}px; color:${pal.sub}; letter-spacing:0.22em;">—— 岁华新元 · 谨藏 ——</div></div></div></div></div>`;
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} ${outerPadCss}">${wrapCardShell(3, '0 8px 26px rgba(0,0,0,0.18)', inner)}</div></div>`;
   }
 
   if (cfg.layout === 'custom_tpl') {
-    if (HE.state.globalSettings.ssUseTavernRegex) { const regOut = HE.tryRenderViaTavernRegex(storyObj, plainText); if (regOut) return regOut; }
+    if (HE.state.globalSettings.ssUseTavernRegex) {
+      const regOut = HE.tryRenderViaTavernRegex(storyObj, plainText);
+      if (regOut) return regOut;
+    }
     let tpl = String(HE.state.globalSettings.ssCustomHtmlTpl || HE.DEFAULT_CUSTOM_SKIN_TPL);
     const bodyBuilt = motifHtml + tagsRowHtml + epigraphHtml + HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, false, false, cfg.spanRules, 'custom_tpl', 26);
-    tpl = tpl.replace(/\{\{title\}\}/gi, titleStyled).replace(/\{\{(?:char|charName|assistant)\}\}/gi, showAttr ? charName : '').replace(/\{\{avatar\}\}/gi, HE.escapeHtml(heroUrl || HE.getActiveCharacterAvatarUrl(rawChar) || '')).replace(/\{\{date\}\}/gi, timeStr).replace(/\{\{coords\}\}/gi, HE.escapeHtml(meta.coords || '')).replace(/\{\{epigraph\}\}/gi, meta.epigraph ? HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules) : '').replace(/\{\{body\}\}/gi, bodyBuilt);
+    tpl = tpl.replace(/\{\{title\}\}/gi, titleStyled)
+      .replace(/\{\{(?:char|charName|assistant)\}\}/gi, showAttr ? charName : '')
+      .replace(/\{\{avatar\}\}/gi, HE.escapeHtml(heroUrl || HE.getActiveCharacterAvatarUrl(rawChar) || ''))
+      .replace(/\{\{date\}\}/gi, timeStr)
+      .replace(/\{\{coords\}\}/gi, HE.escapeHtml(meta.coords || ''))
+      .replace(/\{\{epigraph\}\}/gi, meta.epigraph ? HE.formatInlineLiteraryMarks(meta.epigraph, pal, cfg.spanRules) : '')
+      .replace(/\{\{body\}\}/gi, bodyBuilt);
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars}">${HE.sanitizeTheaterHtml(tpl).replace(/^<div class="he-theater-sandbox">|<\/div>$/g, '')}</div></div>`;
   }
 
@@ -1081,13 +1180,15 @@ HE.renderLiterarySkinHtml = function (storyObj, overrideCfg, pagedSliceInfo) {
 
   if (cfg.layout === 'literary_page') {
     const paras = HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, true, false, cfg.spanRules, 'literary_page', 28);
-    const displayTitle = /^[《「]/.test(rawTitle) ? titleStyled : `《${titleStyled}》`, leftMeta = showAttr ? `${charName} · 手札` : `卷 · ${recNo}`;
+    const displayTitle = /^[《「]/.test(rawTitle) ? titleStyled : `《${titleStyled}》`;
+    const leftMeta = showAttr ? `${charName} · 手札` : `卷 · ${recNo}`;
     const inner = `<div style="position:relative; z-index:5; padding:36px 28px 32px;"><div class="he-prose-zone">${motifHtml}${!isSubPage ? `<h3 class="he-prose-title" style="${titleInlineBase} text-align:center; margin-bottom:14px;">${displayTitle}</h3>` : ''}<div style="border-top:1px solid ${pal.border}; border-bottom:1px solid ${pal.border}; padding:6px 4px; margin-bottom:22px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; font-size:${(sizeObj.px * 0.78).toFixed(1)}px; color:${pal.sub}; letter-spacing:0.08em;"><span>${leftMeta}</span><span>${HE.escapeHtml(meta.coords || timeStr)}</span></div>${tagsRowHtml}${epigraphHtml}<div>${paras}</div></div><div class="he-chrome-lock" style="margin-top:26px; text-align:center; color:${pal.sub}; letter-spacing:3px; opacity:0.8;">— ${isSubPage ? `${pagedSliceInfo.pageIdx + 1}/${pagedSliceInfo.totalPages}` : recNo} —</div></div>`;
     return `<div class="he-theater-sandbox"><div class="he-stage-wrap" style="${stageVars} ${outerPadCss}">${wrapCardShell(4, '0 8px 26px rgba(0,0,0,0.18)', inner)}</div></div>`;
   }
 
   if (cfg.layout === 'jiangnan') {
-    const cleanPool = (showAttr ? rawChar : rawTitle).replace(/[^\u4e00-\u9fa5]/g, ''), sealChar = HE.escapeHtml(cleanPool ? cleanPool.slice(-1) : '笺');
+    const cleanPool = (showAttr ? rawChar : rawTitle).replace(/[^\u4e00-\u9fa5]/g, '');
+    const sealChar = HE.escapeHtml(cleanPool ? cleanPool.slice(-1) : '笺');
     const paras = HE.renderSmartBodyParagraphs(bodyParas, pal, safeStack, safeTitleStack, sizeObj, true, false, cfg.spanRules, 'jiangnan', 28);
     const inkHorizonSvg = `<svg width="110" height="18" viewBox="0 0 120 20" fill="none" stroke="${pal.accent}" stroke-width="1" stroke-linecap="round" style="opacity:0.65;"><path d="M8 15c14-5 24-5 38 0s26 4 42-2 18-4 26-1"/></svg>`;
     const charSuffix = showAttr ? ` <span style="font-weight:300; color:${pal.border}; margin:0 4px;">｜</span> <span style="font-size:0.76em; color:${pal.accent};">${charName}</span>` : '';
@@ -1163,10 +1264,6 @@ HE.extractPlainTextFromHtml = function (rawContent) {
   return (tmp.innerText || tmp.textContent || '').trim();
 };
 
-// =========================================================================
-// 单张完整超清 Canvas 2D 直绘导图引擎（无缝斜阳矢量绘制 + 首尾竹影 + 零脏边）
-// =========================================================================
-
 function loadImageForCanvas(urlStr) {
   return new Promise(async (resolve, reject) => {
     if (!urlStr) { reject(new Error('empty url')); return; }
@@ -1212,7 +1309,8 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
   const pad = 12;
   const w = Math.max(320, Math.ceil(rootRect.width || 560));
   const fullH = Math.max(160, Math.ceil(rootRect.height || 600));
-  const totalW = w + pad * 2, totalH = fullH + pad * 2;
+  const totalW = w + pad * 2;
+  const totalH = fullH + pad * 2;
   const scale = Math.max(1.8, Math.min(3.0, Number((15600 / Math.max(totalW, totalH)).toFixed(2))));
 
   const imgMemo = new Map();
@@ -1233,7 +1331,7 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
   c2d.fillRect(0, 0, totalW, totalH);
 
   const allNodes = [sourceEl, ...Array.from(sourceEl.querySelectorAll('*'))];
-  const dashPattern = [3, 3];
+  const dashPattern = Array.of(3, 3);
 
   for (const el of allNodes) {
     if (el.classList?.contains('he-hero-box')) continue;
@@ -1242,13 +1340,16 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
     if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 0.5 || r.height < 0.5) continue;
-    const bx = r.left - rootRect.left + pad, by = r.top - rootRect.top + pad;
+    const bx = r.left - rootRect.left + pad;
+    const by = r.top - rootRect.top + pad;
     const bw = r.width, bh = r.height;
     const bRad = parseFloat(cs.borderTopLeftRadius) || 0;
     const tag = el.tagName.toLowerCase();
 
     if (el.classList?.contains('he-tex-overlay')) {
-      const texId = el.getAttribute('data-tex-id'), isDark = el.getAttribute('data-tex-dark') === '1', acc = el.getAttribute('data-tex-acc') || '';
+      const texId = el.getAttribute('data-tex-id');
+      const isDark = el.getAttribute('data-tex-dark') === '1';
+      const acc = el.getAttribute('data-tex-acc') || '';
       const texIm = await getCachedImg(HE.getProceduralPaperDataUrl(texId, isDark, acc));
       if (texIm) {
         const pat = c2d.createPattern(texIm, 'repeat');
@@ -1256,13 +1357,13 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
       }
       continue;
     } else if (el.classList?.contains('he-light-overlay')) {
-      const lid = el.getAttribute('data-light-id'), isDark = el.getAttribute('data-light-dark') === '1';
+      const lid = el.getAttribute('data-light-id');
+      const isDark = el.getAttribute('data-light-dark') === '1';
       const acc = el.getAttribute('data-light-acc') || '#984b3e';
       c2d.save();
       traceRoundedRect(c2d, bx, by, bw, bh, bRad);
       c2d.clip();
       if (lid === 'blinds') {
-        // 矢量无限百叶斜阳：旋转坐标系一次性贯穿整张长图，绝对 0 接缝！
         c2d.save();
         c2d.translate(bx + bw / 2, by + bh / 2);
         c2d.rotate(-26 * Math.PI / 180);
@@ -1294,7 +1395,8 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
         g.addColorStop(0, isDark ? 'rgba(255,205,135,0.06)' : 'rgba(255,255,255,0.45)');
         g.addColorStop(0.62, 'rgba(0,0,0,0)');
         g.addColorStop(1, isDark ? 'rgba(0,0,0,0.34)' : HE.hexToRgbaStr(acc, 0.085));
-        c2d.fillStyle = g; c2d.fillRect(bx, by, bw, bh);
+        c2d.fillStyle = g;
+        c2d.fillRect(bx, by, bw, bh);
       }
       c2d.restore();
       continue;
@@ -1303,10 +1405,12 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
       traceRoundedRect(c2d, bx, by, bw, bh, bRad);
       c2d.clip();
       const paperHex = el.getAttribute('data-paper-hex') || '#f3efe6';
-      c2d.fillStyle = paperHex; c2d.fillRect(bx, by, bw, bh);
+      c2d.fillStyle = paperHex;
+      c2d.fillRect(bx, by, bw, bh);
       const bgIm = await getCachedImg(el.getAttribute('data-bg-url'));
       if (bgIm) {
-        const bgSc = (parseFloat(el.getAttribute('data-bg-scale')) || 100) / 100, bgRep = el.getAttribute('data-bg-rep') || 'repeat';
+        const bgSc = (parseFloat(el.getAttribute('data-bg-scale')) || 100) / 100;
+        const bgRep = el.getAttribute('data-bg-rep') || 'repeat';
         if (bgRep === 'cover') {
           const ir = bgIm.naturalWidth / (bgIm.naturalHeight || 1), br = bw / bh;
           let dw = bw, dh = bh, dx = bx, dy = by;
@@ -1328,26 +1432,33 @@ HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor,
       const hIm = await getCachedImg(el.getAttribute('data-hero-url'));
       if (hIm) {
         const off = document.createElement('canvas');
-        off.width = Math.max(2, Math.round(bw * scale)); off.height = Math.max(2, Math.round(bh * scale));
+        off.width = Math.max(2, Math.round(bw * scale));
+        off.height = Math.max(2, Math.round(bh * scale));
         const octx = off.getContext('2d');
-        octx.scale(scale, scale); octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+        octx.scale(scale, scale);
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
 
         const hScale = parseFloat(el.getAttribute('data-hero-scale')) || 100;
         const posX = (parseFloat(el.getAttribute('data-hero-posx') ?? 50)) / 100;
         const posY = (parseFloat(el.getAttribute('data-hero-pos') ?? 18)) / 100;
         const hBlur = parseFloat(el.getAttribute('data-hero-blur')) || 0;
-        const ir = (hIm.naturalWidth || 1) / (hIm.naturalHeight || 1), bleed = hBlur > 0 ? hBlur * 1.8 : 0;
+        const ir = (hIm.naturalWidth || 1) / (hIm.naturalHeight || 1);
+        const bleed = hBlur > 0 ? hBlur * 1.8 : 0;
 
         if (hScale < 100) {
           const subW = bw * (hScale / 100), subX = (bw - subW) * posX;
           const subOff = document.createElement('canvas');
-          subOff.width = Math.max(2, Math.round(subW * scale)); subOff.height = Math.max(2, Math.round(bh * scale));
+          subOff.width = Math.max(2, Math.round(subW * scale));
+          subOff.height = Math.max(2, Math.round(bh * scale));
           const sctx = subOff.getContext('2d');
-          sctx.scale(scale, scale); sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+          sctx.scale(scale, scale);
+          sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
           if (hBlur > 0) sctx.filter = `blur(${hBlur}px)`;
           const subBr = subW / bh, dw = ir > subBr ? bh * ir : subW, dh = ir > subBr ? bh : subW / ir;
           sctx.drawImage(hIm, (subW - dw) * 0.5 - bleed, (bh - dh) * posY - bleed, dw + bleed * 2, dh + bleed * 2);
-          sctx.filter = 'none'; sctx.globalCompositeOperation = 'destination-in';
+          sctx.filter = 'none';
+          sctx.globalCompositeOperation = 'destination-in';
           const hGrad = sctx.createLinearGradient(0, 0, subW, 0);
           hGrad.addColorStop(0, 'rgba(0,0,0,0)'); hGrad.addColorStop(0.13, 'rgba(0,0,0,0.92)');
           hGrad.addColorStop(0.22, 'rgba(0,0,0,1)'); hGrad.addColorStop(0.78, 'rgba(0,0,0,1)');
@@ -1520,13 +1631,23 @@ HE.downloadStandaloneHtmlCard = function (storyObj, forceSkinOverride, tempSkinC
   const allFonts = HE.getAllAvailableSkinFonts(), urlSet = new Set();
   if (eff.fontObj?.url) urlSet.add(eff.fontObj.url);
   if (eff.titleFontObj?.url) urlSet.add(eff.titleFontObj.url);
-  if (eff.cfg.layout === 'editorial_poster' || eff.cfg.layout === 'midnight_qa') { const cin = allFonts.find(x => x.id === 'en_cinzel'); if (cin?.url) urlSet.add(cin.url); }
-  if (eff.cfg.layout === 'guofeng_poster') { const zm = allFonts.find(x => x.id === 'zhimang'); if (zm?.url) urlSet.add(zm.url); }
-  (eff.cfg.spanRules || []).forEach(r => { const fo = allFonts.find(x => x.id === r.font); if (fo?.url) urlSet.add(fo.url); });
+  if (eff.cfg.layout === 'editorial_poster' || eff.cfg.layout === 'midnight_qa') {
+    const cin = allFonts.find(x => x.id === 'en_cinzel');
+    if (cin?.url) urlSet.add(cin.url);
+  }
+  if (eff.cfg.layout === 'guofeng_poster') {
+    const zm = allFonts.find(x => x.id === 'zhimang');
+    if (zm?.url) urlSet.add(zm.url);
+  }
+  (eff.cfg.spanRules || []).forEach(r => {
+    const fo = allFonts.find(x => x.id === r.font);
+    if (fo?.url) urlSet.add(fo.url);
+  });
   const links = Array.from(urlSet).map(u => `<link rel="stylesheet" href="${HE.escapeHtml(u)}"/>`).join('');
   const doc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${HE.escapeHtml(storyObj?.title || '心语回响特刊')}</title>${links}<style>body{margin:0;padding:24px 10px;background:${outerBg};display:flex;justify-content:center;-webkit-font-smoothing:antialiased;font-synthesis:none;}.he-theater-sandbox{width:100%;max-width:650px;}.he-chrome-lock{font-family:ui-monospace,Consolas,sans-serif!important;font-size:10.5px!important;line-height:1.35!important;word-break:break-word!important;}.he-serif-num{font-family:'Cinzel',Georgia,serif!important;line-height:0.92!important;}.he-redact-bar{background:#222;color:transparent;padding:0 5px;border-radius:2px;cursor:pointer;}.he-redact-bar.is-open{background:rgba(180,90,70,0.18);color:#984b3e;}@keyframes he-pulse-glow{0%,100%{opacity:.38;transform:scale(.95)}50%{opacity:1;transform:scale(1.05)}}@keyframes he-linear-glide{0%,100%{transform:translateX(-46px);opacity:.35}50%{transform:translateX(46px);opacity:1}}.he-anim-pulse{transform-origin:50% 50%;animation:he-pulse-glow 3.8s ease-in-out infinite}.he-anim-glide{animation:he-linear-glide 9s ease-in-out infinite}</style></head><body style="background:${outerBg};margin:0;padding:20px 10px;" onclick="var r=event.target.closest('.he-redact-bar');if(r)r.classList.toggle('is-open');">${renderedHtml}</body></html>`;
   const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
   a.download = `心语特刊_${(storyObj?.title || '纪念卡').replace(/[\\/:*?"<>|]/g, '_')}_${Date.now()}.html`;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 350);
