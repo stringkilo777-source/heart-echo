@@ -2,13 +2,13 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.5 模块 4/5：he_theater.js（上篇 · Web Worker 独立线程 OffscreenCanvas 动效 + 字库混排工坊）
+// HeartEcho v1.9.5 模块 4/5：he_theater.js（上篇 · Web Worker 独立线程 + 55fps稳帧防顿挫版）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 // =========================================================================
-// 一、Web Worker + OffscreenCanvas 独立后台线程粒子引擎（与酒馆主线程解耦 + 首帧零阻塞秒飘）
+// 一、Web Worker + OffscreenCanvas 独立后台线程粒子引擎（含高刷屏 55fps 稳帧器，彻底告别显卡降频微顿）
 // =========================================================================
 
 const fxState = {
@@ -19,11 +19,9 @@ const fxState = {
   fbRaf: 0,
   fbLastTs: 0,
   fbParts: [],
-  fbSprites: null,
   mode: 'off'
 };
 
-// 运行在独立后台线程内的渲染内核（主线程繁忙时亦不会卡住动画帧）
 function fxWorkerKernel() {
   let cv = null, ctx = null, rafId = 0, lastTs = 0;
   let mode = 'off', w = 520, h = 680, wind = 0;
@@ -176,9 +174,12 @@ function fxWorkerKernel() {
 
   function tick(now) {
     if (mode === 'off' || !ctx) return;
+    rafId = requestAnimationFrame(tick);
+    // ★ 高刷屏 ~55fps 稳帧锁：防止 144Hz/165Hz/240Hz 游戏本显卡过载降频导致偶发微顿
+    if (lastTs && (now - lastTs) < 17.5) return;
     const rawDt = lastTs ? (now - lastTs) / 16.6667 : 1;
     lastTs = now;
-    const dt = Math.max(0.1, Math.min(2.2, rawDt));
+    const dt = Math.max(0.1, Math.min(2.4, rawDt));
     wind += 0.008 * dt;
     const gust = Math.sin(wind) * 0.35;
 
@@ -190,7 +191,7 @@ function fxWorkerKernel() {
         p.x += (p.vx + Math.sin(p.sway) * 0.44 + gust * 0.4) * dt; p.y += p.vy * dt;
         if (p.y > h + 34 || p.x < -45 || p.x > w + 45) { parts[i] = spawn(mode, false, p.layer); continue; }
         ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        if (p.layer !== 2) ctx.scale(Math.max(0.24, Math.abs(Math.cos(p.flip))), 0.86 + 0.14 * Math.sin(p.flip));
+        if (p.layer !== 2) ctx.scale(Math.max(0.32, Math.abs(Math.cos(p.flip))), 0.86 + 0.14 * Math.sin(p.flip));
         ctx.drawImage(sprites[p.sp] || sprites[0], -half, -half, p.sz, p.sz); ctx.restore();
       } else if (mode === 'bigsnow') {
         p.sway += 0.018 * dt; p.rot += p.vRot * dt;
@@ -210,7 +211,6 @@ function fxWorkerKernel() {
       }
     }
     ctx.globalAlpha = 1;
-    rafId = requestAnimationFrame(tick);
   }
 
   self.onmessage = function (ev) {
@@ -226,7 +226,7 @@ function fxWorkerKernel() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       w = Math.max(300, msg.w || 520);
       h = Math.max(400, msg.h || 680);
-      const dpr = Math.min(1.5, Math.max(1, msg.dpr || 1));
+      const dpr = Math.min(1.35, Math.max(1, msg.dpr || 1));
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -295,7 +295,6 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
   cv.style.setProperty('transform', 'translateZ(0)', 'important');
   cv.style.display = 'block';
 
-  // 延迟一帧启动测量：让正文卡片先在屏幕上秒出，绝不触发万字 DOM 同步强制重排
   fxState.bootRaf = requestAnimationFrame(() => {
     fxState.bootRaf = 0;
     if (fxState.mode !== effectId) return;
@@ -321,7 +320,6 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
       return;
     }
 
-    // 极少数不支持 OffscreenCanvas 的旧内核轻量回退
     cv.width = w; cv.height = h;
     const c = cv.getContext('2d');
     if (!c) return;
@@ -333,7 +331,9 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
     fxState.fbLastTs = 0;
     const fbTick = now => {
       if (fxState.mode !== effectId || !viewer.classList.contains('he-open')) { HE.stopTheaterAnimFx(); return; }
-      const dt = Math.max(0.1, Math.min(2.2, fxState.fbLastTs ? (now - fxState.fbLastTs) / 16.6667 : 1));
+      fxState.fbRaf = requestAnimationFrame(fbTick);
+      if (fxState.fbLastTs && (now - fxState.fbLastTs) < 17.5) return;
+      const dt = Math.max(0.1, Math.min(2.4, fxState.fbLastTs ? (now - fxState.fbLastTs) / 16.6667 : 1));
       fxState.fbLastTs = now;
       c.clearRect(0, 0, w, h);
       c.fillStyle = isDark ? 'rgba(255,255,255,0.65)' : HE.hexToRgbaStr(accentHex, 0.52);
@@ -343,7 +343,6 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
         if (p.x > w + 20) p.x = -15; else if (p.x < -20) p.x = w + 15;
         c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
       });
-      fxState.fbRaf = requestAnimationFrame(fbTick);
     };
     fxState.fbRaf = requestAnimationFrame(fbTick);
   });
@@ -530,7 +529,7 @@ HE.openCustomSkinWorkshopModal = function (onSavedCallback) {
     if (typeof onSavedCallback === 'function') onSavedCallback();
   });
 };
-// === [he_theater.js 上篇替换结束！下方直接衔接原有的「// === [he_theater.js 中篇起点...」即可] ===
+// === [he_theater.js 上篇替换结束！下方紧接原有的「// === [he_theater.js 中篇起点...」即可] ===
 
   // === [he_theater.js 中篇起点：紧接上篇末尾粘贴（WPS文档式两行搜索装帧栏 + 全屏阅读器）] ===
 
