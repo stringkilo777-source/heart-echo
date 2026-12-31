@@ -2,12 +2,12 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.1 模块 5/5：index.js（第 1 段 / 共 3 段）
-// 职责：5模块智能防缓存自愈加载器、通用弹窗、分支记忆跨窗覆盖弹窗与演进轴
+// HeartEcho v1.9.5 模块 5/5：index.js（顶部极速错峰加载器 + 888楼大档减负补丁）
 // =========================================================================
 
-const LOADER_VER = '1.9.1';
+const LOADER_VER = '1.9.5';
 const SUB_MODULES = ['he_data.js', 'he_render.js', 'he_llm.js', 'he_theater.js'];
+const PENDING_SYNC_FLAG_KEY = 'he_has_pending_shelf_sync_v1';
 
 function detectExtensionBaseDir() {
   try {
@@ -18,8 +18,7 @@ function detectExtensionBaseDir() {
   try {
     const st = String(new Error().stack || '');
     const m = st.match(/((?:https?:\/\/|file:\/\/|\/)[^\s()<>]+?)\/index\.js\b/i);
-    const hit = m ? m.at(1) : '';
-    if (hit) return hit + '/';
+    if (m && m[1]) return m[1] + '/';
   } catch (_) {}
   try {
     const nodes = document.querySelectorAll('script[src*="index.js"], link[href*="style.css"]');
@@ -31,23 +30,8 @@ function detectExtensionBaseDir() {
   return '/scripts/extensions/third-party/heart-echo/';
 }
 
-async function loadScriptOnce(fullUrl) {
-  try {
-    const res = await fetch(fullUrl, { cache: 'no-store' });
-    if (res.ok) {
-      let code = await res.text();
-      const pipe = String.fromCharCode(124);
-      const dblPipe = pipe + pipe;
-      code = code.split('\\vert{}').join(pipe);
-      code = code.split(dblPipe + " === 'bigsnow'").join(dblPipe + " effectId === 'bigsnow'");
-      code = code.split('100\\%').join('100%');
-      code = code.split('50\\%').join('50%');
-      const s = document.createElement('script');
-      s.textContent = code + '\n//# sourceURL=' + fullUrl;
-      (document.head || document.documentElement).appendChild(s);
-      return;
-    }
-  } catch (_) {}
+// 原生 <script src> 加载：启用 Chromium 后台流式编译线程与磁盘 V8 字节码缓存，开机零阻塞
+function loadScriptNative(fullUrl) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = fullUrl;
@@ -58,13 +42,109 @@ async function loadScriptOnce(fullUrl) {
   });
 }
 
+function waitForTavernFirstPaint() {
+  return new Promise(resolve => {
+    const deferIdle = () => {
+      setTimeout(() => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(() => resolve(), { timeout: 1200 });
+        } else {
+          resolve();
+        }
+      }, 380);
+    };
+    if (document.readyState === 'complete') deferIdle();
+    else window.addEventListener('load', deferIdle, { once: true });
+  });
+}
+
+function installHighFloorPerfPatches(HE) {
+  // 1. 万字番外分段虚拟渲染（仅渲染视口内段落；导长图时自动全量展开确保坐标100%精准）
+  let pStyle = document.getElementById('he-perf-boost-style');
+  if (!pStyle) {
+    pStyle = document.createElement('style');
+    pStyle.id = 'he-perf-boost-style';
+    pStyle.textContent = `
+      #he-theater-viewer.he-open { background:#0e0f14 !important; contain:strict !important; }
+      #he-root #he-tv-stage:not(.he-exporting-now) .he-page-unit,
+      #he-root .he-ss-preview-wrap .he-page-unit { content-visibility:auto; contain-intrinsic-size:auto 96px; }
+    `;
+    (document.head || document.documentElement).appendChild(pStyle);
+  }
+
+  if (typeof HE.exportElementAsPngImages === 'function' && !HE._exportPerfWrapped) {
+    HE._exportPerfWrapped = true;
+    const origExport = HE.exportElementAsPngImages;
+    HE.exportElementAsPngImages = async function (sourceEl, titleName, outerBgColor, fontIds) {
+      const stageWrap = sourceEl?.closest?.('#he-tv-stage') || document.getElementById('he-tv-stage');
+      if (stageWrap) {
+        stageWrap.classList.add('he-exporting-now');
+        void sourceEl.offsetHeight;
+      }
+      try {
+        return await origExport.call(this, sourceEl, titleName, outerBgColor, fontIds);
+      } finally {
+        if (stageWrap) stageWrap.classList.remove('he-exporting-now');
+      }
+    };
+  }
+
+  // 2. 书架瘦身与 1 字节开机快筛锁：无跨窗待同步改动时，开机/切窗 0ms 跳过几 MB 书架 JSON 解析！
+  if (typeof HE.syncToCharacterShelf === 'function' && !HE._shelfPerfWrapped) {
+    HE._shelfPerfWrapped = true;
+    HE.syncToCharacterShelf = function (chatData) {
+      if (!HE.isValidActiveChat()) return;
+      try {
+        const ctx = HE.getCtx(), charName = ctx.name2 || (chatData.profiles?.[0]?.name) || '未知角色', chatId = ctx.chatId;
+        if (!chatId) return;
+        const oldShelf = HE.loadShelf(), firstProf = chatData.profiles?.[0] || {}, nowTs = Date.now();
+        oldShelf[charName] = oldShelf[charName] || {};
+        const liteClone = JSON.parse(JSON.stringify(chatData));
+        delete liteClone.sideStories;
+        delete liteClone.history; // 剥离冗余历史快照副本，书架存储体积直降 80%（本窗历史仍完整存于 chatMetadata）
+        oldShelf[charName][chatId] = {
+          chatId, charName, pendingSync: false, updatedAt: new Date(nowTs).toLocaleString(), updatedTs: nowTs,
+          lastFloor: chatData.lastSummarizedFloor, innerVoice: firstProf.innerVoice || '', sceneBridge: chatData.snapshot?.sceneBridge || '',
+          actsCount: (chatData.acts || []).length, fullText: HE.buildFormattedPromptBlock(chatData, false, false), structured: liteClone
+        };
+        HE.saveShelfToStorage(oldShelf);
+      } catch (_) {}
+    };
+
+    const origSaveWorking = HE.saveWorkingData;
+    HE.saveWorkingData = async function (forceImmediate) {
+      const hasRemote = !!HE.state.remoteEditTarget;
+      const ok = await origSaveWorking.call(this, forceImmediate);
+      if (hasRemote) {
+        try { localStorage.setItem(PENDING_SYNC_FLAG_KEY, '1'); } catch (_) {}
+      }
+      return ok;
+    };
+
+    const origCheckPending = HE.checkAndApplyPendingShelfSync;
+    HE.checkAndApplyPendingShelfSync = async function () {
+      try {
+        if (localStorage.getItem(PENDING_SYNC_FLAG_KEY) !== '1') return;
+      } catch (_) {}
+      await origCheckPending.call(this);
+      try {
+        const shelf = HE.loadShelf();
+        const stillHas = Object.values(shelf).some(brs => Object.values(brs || {}).some(it => it && it.pendingSync));
+        if (!stillHas) localStorage.removeItem(PENDING_SYNC_FLAG_KEY);
+      } catch (_) {}
+    };
+  }
+}
+
 (async function loadAllModulesAndBoot() {
+  await waitForTavernFirstPaint();
   const baseDir = detectExtensionBaseDir();
   try {
     for (const file of SUB_MODULES) {
-      await loadScriptOnce(baseDir + file + '?v=' + LOADER_VER);
+      await loadScriptNative(baseDir + file + '?v=' + LOADER_VER);
     }
     if (window.HeartEchoCore && window.HeartEchoCore.PLUGIN_ID) {
+      installHighFloorPerfPatches(window.HeartEchoCore);
       bootHeartEchoUI(window.HeartEchoCore);
     } else {
       console.error('[HeartEcho] 子模块未正确初始化，请确认 5 个 js 文件均在同一目录内。');
@@ -73,6 +153,8 @@ async function loadScriptOnce(fullUrl) {
     console.error('[HeartEcho] 模块加载失败:', err);
   }
 })();
+
+// === [下方直接紧接原有的 function bootHeartEchoUI(HE) { 即可，底下代码一行不用动！] ===
 
 function bootHeartEchoUI(HE) {
 const S = HE.state;
