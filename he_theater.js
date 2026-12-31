@@ -2,45 +2,71 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.3 模块 4/5：he_theater.js（上篇 · 离屏精灵0卡顿高刷粒子引擎 + 字库混排工坊）
+// HeartEcho v1.9.4 模块 4/5：he_theater.js（上篇 · 0主线程纯GPU合成器粒子 + 底层毛玻璃休眠锁）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 // =========================================================================
-// 一、离屏精灵预烘焙 + Delta-Time 高刷锁速粒子引擎（60Hz~240Hz 双端零GC零卡顿）
+// 一、纯 GPU 合成器线程粒子引擎（Web Animations API 硬件插值 · 0 rAF · 0 Canvas 每帧擦写）
+//     + 全屏阅读器底层遮挡休眠锁（彻底切断底层酒馆毛玻璃与多层弹窗穿透重绘）
 // =========================================================================
 
 const fxState = {
-  rafId: 0,
-  lastTs: 0,
-  mode: 'off',
-  parts: [],
-  sprites: null,
-  windPhase: 0,
-  cv: null,
-  ctx: null,
-  viewerEl: null,
-  accentHex: '#c44967',
-  isDark: false
+  stageEl: null,
+  anims: [],
+  spriteUrlCache: new Map(),
+  occlusionBound: false
 };
+
+// 阅读器打开时自动休眠底层看不见的酒馆聊天层与下层弹窗，关闭瞬间无损恢复
+function ensureViewerOcclusionGuard() {
+  if (fxState.occlusionBound) return;
+  const viewer = document.getElementById('he-theater-viewer');
+  if (!viewer) return;
+  fxState.occlusionBound = true;
+
+  const syncOcclusion = () => {
+    const isOpen = viewer.classList.contains('he-open');
+    if (isOpen) {
+      viewer.style.setProperty('background', '#0e0f14', 'important');
+      ['he-backdrop', 'he-submodal', 'sheld', 'bg1', 'bg_custom', 'bg2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.dataset.heOccluded !== '1') {
+          el.dataset.heOccluded = '1';
+          el.dataset.hePrevVis = el.style.getPropertyValue('visibility') || '';
+          el.style.setProperty('visibility', 'hidden', 'important');
+        }
+      });
+    } else {
+      document.querySelectorAll('[data-he-occluded="1"]').forEach(el => {
+        const prev = el.dataset.hePrevVis || '';
+        if (prev) el.style.setProperty('visibility', prev);
+        else el.style.removeProperty('visibility');
+        delete el.dataset.heOccluded;
+        delete el.dataset.hePrevVis;
+      });
+    }
+  };
+
+  syncOcclusion();
+  new MutationObserver(syncOcclusion).observe(viewer, { attributes: true, attributeFilter: ['class'] });
+}
 
 HE.stopTheaterAnimFx = function () {
-  if (fxState.rafId) {
-    cancelAnimationFrame(fxState.rafId);
-    fxState.rafId = 0;
+  if (fxState.anims.length) {
+    fxState.anims.forEach(a => { try { a.cancel(); } catch (_) {} });
+    fxState.anims = [];
   }
-  fxState.mode = 'off';
-  fxState.parts = [];
-  fxState.sprites = null;
-  fxState.lastTs = 0;
-  if (fxState.cv) {
-    fxState.ctx?.clearRect(0, 0, fxState.cv.width, fxState.cv.height);
-    fxState.cv.style.display = 'none';
+  if (fxState.stageEl) {
+    fxState.stageEl.innerHTML = '';
+    fxState.stageEl.style.display = 'none';
   }
+  const oldCv = document.getElementById('he-tv-fx-canvas');
+  if (oldCv) oldCv.style.display = 'none';
 };
 
-function makeOffscreenSprite(pxSize, drawFn) {
+function makeSpriteDataUrl(pxSize, drawFn) {
   const c = document.createElement('canvas');
   c.width = pxSize;
   c.height = pxSize;
@@ -48,29 +74,28 @@ function makeOffscreenSprite(pxSize, drawFn) {
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   drawFn(g, pxSize);
-  return c;
+  return c.toDataURL('image/png');
 }
 
-// 一次性在离屏小画布预烘焙高精度花瓣/鹅毛雪/雨丝/微尘贴图（彻底消灭每帧 shadowBlur 与渐变 GC！）
-function buildPrebakedSprites(mode, accentHex, isDark) {
+function getPrebakedSpriteUrls(mode, accentHex, isDark) {
+  const cacheKey = mode + '_' + accentHex + '_' + (isDark ? '1' : '0');
+  if (fxState.spriteUrlCache.has(cacheKey)) return fxState.spriteUrlCache.get(cacheKey);
+
+  let urls = [];
   if (mode === 'petals') {
-    const variants = [
+    urls = [
       { bend: 0.0, notch: 0.72, wid: 0.82, blurPx: 0 },
       { bend: 0.16, notch: 0.66, wid: 0.74, blurPx: 0 },
       { bend: -0.14, notch: 0.76, wid: 0.88, blurPx: 0 },
-      { bend: 0.08, notch: 0.70, wid: 0.85, blurPx: 3.2 } // 近景光学柔焦大花瓣
-    ];
-    return variants.map(v => makeOffscreenSprite(72, (g, s) => {
-      const r = 22;
+      { bend: 0.08, notch: 0.70, wid: 0.85, blurPx: 3.0 }
+    ].map(v => makeSpriteDataUrl(68, (g, s) => {
+      const r = 21, bx = r * v.bend;
       g.translate(s / 2, s / 2);
-      if (v.blurPx > 0) {
-        try { g.filter = 'blur(' + v.blurPx + 'px)'; } catch (_) {}
-      }
-      const bx = r * v.bend;
+      if (v.blurPx > 0) { try { g.filter = 'blur(' + v.blurPx + 'px)'; } catch (_) {} }
       g.beginPath();
-      g.moveTo(bx * 0.3, r); // 花萼基部微尖
+      g.moveTo(bx * 0.3, r);
       g.bezierCurveTo(-r * v.wid + bx, r * 0.44, -r * (v.wid + 0.10) + bx, -r * 0.56, -r * 0.24 + bx, -r);
-      g.quadraticCurveTo(bx, -r * v.notch, r * 0.24 + bx, -r); // 圆润自然的樱瓣V型缺口
+      g.quadraticCurveTo(bx, -r * v.notch, r * 0.24 + bx, -r);
       g.bezierCurveTo(r * (v.wid + 0.10) + bx, -r * 0.56, r * v.wid + bx, r * 0.44, bx * 0.3, r);
       g.closePath();
 
@@ -87,263 +112,195 @@ function buildPrebakedSprites(mode, accentHex, isDark) {
       g.fillStyle = grad;
       g.fill();
 
-      // 极细微半透瓣缘柔光与两丝自然叶脉（告别死板扁平瓜子片）
       if (v.blurPx === 0) {
         g.strokeStyle = isDark ? 'rgba(255,245,248,0.26)' : 'rgba(255,255,255,0.52)';
-        g.lineWidth = 0.75;
-        g.stroke();
+        g.lineWidth = 0.75; g.stroke();
         g.beginPath();
-        g.moveTo(bx * 0.3, r * 0.78);
-        g.quadraticCurveTo(-r * 0.14 + bx, 0, -r * 0.18 + bx, -r * 0.55);
-        g.moveTo(bx * 0.3, r * 0.78);
-        g.quadraticCurveTo(r * 0.14 + bx, 0, r * 0.18 + bx, -r * 0.55);
+        g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(-r * 0.14 + bx, 0, -r * 0.18 + bx, -r * 0.54);
+        g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(r * 0.14 + bx, 0, r * 0.18 + bx, -r * 0.54);
         g.strokeStyle = isDark ? 'rgba(255,240,245,0.16)' : 'rgba(255,255,255,0.38)';
-        g.lineWidth = 0.6;
-        g.stroke();
+        g.lineWidth = 0.6; g.stroke();
       }
     }));
-  }
-
-  if (mode === 'bigsnow') {
-    // [0]=远景柔雪粒, [1]=中景蓬松多瓣鹅毛雪(预烘焙冷调空气底影), [2]=近景大柔焦雪团
-    const farSp = makeOffscreenSprite(32, (g, s) => {
+  } else if (mode === 'bigsnow') {
+    const farSp = makeSpriteDataUrl(32, (g, s) => {
       const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 11);
-      gr.addColorStop(0, 'rgba(255,255,255,0.95)');
-      gr.addColorStop(0.55, 'rgba(246,250,255,0.55)');
-      gr.addColorStop(1, 'rgba(240,246,255,0)');
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(246,250,255,0.55)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 11, 0, Math.PI * 2); g.fill();
     });
-    const midSp = makeOffscreenSprite(72, (g, s) => {
+    const midSp = makeSpriteDataUrl(68, (g, s) => {
       g.translate(s / 2, s / 2);
       if (!isDark) {
-        const sh = g.createRadialGradient(0, 2, 2, 0, 2, 24);
-        sh.addColorStop(0, 'rgba(86, 102, 124, 0.24)');
-        sh.addColorStop(1, 'rgba(86, 102, 124, 0)');
-        g.fillStyle = sh; g.beginPath(); g.arc(0, 2, 24, 0, Math.PI * 2); g.fill();
+        const sh = g.createRadialGradient(0, 2, 2, 0, 2, 23);
+        sh.addColorStop(0, 'rgba(86, 102, 124, 0.24)'); sh.addColorStop(1, 'rgba(86, 102, 124, 0)');
+        g.fillStyle = sh; g.beginPath(); g.arc(0, 2, 23, 0, Math.PI * 2); g.fill();
       }
-      const lobes = [[0, 0, 17], [-5.5, -3.5, 12], [6, -2.5, 11.5], [1, 5.5, 12]];
-      lobes.forEach(([lx, ly, lr], idx) => {
+      [[0, 0, 16], [-5, -3.2, 11.5], [5.5, -2.2, 11], [1, 5, 11.5]].forEach(([lx, ly, lr], idx) => {
         const gr = g.createRadialGradient(lx - 1.5, ly - 1.5, 1, lx, ly, lr);
         gr.addColorStop(0, idx === 0 ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.76)');
-        gr.addColorStop(0.55, 'rgba(248,252,255,0.52)');
-        gr.addColorStop(1, 'rgba(245,250,255,0)');
+        gr.addColorStop(0.55, 'rgba(248,252,255,0.52)'); gr.addColorStop(1, 'rgba(245,250,255,0)');
         g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill();
       });
     });
-    const nearSp = makeOffscreenSprite(76, (g, s) => {
-      const gr = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, 32);
-      gr.addColorStop(0, isDark ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.72)');
-      gr.addColorStop(0.5, 'rgba(245,250,255,0.28)');
-      gr.addColorStop(1, 'rgba(240,246,255,0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 32, 0, Math.PI * 2); g.fill();
+    const nearSp = makeSpriteDataUrl(72, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, 30);
+      gr.addColorStop(0, isDark ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.70)');
+      gr.addColorStop(0.5, 'rgba(245,250,255,0.26)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 30, 0, Math.PI * 2); g.fill();
     });
-    return [farSp, midSp, nearSp];
-  }
-
-  if (mode === 'rain') {
-    const sp = makeOffscreenSprite(64, (g) => {
+    urls = [farSp, midSp, nearSp];
+  } else if (mode === 'rain') {
+    urls = [makeSpriteDataUrl(64, g => {
       const gr = g.createLinearGradient(32, 4, 24, 58);
-      const col = isDark ? 'rgba(208, 228, 255, 0.42)' : HE.hexToRgbaStr(accentHex, 0.34);
-      gr.addColorStop(0, 'rgba(0,0,0,0)');
-      gr.addColorStop(0.75, col);
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      const col = isDark ? 'rgba(208, 228, 255, 0.44)' : HE.hexToRgbaStr(accentHex, 0.36);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.75, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.strokeStyle = gr; g.lineWidth = 1.6; g.lineCap = 'round';
       g.beginPath(); g.moveTo(32, 4); g.lineTo(24, 58); g.stroke();
-    });
-    return [sp];
+    })];
+  } else {
+    urls = [makeSpriteDataUrl(44, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 18);
+      gr.addColorStop(0, isDark ? 'rgba(255, 250, 232, 0.95)' : 'rgba(255, 255, 255, 0.98)');
+      gr.addColorStop(0.42, isDark ? 'rgba(255, 232, 185, 0.42)' : HE.hexToRgbaStr(accentHex, 0.26));
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 18, 0, Math.PI * 2); g.fill();
+    })];
   }
 
-  // dust 浮光微尘
-  const dustSp = makeOffscreenSprite(48, (g, s) => {
-    const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 20);
-    if (isDark) {
-      gr.addColorStop(0, 'rgba(255, 250, 232, 0.95)');
-      gr.addColorStop(0.4, 'rgba(255, 232, 185, 0.42)');
-    } else {
-      gr.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-      gr.addColorStop(0.42, HE.hexToRgbaStr(accentHex, 0.26));
-    }
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 20, 0, Math.PI * 2); g.fill();
-  });
-  return [dustSp];
+  if (fxState.spriteUrlCache.size > 24) fxState.spriteUrlCache.clear();
+  fxState.spriteUrlCache.set(cacheKey, urls);
+  return urls;
 }
 
-function spawnSingleParticle(mode, w, h, randomInit, layerHint) {
-  const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.15 ? 2 : (Math.random() < 0.36 ? 0 : 1));
-  const depthScale = layer === 2 ? 1.85 : (layer === 0 ? 0.58 : 1.0);
-  const speedScale = layer === 2 ? 1.25 : (layer === 0 ? 0.64 : 1.0);
-
-  if (mode === 'petals') {
-    return {
-      layer,
-      spIdx: layer === 2 ? 3 : Math.floor(Math.random() * 3),
-      x: Math.random() * w,
-      y: randomInit ? Math.random() * h : -30,
-      vx: (-0.20 + Math.random() * 0.72) * speedScale,
-      vy: (0.52 + Math.random() * 0.68) * speedScale,
-      drawSz: (18 + Math.random() * 11) * depthScale,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.022,
-      flip: Math.random() * Math.PI * 2,
-      vFlip: 0.018 + Math.random() * 0.022,
-      sway: Math.random() * Math.PI * 2,
-      alpha: layer === 2 ? 0.42 : (layer === 0 ? 0.52 : 0.88)
-    };
+function ensureGpuFxStageMounted() {
+  const oldCv = document.getElementById('he-tv-fx-canvas');
+  if (oldCv) oldCv.style.display = 'none';
+  const box = oldCv?.parentElement || document.querySelector('#he-theater-viewer .he-theater-viewer-box');
+  if (!box) return null;
+  let stage = document.getElementById('he-tv-fx-gpu-stage');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = 'he-tv-fx-gpu-stage';
+    stage.style.cssText = 'position:absolute !important; top:42px !important; left:0 !important; width:100% !important; height:calc(100% - 42px) !important; overflow:hidden !important; pointer-events:none !important; z-index:15 !important; contain:strict !important;';
+    box.appendChild(stage);
   }
-  if (mode === 'bigsnow') {
-    return {
-      layer,
-      x: Math.random() * (w + 60) - 30,
-      y: randomInit ? Math.random() * h : -34,
-      vx: (Math.random() - 0.5) * 0.34 * speedScale,
-      vy: (0.42 + Math.random() * 0.56) * speedScale,
-      drawSz: layer === 2 ? (34 + Math.random() * 16) : (layer === 0 ? (10 + Math.random() * 6) : (20 + Math.random() * 12)),
-      squash: 0.76 + Math.random() * 0.24,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.012,
-      sway: Math.random() * Math.PI * 2,
-      swayAmp: (0.36 + Math.random() * 0.45) * (layer === 0 ? 0.6 : 1.05),
-      alpha: layer === 2 ? 0.65 : (layer === 0 ? 0.68 : 0.94)
-    };
-  }
-  if (mode === 'rain') {
-    const isFar = Math.random() < 0.46;
-    return {
-      isFar,
-      x: Math.random() * (w + 110) - 30,
-      y: randomInit ? Math.random() * h : -45,
-      vx: isFar ? -0.95 : -1.55,
-      vy: isFar ? (7.2 + Math.random() * 2.8) : (11.5 + Math.random() * 4.0),
-      drawSz: isFar ? (24 + Math.random() * 12) : (40 + Math.random() * 20),
-      alpha: isFar ? 0.48 : 0.85
-    };
-  }
-  return {
-    layer,
-    x: Math.random() * w,
-    y: randomInit ? Math.random() * h : h + 16,
-    vx: (Math.random() - 0.5) * 0.22,
-    vy: -0.15 - Math.random() * 0.26,
-    drawSz: (layer === 2 ? 28 : (layer === 0 ? 9 : 16)) * (0.8 + Math.random() * 0.45),
-    phase: Math.random() * Math.PI * 2,
-    vPhase: 0.016 + Math.random() * 0.022,
-    alpha: layer === 2 ? 0.34 : (layer === 0 ? 0.48 : 0.82)
-  };
+  fxState.stageEl = stage;
+  return stage;
 }
 
 HE.startTheaterAnimFx = function (effectId, palObj) {
-  const cv = document.getElementById('he-tv-fx-canvas');
-  if (!cv || !effectId || effectId === 'off') { HE.stopTheaterAnimFx(); return; }
-  if (fxState.rafId) { cancelAnimationFrame(fxState.rafId); fxState.rafId = 0; }
+  ensureViewerOcclusionGuard();
+  HE.stopTheaterAnimFx();
+  if (!effectId || effectId === 'off') return;
 
-  const box = cv.parentElement;
-  const w = Math.max(300, box?.clientWidth || 520);
-  const h = Math.max(400, (box?.clientHeight || 680) - 42);
-  cv.width = w;
-  cv.height = h;
-  // ★ 强制开启独立 GPU 合成层与绘制隔离，防止 PC 浏览器大屏重绘连坐底层万字 DOM
-  cv.style.setProperty('transform', 'translateZ(0)', 'important');
-  cv.style.setProperty('will-change', 'transform', 'important');
-  cv.style.setProperty('contain', 'layout paint', 'important');
-  cv.style.display = 'block';
+  const stage = ensureGpuFxStageMounted();
+  if (!stage || typeof stage.animate !== 'function') return;
+  stage.style.display = 'block';
 
-  fxState.cv = cv;
-  fxState.ctx = cv.getContext('2d');
-  fxState.viewerEl = document.getElementById('he-theater-viewer');
-  fxState.mode = effectId;
-  fxState.accentHex = palObj?.accent || '#c44967';
-  fxState.isDark = !!palObj?.dark;
-  fxState.windPhase = 0;
-  fxState.lastTs = 0;
-  fxState.sprites = buildPrebakedSprites(effectId, fxState.accentHex, fxState.isDark);
+  const box = stage.parentElement;
+  const w = Math.max(320, box?.clientWidth || Math.min(860, window.innerWidth || 560));
+  const h = Math.max(420, (box?.clientHeight || (window.innerHeight || 760)) - 42);
+  const accentHex = palObj?.accent || '#c44967';
+  const isDark = !!palObj?.dark;
+  const urls = getPrebakedSpriteUrls(effectId, accentHex, isDark);
 
-  const counts = { petals: 24, bigsnow: 32, rain: 42, dust: 26 };
-  const maxCnt = counts[effectId] || 24;
-  fxState.parts = Array.from({ length: maxCnt }, (_, idx) => {
-    const lHint = idx < 4 ? 2 : (idx < 13 ? 0 : 1);
-    return spawnSingleParticle(effectId, w, h, true, lHint);
-  });
+  const counts = { petals: 20, bigsnow: 26, rain: 34, dust: 22 };
+  const total = counts[effectId] || 20;
+  const frag = document.createDocumentFragment();
+  const specs = [];
 
-  const tick = (now) => {
-    if (fxState.mode === 'off' || !fxState.viewerEl || !fxState.viewerEl.classList.contains('he-open')) {
-      HE.stopTheaterAnimFx();
+  for (let i = 0; i < total; i++) {
+    const layer = i < 3 ? 2 : (i < 11 ? 0 : 1);
+    const dSc = layer === 2 ? 1.8 : (layer === 0 ? 0.58 : 1.0);
+    const el = document.createElement('div');
+    let sz = 22, url = urls[0];
+
+    if (effectId === 'petals') {
+      sz = Math.round((18 + Math.random() * 10) * dSc);
+      url = urls[layer === 2 ? 3 : (i % 3)] || urls[0];
+    } else if (effectId === 'bigsnow') {
+      sz = Math.round(layer === 2 ? (34 + Math.random() * 14) : (layer === 0 ? (10 + Math.random() * 6) : (20 + Math.random() * 11)));
+      url = urls[layer] || urls[1];
+    } else if (effectId === 'rain') {
+      const isFar = i < 15;
+      sz = isFar ? (26 + Math.random() * 10) : (42 + Math.random() * 18);
+      specs.push({ el, isFar });
+    } else {
+      sz = Math.round((layer === 2 ? 26 : (layer === 0 ? 9 : 15)) * (0.85 + Math.random() * 0.4));
+    }
+
+    el.style.cssText = 'position:absolute !important; top:0 !important; left:0 !important; width:' + sz + 'px !important; height:' + sz + 'px !important; background-image:url("' + url + '") !important; background-size:contain !important; background-repeat:no-repeat !important; pointer-events:none !important; will-change:transform,opacity !important;';
+    frag.appendChild(el);
+    if (effectId !== 'rain') specs.push({ el, layer, sz });
+  }
+  stage.appendChild(frag);
+
+  // 为每枚精灵注入纯 GPU 合成器关键帧（负 delay 实现开场瞬间满屏均匀分布，全程 0 JS 主线程开销）
+  specs.forEach(sp => {
+    const el = sp.el;
+    if (effectId === 'rain') {
+      const x0 = Math.random() * (w + 130) - 20;
+      const dur = sp.isFar ? (1050 + Math.random() * 350) : (680 + Math.random() * 240);
+      const op = sp.isFar ? 0.46 : 0.84;
+      const anim = el.animate([
+        { transform: 'translate3d(' + x0.toFixed(1) + 'px, -60px, 0)', opacity: op },
+        { transform: 'translate3d(' + (x0 - 125).toFixed(1) + 'px, ' + (h + 60) + 'px, 0)', opacity: op }
+      ], { duration: dur, iterations: Infinity, delay: -Math.random() * dur, easing: 'linear' });
+      fxState.anims.push(anim);
       return;
     }
-    // ★ 真实时间步长锁速：无论 60Hz 手机还是 165Hz/240Hz 游戏本，速度恒定且彻底消除掉帧顿挫
-    const rawDt = fxState.lastTs ? (now - fxState.lastTs) / 16.6667 : 1;
-    fxState.lastTs = now;
-    const dt = Math.max(0.1, Math.min(2.2, rawDt));
 
-    const c = fxState.ctx;
-    const sps = fxState.sprites;
-    c.clearRect(0, 0, w, h);
-    fxState.windPhase += 0.008 * dt;
-    const globalGust = Math.sin(fxState.windPhase) * 0.36;
-
-    for (let i = 0; i < fxState.parts.length; i++) {
-      const p = fxState.parts[i];
-      const half = p.drawSz * 0.5;
-
-      if (effectId === 'petals') {
-        p.sway += 0.019 * dt;
-        p.flip += p.vFlip * dt;
-        p.rot += p.vRot * dt;
-        p.x += (p.vx + Math.sin(p.sway) * 0.44 + globalGust * 0.4) * dt;
-        p.y += p.vy * dt;
-        if (p.y > h + 34 || p.x < -45 || p.x > w + 45) {
-          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-          continue;
-        }
-        c.save();
-        c.globalAlpha = p.alpha;
-        c.translate(p.x, p.y);
-        c.rotate(p.rot);
-        if (p.layer !== 2) c.scale(Math.max(0.24, Math.abs(Math.cos(p.flip))), 0.86 + 0.14 * Math.sin(p.flip));
-        c.drawImage(sps[p.spIdx] || sps[0], -half, -half, p.drawSz, p.drawSz);
-        c.restore();
-      } else if (effectId === 'bigsnow') {
-        p.sway += 0.018 * dt;
-        p.rot += p.vRot * dt;
-        p.x += (p.vx + Math.sin(p.sway) * p.swayAmp + globalGust) * dt;
-        p.y += p.vy * (0.88 + 0.15 * Math.cos(p.sway)) * dt;
-        if (p.y > h + 38 || p.x < -50 || p.x > w + 50) {
-          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-          continue;
-        }
-        c.save();
-        c.globalAlpha = p.alpha;
-        c.translate(p.x, p.y);
-        c.rotate(p.rot);
-        c.scale(1, p.squash);
-        c.drawImage(sps[p.layer] || sps[1], -half, -half, p.drawSz, p.drawSz);
-        c.restore();
-      } else if (effectId === 'rain') {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (p.y > h + 45 || p.x < -55) {
-          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-          continue;
-        }
-        c.globalAlpha = p.alpha;
-        c.drawImage(sps[0], p.x - half, p.y - half, p.drawSz, p.drawSz);
-      } else if (effectId === 'dust') {
-        p.phase += p.vPhase * dt;
-        p.x += (p.vx + Math.sin(p.phase * 0.7) * 0.22) * dt;
-        p.y += p.vy * dt;
-        if (p.y < -24 || p.x < -24 || p.x > w + 24) {
-          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-          continue;
-        }
-        const pulse = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(p.phase)), 1.4);
-        c.globalAlpha = p.alpha * pulse;
-        c.drawImage(sps[0], p.x - half, p.y - half, p.drawSz, p.drawSz);
+    if (effectId === 'dust') {
+      const dur = 10000 + Math.random() * 5000;
+      const x0 = Math.random() * (w - 20);
+      const yStart = h + 20, yEnd = -30;
+      const driftX = (Math.random() - 0.5) * 70, swayAmp = 14 + Math.random() * 20;
+      const ph0 = Math.random() * Math.PI * 2;
+      const baseOp = sp.layer === 2 ? 0.34 : (sp.layer === 0 ? 0.48 : 0.82);
+      const steps = 16, frames = [];
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const x = x0 + driftX * t + Math.sin(ph0 + t * Math.PI * 4) * swayAmp;
+        const y = yStart + (yEnd - yStart) * t;
+        const pulse = 0.20 + 0.80 * Math.pow(Math.abs(Math.sin(ph0 + t * Math.PI * 6)), 1.3);
+        const edgeFade = t < 0.08 ? (t / 0.08) : (t > 0.92 ? ((1 - t) / 0.08) : 1);
+        frames.push({ transform: 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0)', opacity: Number((baseOp * pulse * edgeFade).toFixed(3)) });
       }
+      fxState.anims.push(el.animate(frames, { duration: dur, iterations: Infinity, delay: -Math.random() * dur, easing: 'linear' }));
+      return;
     }
-    c.globalAlpha = 1;
-    fxState.rafId = requestAnimationFrame(tick);
-  };
-  fxState.rafId = requestAnimationFrame(tick);
+
+    // petals & bigsnow：20段高采样正弦风摆 + 3D翻转，由显卡合成器做 144Hz/240Hz 丝滑插值
+    const isPetal = effectId === 'petals';
+    const speedFactor = sp.layer === 2 ? 0.74 : (sp.layer === 0 ? 1.42 : 1.0);
+    const dur = (isPetal ? (8200 + Math.random() * 3600) : (9500 + Math.random() * 4200)) * speedFactor;
+    const x0 = Math.random() * (w + 40) - 20;
+    const driftX = isPetal ? (35 + Math.random() * 85) : ((Math.random() - 0.5) * 75);
+    const swayAmp = (isPetal ? (22 + Math.random() * 26) : (20 + Math.random() * 28)) * (sp.layer === 0 ? 0.65 : 1.0);
+    const swayCycles = isPetal ? 2 : 1.5;
+    const ph0 = Math.random() * Math.PI * 2;
+    const rot0 = Math.random() * 360, rotDelta = (Math.random() > 0.5 ? 1 : -1) * (isPetal ? (180 + Math.random() * 200) : (90 + Math.random() * 140));
+    const flip0 = Math.random() * Math.PI * 2;
+    const baseOp = isPetal
+      ? (sp.layer === 2 ? 0.42 : (sp.layer === 0 ? 0.54 : 0.88))
+      : (sp.layer === 2 ? 0.64 : (sp.layer === 0 ? 0.68 : 0.94));
+
+    const steps = 20, frames = [];
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const x = x0 + driftX * t + Math.sin(ph0 + t * Math.PI * 2 * swayCycles) * swayAmp;
+      const y = -45 + (h + 90) * t;
+      const rot = rot0 + rotDelta * t;
+      const scX = (isPetal && sp.layer !== 2) ? (0.30 + 0.70 * Math.abs(Math.cos(flip0 + t * Math.PI * 3))) : 1;
+      const scY = isPetal ? (0.86 + 0.14 * Math.sin(flip0 + t * Math.PI * 3)) : 0.84;
+      const edgeFade = t < 0.05 ? (t / 0.05) : (t > 0.95 ? ((1 - t) / 0.05) : 1);
+      frames.push({
+        transform: 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) rotate(' + rot.toFixed(1) + 'deg) scale(' + scX.toFixed(2) + ', ' + scY.toFixed(2) + ')',
+        opacity: Number((baseOp * edgeFade).toFixed(3))
+      });
+    }
+    fxState.anims.push(el.animate(frames, { duration: dur, iterations: Infinity, delay: -Math.random() * dur, easing: 'linear' }));
+  });
 };
 
 // =========================================================================
@@ -528,6 +485,7 @@ HE.openCustomSkinWorkshopModal = function (onSavedCallback) {
   });
 };
 // === [he_theater.js 上篇替换结束！下面直接衔接原有的「// === [he_theater.js 中篇起点...」即可] ===
+
   // === [he_theater.js 中篇起点：紧接上篇末尾粘贴（WPS文档式两行搜索装帧栏 + 全屏阅读器）] ===
 
 let cachedStageSelection = '', selectionWatcherBound = false, cachedWheelImageData = null;
