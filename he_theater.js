@@ -2,350 +2,272 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.5 模块 4/5：he_theater.js（上篇 · Web Worker 独立线程 + 55fps稳帧防顿挫版）
+// HeartEcho v1.9.7 模块 4/5：he_theater.js（上篇 · 原生CSS双轴显卡硬件动效 · 0圆点0主线程卡顿）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 // =========================================================================
-// 一、Web Worker + OffscreenCanvas 独立后台线程粒子引擎（含高刷屏 55fps 稳帧器，彻底告别显卡降频微顿）
+// 一、双轴分解原生 CSS @keyframes 硬件合成粒子引擎（零 Worker 拦截风险 · 零主线程重绘）
 // =========================================================================
 
 const fxState = {
-  worker: null,
-  workerFailed: false,
-  transferredCv: null,
-  bootRaf: 0,
-  fbRaf: 0,
-  fbLastTs: 0,
-  fbParts: [],
-  mode: 'off'
+  stageEl: null,
+  spriteCache: new Map(),
+  cssInjected: false
 };
 
-function fxWorkerKernel() {
-  let cv = null, ctx = null, rafId = 0, lastTs = 0;
-  let mode = 'off', w = 520, h = 680, wind = 0;
-  let parts = [], sprites = [];
-  const spriteCache = new Map();
-
-  function hexRgba(hex, a) {
-    const clean = String(hex || '#c44967').replace('#', '').trim();
-    const full = clean.length === 3 ? clean.split('').map(ch => ch + ch).join('') : clean;
-    const n = parseInt(full, 16) || 0xc44967;
-    const alpha = Math.max(0, Math.min(1, a)).toFixed(3);
-    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+function ensureNativeGpuFxCss() {
+  if (fxState.cssInjected && document.getElementById('he-native-gpu-fx-style')) return;
+  fxState.cssInjected = true;
+  let st = document.getElementById('he-native-gpu-fx-style');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'he-native-gpu-fx-style';
+    (document.head || document.documentElement).appendChild(st);
   }
-
-  function makeOffSprite(sz, fn) {
-    const oc = new OffscreenCanvas(sz, sz);
-    const g = oc.getContext('2d');
-    g.imageSmoothingEnabled = true;
-    fn(g, sz);
-    return oc;
-  }
-
-  function getSprites(m, accentHex, isDark) {
-    const key = m + '_' + accentHex + '_' + (isDark ? '1' : '0');
-    if (spriteCache.has(key)) return spriteCache.get(key);
-    let list = [];
-
-    if (m === 'petals') {
-      list = [
-        { bend: 0.0, notch: 0.72, wid: 0.82, soft: false },
-        { bend: 0.16, notch: 0.66, wid: 0.74, soft: false },
-        { bend: -0.14, notch: 0.76, wid: 0.88, soft: false },
-        { bend: 0.08, notch: 0.70, wid: 0.86, soft: true }
-      ].map(v => makeOffSprite(68, (g, s) => {
-        const r = 21, bx = r * v.bend;
-        g.translate(s / 2, s / 2);
-        if (v.soft && 'filter' in g) { try { g.filter = 'blur(2.8px)'; } catch (_) {} }
-        g.beginPath();
-        g.moveTo(bx * 0.3, r);
-        g.bezierCurveTo(-r * v.wid + bx, r * 0.44, -r * (v.wid + 0.1) + bx, -r * 0.56, -r * 0.24 + bx, -r);
-        g.quadraticCurveTo(bx, -r * v.notch, r * 0.24 + bx, -r);
-        g.bezierCurveTo(r * (v.wid + 0.1) + bx, -r * 0.56, r * v.wid + bx, r * 0.44, bx * 0.3, r);
-        g.closePath();
-        const gr = g.createRadialGradient(bx * 0.3, r * 0.62, r * 0.06, bx * 0.2, -r * 0.1, r * 1.55);
-        gr.addColorStop(0, hexRgba(accentHex, isDark ? 0.88 : 0.76));
-        gr.addColorStop(0.5, isDark ? 'rgba(255,224,234,0.58)' : hexRgba(accentHex, 0.36));
-        gr.addColorStop(1, 'rgba(255,246,249,0.12)');
-        g.fillStyle = gr; g.fill();
-        if (!v.soft) {
-          g.strokeStyle = isDark ? 'rgba(255,245,248,0.26)' : 'rgba(255,255,255,0.52)';
-          g.lineWidth = 0.75; g.stroke();
-          g.beginPath();
-          g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(-r * 0.14 + bx, 0, -r * 0.18 + bx, -r * 0.54);
-          g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(r * 0.14 + bx, 0, r * 0.18 + bx, -r * 0.54);
-          g.strokeStyle = isDark ? 'rgba(255,240,245,0.16)' : 'rgba(255,255,255,0.38)';
-          g.lineWidth = 0.6; g.stroke();
-        }
-      }));
-    } else if (m === 'bigsnow') {
-      const far = makeOffSprite(32, (g, s) => {
-        const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 11);
-        gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(246,250,255,0.55)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 11, 0, Math.PI * 2); g.fill();
-      });
-      const mid = makeOffSprite(68, (g, s) => {
-        g.translate(s / 2, s / 2);
-        if (!isDark) {
-          const sh = g.createRadialGradient(0, 2, 2, 0, 2, 23);
-          sh.addColorStop(0, 'rgba(86,102,124,0.24)'); sh.addColorStop(1, 'rgba(86,102,124,0)');
-          g.fillStyle = sh; g.beginPath(); g.arc(0, 2, 23, 0, Math.PI * 2); g.fill();
-        }
-        [[0, 0, 16], [-5, -3.2, 11.5], [5.5, -2.2, 11], [1, 5, 11.5]].forEach(([lx, ly, lr], idx) => {
-          const gr = g.createRadialGradient(lx - 1.5, ly - 1.5, 1, lx, ly, lr);
-          gr.addColorStop(0, idx === 0 ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.76)');
-          gr.addColorStop(0.55, 'rgba(248,252,255,0.52)'); gr.addColorStop(1, 'rgba(245,250,255,0)');
-          g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill();
-        });
-      });
-      const near = makeOffSprite(72, (g, s) => {
-        const gr = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, 30);
-        gr.addColorStop(0, isDark ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.70)');
-        gr.addColorStop(0.5, 'rgba(245,250,255,0.26)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 30, 0, Math.PI * 2); g.fill();
-      });
-      list = [far, mid, near];
-    } else if (m === 'rain') {
-      list = [makeOffSprite(64, g => {
-        const gr = g.createLinearGradient(32, 4, 24, 58);
-        gr.addColorStop(0, 'rgba(0,0,0,0)');
-        gr.addColorStop(0.75, isDark ? 'rgba(208,228,255,0.44)' : hexRgba(accentHex, 0.35));
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.strokeStyle = gr; g.lineWidth = 1.6; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(32, 4); g.lineTo(24, 58); g.stroke();
-      })];
-    } else {
-      list = [makeOffSprite(44, (g, s) => {
-        const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 18);
-        gr.addColorStop(0, isDark ? 'rgba(255,250,232,0.95)' : 'rgba(255,255,255,0.98)');
-        gr.addColorStop(0.42, isDark ? 'rgba(255,232,185,0.42)' : hexRgba(accentHex, 0.26));
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 18, 0, Math.PI * 2); g.fill();
-      })];
+  st.textContent = `
+    #he-theater-viewer.he-open { background:#0e0f14 !important; }
+    #he-root #he-tv-stage .he-page-unit { content-visibility:visible !important; contain-intrinsic-size:none !important; }
+    #he-tv-fx-gpu-stage {
+      position:absolute !important; top:42px !important; left:0 !important;
+      width:100% !important; height:calc(100% - 42px) !important;
+      overflow:hidden !important; pointer-events:none !important;
+      z-index:15 !important; contain:strict !important;
+      transform:translateZ(0) !important;
     }
-
-    if (spriteCache.size > 20) spriteCache.clear();
-    spriteCache.set(key, list);
-    return list;
-  }
-
-  function spawn(m, init, layerHint) {
-    const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.15 ? 2 : (Math.random() < 0.36 ? 0 : 1));
-    const dSc = layer === 2 ? 1.82 : (layer === 0 ? 0.58 : 1.0);
-    const vSc = layer === 2 ? 1.24 : (layer === 0 ? 0.64 : 1.0);
-    if (m === 'petals') {
-      return {
-        layer, sp: layer === 2 ? 3 : Math.floor(Math.random() * 3),
-        x: Math.random() * w, y: init ? Math.random() * h : -30,
-        vx: (-0.20 + Math.random() * 0.70) * vSc, vy: (0.52 + Math.random() * 0.66) * vSc,
-        sz: (18 + Math.random() * 10) * dSc, rot: Math.random() * 6.28, vRot: (Math.random() - 0.5) * 0.022,
-        flip: Math.random() * 6.28, vFlip: 0.018 + Math.random() * 0.022, sway: Math.random() * 6.28,
-        a: layer === 2 ? 0.42 : (layer === 0 ? 0.52 : 0.88)
-      };
+    @keyframes he-gpu-fall {
+      0% { transform:translate3d(0px, -52px, 0); opacity:0; }
+      7% { opacity:var(--he-op, 0.85); }
+      93% { opacity:var(--he-op, 0.85); }
+      100% { transform:translate3d(var(--he-dx, 40px), var(--he-dy, 820px), 0); opacity:0; }
     }
-    if (m === 'bigsnow') {
-      return {
-        layer, x: Math.random() * (w + 60) - 30, y: init ? Math.random() * h : -34,
-        vx: (Math.random() - 0.5) * 0.34 * vSc, vy: (0.42 + Math.random() * 0.55) * vSc,
-        sz: layer === 2 ? (34 + Math.random() * 14) : (layer === 0 ? (10 + Math.random() * 6) : (20 + Math.random() * 11)),
-        sq: 0.76 + Math.random() * 0.24, rot: Math.random() * 6.28, vRot: (Math.random() - 0.5) * 0.012,
-        sway: Math.random() * 6.28, amp: (0.36 + Math.random() * 0.44) * (layer === 0 ? 0.6 : 1.05),
-        a: layer === 2 ? 0.64 : (layer === 0 ? 0.68 : 0.94)
-      };
+    @keyframes he-gpu-rise {
+      0% { transform:translate3d(0px, var(--he-dy, 820px), 0); opacity:0; }
+      12% { opacity:var(--he-op, 0.78); }
+      88% { opacity:var(--he-op, 0.78); }
+      100% { transform:translate3d(var(--he-dx, 30px), -36px, 0); opacity:0; }
     }
-    if (m === 'rain') {
-      const far = Math.random() < 0.46;
-      return {
-        x: Math.random() * (w + 110) - 30, y: init ? Math.random() * h : -45,
-        vx: far ? -0.95 : -1.55, vy: far ? (7.2 + Math.random() * 2.8) : (11.5 + Math.random() * 4.0),
-        sz: far ? (24 + Math.random() * 11) : (40 + Math.random() * 18), a: far ? 0.48 : 0.84
-      };
+    @keyframes he-gpu-sway-petal {
+      0% { transform:translate3d(var(--he-sw-neg, -22px), 0, 0) rotate(var(--he-r1, -32deg)) scale(0.56, 0.90); }
+      100% { transform:translate3d(var(--he-sw, 22px), 0, 0) rotate(var(--he-r2, 36deg)) scale(1, 1); }
     }
-    return {
-      layer, x: Math.random() * w, y: init ? Math.random() * h : h + 16,
-      vx: (Math.random() - 0.5) * 0.22, vy: -0.15 - Math.random() * 0.25,
-      sz: (layer === 2 ? 26 : (layer === 0 ? 9 : 15)) * (0.82 + Math.random() * 0.42),
-      ph: Math.random() * 6.28, vPh: 0.016 + Math.random() * 0.022,
-      a: layer === 2 ? 0.34 : (layer === 0 ? 0.48 : 0.82)
-    };
-  }
+    @keyframes he-gpu-sway-snow {
+      0% { transform:translate3d(var(--he-sw-neg, -20px), 0, 0) rotate(-25deg) scale(1, 0.84); }
+      100% { transform:translate3d(var(--he-sw, 20px), 0, 0) rotate(25deg) scale(0.94, 0.88); }
+    }
+    @keyframes he-gpu-breathe-dust {
+      0% { transform:translate3d(var(--he-sw-neg, -14px), 0, 0) scale(0.72); opacity:0.22; }
+      100% { transform:translate3d(var(--he-sw, 14px), 0, 0) scale(1.12); opacity:1; }
+    }
+  `;
+}
 
-  function tick(now) {
-    if (mode === 'off' || !ctx) return;
-    rafId = requestAnimationFrame(tick);
-    // ★ 高刷屏 ~55fps 稳帧锁：防止 144Hz/165Hz/240Hz 游戏本显卡过载降频导致偶发微顿
-    if (lastTs && (now - lastTs) < 17.5) return;
-    const rawDt = lastTs ? (now - lastTs) / 16.6667 : 1;
-    lastTs = now;
-    const dt = Math.max(0.1, Math.min(2.4, rawDt));
-    wind += 0.008 * dt;
-    const gust = Math.sin(wind) * 0.35;
+function makeSpritePngUrl(pxSize, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = pxSize;
+  c.height = pxSize;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  drawFn(g, pxSize);
+  return c.toDataURL('image/png');
+}
 
-    ctx.clearRect(0, 0, w, h);
-    for (let i = 0; i < parts.length; i++) {
-      const p = parts[i], half = p.sz * 0.5;
-      if (mode === 'petals') {
-        p.sway += 0.019 * dt; p.flip += p.vFlip * dt; p.rot += p.vRot * dt;
-        p.x += (p.vx + Math.sin(p.sway) * 0.44 + gust * 0.4) * dt; p.y += p.vy * dt;
-        if (p.y > h + 34 || p.x < -45 || p.x > w + 45) { parts[i] = spawn(mode, false, p.layer); continue; }
-        ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        if (p.layer !== 2) ctx.scale(Math.max(0.32, Math.abs(Math.cos(p.flip))), 0.86 + 0.14 * Math.sin(p.flip));
-        ctx.drawImage(sprites[p.sp] || sprites[0], -half, -half, p.sz, p.sz); ctx.restore();
-      } else if (mode === 'bigsnow') {
-        p.sway += 0.018 * dt; p.rot += p.vRot * dt;
-        p.x += (p.vx + Math.sin(p.sway) * p.amp + gust) * dt; p.y += p.vy * (0.88 + 0.15 * Math.cos(p.sway)) * dt;
-        if (p.y > h + 38 || p.x < -50 || p.x > w + 50) { parts[i] = spawn(mode, false, p.layer); continue; }
-        ctx.save(); ctx.globalAlpha = p.a; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, p.sq);
-        ctx.drawImage(sprites[p.layer] || sprites[1], -half, -half, p.sz, p.sz); ctx.restore();
-      } else if (mode === 'rain') {
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        if (p.y > h + 45 || p.x < -55) { parts[i] = spawn(mode, false); continue; }
-        ctx.globalAlpha = p.a; ctx.drawImage(sprites[0], p.x - half, p.y - half, p.sz, p.sz);
+function getBakedSpriteUrls(mode, accentHex, isDark) {
+  const key = mode + '_' + accentHex + '_' + (isDark ? '1' : '0');
+  if (fxState.spriteCache.has(key)) return fxState.spriteCache.get(key);
+
+  let urls = [];
+  if (mode === 'petals') {
+    urls = [
+      { bend: 0.0, notch: 0.72, wid: 0.82, blurPx: 0 },
+      { bend: 0.16, notch: 0.66, wid: 0.74, blurPx: 0 },
+      { bend: -0.14, notch: 0.76, wid: 0.88, blurPx: 0 },
+      { bend: 0.08, notch: 0.70, wid: 0.85, blurPx: 2.8 }
+    ].map(v => makeSpritePngUrl(68, (g, s) => {
+      const r = 21, bx = r * v.bend;
+      g.translate(s / 2, s / 2);
+      if (v.blurPx > 0) { try { g.filter = 'blur(' + v.blurPx + 'px)'; } catch (_) {} }
+      g.beginPath();
+      g.moveTo(bx * 0.3, r);
+      g.bezierCurveTo(-r * v.wid + bx, r * 0.44, -r * (v.wid + 0.10) + bx, -r * 0.56, -r * 0.24 + bx, -r);
+      g.quadraticCurveTo(bx, -r * v.notch, r * 0.24 + bx, -r);
+      g.bezierCurveTo(r * (v.wid + 0.10) + bx, -r * 0.56, r * v.wid + bx, r * 0.44, bx * 0.3, r);
+      g.closePath();
+
+      const grad = g.createRadialGradient(bx * 0.3, r * 0.62, r * 0.06, bx * 0.2, -r * 0.1, r * 1.55);
+      if (isDark) {
+        grad.addColorStop(0, HE.hexToRgbaStr(accentHex, 0.90));
+        grad.addColorStop(0.48, 'rgba(255, 224, 234, 0.60)');
+        grad.addColorStop(1, 'rgba(255, 244, 248, 0.14)');
       } else {
-        p.ph += p.vPh * dt; p.x += (p.vx + Math.sin(p.ph * 0.7) * 0.22) * dt; p.y += p.vy * dt;
-        if (p.y < -24 || p.x < -24 || p.x > w + 24) { parts[i] = spawn(mode, false, p.layer); continue; }
-        ctx.globalAlpha = p.a * (0.22 + 0.78 * Math.pow(Math.abs(Math.sin(p.ph)), 1.4));
-        ctx.drawImage(sprites[0], p.x - half, p.y - half, p.sz, p.sz);
+        grad.addColorStop(0, HE.hexToRgbaStr(accentHex, 0.78));
+        grad.addColorStop(0.52, HE.hexToRgbaStr(accentHex, 0.38));
+        grad.addColorStop(1, 'rgba(255, 248, 250, 0.12)');
       }
-    }
-    ctx.globalAlpha = 1;
+      g.fillStyle = grad;
+      g.fill();
+
+      if (v.blurPx === 0) {
+        g.strokeStyle = isDark ? 'rgba(255,245,248,0.28)' : 'rgba(255,255,255,0.55)';
+        g.lineWidth = 0.75; g.stroke();
+        g.beginPath();
+        g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(-r * 0.14 + bx, 0, -r * 0.18 + bx, -r * 0.54);
+        g.moveTo(bx * 0.3, r * 0.76); g.quadraticCurveTo(r * 0.14 + bx, 0, r * 0.18 + bx, -r * 0.54);
+        g.strokeStyle = isDark ? 'rgba(255,240,245,0.18)' : 'rgba(255,255,255,0.40)';
+        g.lineWidth = 0.6; g.stroke();
+      }
+    }));
+  } else if (mode === 'bigsnow') {
+    const farSp = makeSpritePngUrl(32, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 11);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(246,250,255,0.55)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 11, 0, Math.PI * 2); g.fill();
+    });
+    const midSp = makeSpritePngUrl(68, (g, s) => {
+      g.translate(s / 2, s / 2);
+      if (!isDark) {
+        const sh = g.createRadialGradient(0, 2, 2, 0, 2, 23);
+        sh.addColorStop(0, 'rgba(86, 102, 124, 0.24)'); sh.addColorStop(1, 'rgba(86, 102, 124, 0)');
+        g.fillStyle = sh; g.beginPath(); g.arc(0, 2, 23, 0, Math.PI * 2); g.fill();
+      }
+      [[0, 0, 16], [-5, -3.2, 11.5], [5.5, -2.2, 11], [1, 5, 11.5]].forEach(([lx, ly, lr], idx) => {
+        const gr = g.createRadialGradient(lx - 1.5, ly - 1.5, 1, lx, ly, lr);
+        gr.addColorStop(0, idx === 0 ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.78)');
+        gr.addColorStop(0.55, 'rgba(248,252,255,0.54)'); gr.addColorStop(1, 'rgba(245,250,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill();
+      });
+    });
+    const nearSp = makeSpritePngUrl(72, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, 30);
+      gr.addColorStop(0, isDark ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.72)');
+      gr.addColorStop(0.5, 'rgba(245,250,255,0.28)'); gr.addColorStop(1, 'rgba(240,246,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 30, 0, Math.PI * 2); g.fill();
+    });
+    urls = [farSp, midSp, nearSp];
+  } else if (mode === 'rain') {
+    urls = [makeSpritePngUrl(64, g => {
+      const gr = g.createLinearGradient(36, 4, 24, 58);
+      const col = isDark ? 'rgba(208, 228, 255, 0.46)' : HE.hexToRgbaStr(accentHex, 0.38);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.75, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.strokeStyle = gr; g.lineWidth = 1.65; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(36, 4); g.lineTo(24, 58); g.stroke();
+    })];
+  } else {
+    urls = [makeSpritePngUrl(44, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 18);
+      gr.addColorStop(0, isDark ? 'rgba(255, 250, 232, 0.96)' : 'rgba(255, 255, 255, 0.98)');
+      gr.addColorStop(0.42, isDark ? 'rgba(255, 232, 185, 0.44)' : HE.hexToRgbaStr(accentHex, 0.28));
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 18, 0, Math.PI * 2); g.fill();
+    })];
   }
 
-  self.onmessage = function (ev) {
-    const msg = ev.data || {};
-    if (msg.type === 'init' && msg.canvas) {
-      cv = msg.canvas;
-      ctx = cv.getContext('2d');
-    } else if (msg.type === 'stop') {
-      mode = 'off';
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      if (ctx && cv) ctx.clearRect(0, 0, cv.width, cv.height);
-    } else if (msg.type === 'start' && cv && ctx) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      w = Math.max(300, msg.w || 520);
-      h = Math.max(400, msg.h || 680);
-      const dpr = Math.min(1.35, Math.max(1, msg.dpr || 1));
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      mode = msg.mode;
-      wind = 0; lastTs = 0;
-      sprites = getSprites(mode, msg.accentHex || '#c44967', !!msg.isDark);
-      const cnt = ({ petals: 22, bigsnow: 28, rain: 38, dust: 24 })[mode] || 22;
-      parts = Array.from({ length: cnt }, (_, i) => spawn(mode, true, i < 3 ? 2 : (i < 12 ? 0 : 1)));
-      rafId = requestAnimationFrame(tick);
-    }
-  };
+  if (fxState.spriteCache.size > 24) fxState.spriteCache.clear();
+  fxState.spriteCache.set(key, urls);
+  return urls;
 }
 
 HE.stopTheaterAnimFx = function () {
-  fxState.mode = 'off';
-  if (fxState.bootRaf) { cancelAnimationFrame(fxState.bootRaf); fxState.bootRaf = 0; }
-  if (fxState.fbRaf) { cancelAnimationFrame(fxState.fbRaf); fxState.fbRaf = 0; }
-  if (fxState.worker) {
-    try { fxState.worker.postMessage({ type: 'stop' }); } catch (_) {}
-  }
-  const oldGpuStage = document.getElementById('he-tv-fx-gpu-stage');
-  if (oldGpuStage) oldGpuStage.remove();
-  const cv = document.getElementById('he-tv-fx-canvas');
-  if (cv) {
-    if (!fxState.transferredCv) {
-      try { cv.getContext('2d')?.clearRect(0, 0, cv.width, cv.height); } catch (_) {}
-    }
-    cv.style.display = 'none';
+  const oldCv = document.getElementById('he-tv-fx-canvas');
+  if (oldCv) oldCv.style.display = 'none';
+  const stage = document.getElementById('he-tv-fx-gpu-stage');
+  if (stage) {
+    stage.innerHTML = '';
+    stage.style.display = 'none';
   }
 };
 
-function ensureFxWorkerAttached(cv) {
-  if (fxState.workerFailed) return false;
-  if (fxState.worker && fxState.transferredCv === cv) return true;
-  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof cv.transferControlToOffscreen !== 'function') {
-    fxState.workerFailed = true;
-    return false;
-  }
-  try {
-    if (fxState.transferredCv && fxState.transferredCv !== cv) {
-      try { fxState.worker?.terminate(); } catch (_) {}
-      fxState.worker = null;
-    }
-    const blob = new Blob(['(' + fxWorkerKernel.toString() + ')();'], { type: 'application/javascript' });
-    const url = URL.createObjectURL(blob);
-    const wk = new Worker(url);
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
-    const offscreen = cv.transferControlToOffscreen();
-    wk.postMessage({ type: 'init', canvas: offscreen }, [offscreen]);
-    fxState.worker = wk;
-    fxState.transferredCv = cv;
-    return true;
-  } catch (_) {
-    fxState.workerFailed = true;
-    return false;
-  }
-}
-
 HE.startTheaterAnimFx = function (effectId, palObj) {
+  ensureNativeGpuFxCss();
   HE.stopTheaterAnimFx();
   if (!effectId || effectId === 'off') return;
-  const cv = document.getElementById('he-tv-fx-canvas');
-  if (!cv) return;
 
-  fxState.mode = effectId;
-  cv.style.setProperty('transform', 'translateZ(0)', 'important');
-  cv.style.display = 'block';
+  const box = document.querySelector('#he-theater-viewer .he-theater-viewer-box');
+  if (!box) return;
 
-  fxState.bootRaf = requestAnimationFrame(() => {
-    fxState.bootRaf = 0;
-    if (fxState.mode !== effectId) return;
-    const viewer = document.getElementById('he-theater-viewer');
-    if (!viewer || !viewer.classList.contains('he-open')) { HE.stopTheaterAnimFx(); return; }
+  let stage = document.getElementById('he-tv-fx-gpu-stage');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = 'he-tv-fx-gpu-stage';
+    box.appendChild(stage);
+  }
+  stage.style.display = 'block';
+  fxState.stageEl = stage;
 
-    const box = cv.parentElement;
-    const w = Math.max(320, box?.clientWidth || 560);
-    const h = Math.max(420, (box?.clientHeight || 720) - 42);
-    const accentHex = palObj?.accent || '#c44967';
-    const isDark = !!palObj?.dark;
+  const w = Math.max(340, Math.min(860, window.innerWidth || 580));
+  const h = Math.max(460, Math.round((window.innerHeight || 780) * 0.92));
+  const accentHex = palObj?.accent || '#c44967';
+  const isDark = !!palObj?.dark;
+  const urls = getBakedSpriteUrls(effectId, accentHex, isDark);
 
-    if (ensureFxWorkerAttached(cv)) {
-      fxState.worker.postMessage({
-        type: 'start',
-        mode: effectId,
-        w,
-        h,
-        dpr: window.devicePixelRatio || 1,
-        accentHex,
-        isDark
-      });
-      return;
+  const counts = { petals: 18, bigsnow: 24, rain: 30, dust: 20 };
+  const total = counts[effectId] || 18;
+  const frag = document.createDocumentFragment();
+
+  for (let i = 0; i < total; i++) {
+    const layer = i < 3 ? 2 : (i < 10 ? 0 : 1);
+    const dSc = layer === 2 ? 1.75 : (layer === 0 ? 0.60 : 1.0);
+    const outer = document.createElement('div');
+    const inner = document.createElement('div');
+
+    if (effectId === 'rain') {
+      const isFar = i < 13;
+      const sz = Math.round(isFar ? (26 + Math.random() * 10) : (42 + Math.random() * 18));
+      const xPct = (Math.random() * 108 - 2).toFixed(1);
+      const dur = (isFar ? (1.05 + Math.random() * 0.35) : (0.68 + Math.random() * 0.22)).toFixed(2);
+      const delay = (-Math.random() * 1.4).toFixed(2);
+      const op = isFar ? 0.48 : 0.85;
+      outer.style.cssText = 'position:absolute !important; top:0 !important; left:' + xPct + '% !important; width:' + sz + 'px !important; height:' + sz + 'px !important; background-image:url("' + urls[0] + '") !important; background-size:contain !important; background-repeat:no-repeat !important; --he-dx:-135px; --he-dy:' + (h + 65) + 'px; --he-op:' + op + '; animation:he-gpu-fall ' + dur + 's linear ' + delay + 's infinite !important; will-change:transform,opacity !important;';
+      frag.appendChild(outer);
+      continue;
     }
 
-    cv.width = w; cv.height = h;
-    const c = cv.getContext('2d');
-    if (!c) return;
-    fxState.fbParts = Array.from({ length: 18 }, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      vx: (Math.random() - 0.3) * 0.6, vy: effectId === 'dust' ? -0.25 : (effectId === 'rain' ? 9 : 0.7),
-      r: effectId === 'bigsnow' ? 4.5 : 3.2, ph: Math.random() * 6.28
-    }));
-    fxState.fbLastTs = 0;
-    const fbTick = now => {
-      if (fxState.mode !== effectId || !viewer.classList.contains('he-open')) { HE.stopTheaterAnimFx(); return; }
-      fxState.fbRaf = requestAnimationFrame(fbTick);
-      if (fxState.fbLastTs && (now - fxState.fbLastTs) < 17.5) return;
-      const dt = Math.max(0.1, Math.min(2.4, fxState.fbLastTs ? (now - fxState.fbLastTs) / 16.6667 : 1));
-      fxState.fbLastTs = now;
-      c.clearRect(0, 0, w, h);
-      c.fillStyle = isDark ? 'rgba(255,255,255,0.65)' : HE.hexToRgbaStr(accentHex, 0.52);
-      fxState.fbParts.forEach(p => {
-        p.ph += 0.02 * dt; p.x += (p.vx + Math.sin(p.ph) * 0.35) * dt; p.y += p.vy * dt;
-        if (p.y > h + 20) p.y = -15; else if (p.y < -20) p.y = h + 15;
-        if (p.x > w + 20) p.x = -15; else if (p.x < -20) p.x = w + 15;
-        c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
-      });
-    };
-    fxState.fbRaf = requestAnimationFrame(fbTick);
-  });
+    if (effectId === 'dust') {
+      const sz = Math.round((layer === 2 ? 26 : (layer === 0 ? 9 : 15)) * (0.85 + Math.random() * 0.4));
+      const xPct = (4 + Math.random() * 90).toFixed(1);
+      const dur = (9.5 + Math.random() * 5.0).toFixed(2);
+      const delay = (-Math.random() * 14).toFixed(2);
+      const swayDur = (2.4 + Math.random() * 1.8).toFixed(2);
+      const sw = Math.round(10 + Math.random() * 16);
+      const dx = Math.round((Math.random() - 0.5) * 70);
+      const op = layer === 2 ? 0.36 : (layer === 0 ? 0.50 : 0.85);
+
+      outer.style.cssText = 'position:absolute !important; top:0 !important; left:' + xPct + '% !important; width:' + sz + 'px !important; height:' + sz + 'px !important; --he-dx:' + dx + 'px; --he-dy:' + (h + 25) + 'px; --he-op:' + op + '; animation:he-gpu-rise ' + dur + 's linear ' + delay + 's infinite !important; will-change:transform,opacity !important;';
+      inner.style.cssText = 'width:100% !important; height:100% !important; background-image:url("' + urls[0] + '") !important; background-size:contain !important; background-repeat:no-repeat !important; --he-sw:' + sw + 'px; --he-sw-neg:' + (-sw) + 'px; animation:he-gpu-breathe-dust ' + swayDur + 's ease-in-out ' + (-Math.random() * 3).toFixed(2) + 's infinite alternate !important; will-change:transform,opacity !important;';
+      outer.appendChild(inner);
+      frag.appendChild(outer);
+      continue;
+    }
+
+    const isPetal = effectId === 'petals';
+    const sz = isPetal
+      ? Math.round((19 + Math.random() * 10) * dSc)
+      : Math.round(layer === 2 ? (34 + Math.random() * 14) : (layer === 0 ? (10 + Math.random() * 6) : (20 + Math.random() * 11)));
+    const spUrl = isPetal ? (urls[layer === 2 ? 3 : (i % 3)] || urls[0]) : (urls[layer] || urls[1]);
+    const speedScale = layer === 2 ? 0.76 : (layer === 0 ? 1.38 : 1.0);
+    const fallDur = ((isPetal ? (7.8 + Math.random() * 3.4) : (9.0 + Math.random() * 4.0)) * speedScale).toFixed(2);
+    const fallDelay = (-Math.random() * 13).toFixed(2);
+    const swayDur = (2.3 + Math.random() * 1.6).toFixed(2);
+    const swayDelay = (-Math.random() * 4).toFixed(2);
+    const sw = Math.round((16 + Math.random() * 20) * (layer === 0 ? 0.65 : 1.0));
+    const dx = Math.round(isPetal ? (35 + Math.random() * 80) : ((Math.random() - 0.5) * 75));
+    const r1 = Math.round(-25 - Math.random() * 35) + 'deg';
+    const r2 = Math.round(25 + Math.random() * 40) + 'deg';
+    const op = isPetal
+      ? (layer === 2 ? 0.44 : (layer === 0 ? 0.56 : 0.90))
+      : (layer === 2 ? 0.65 : (layer === 0 ? 0.70 : 0.95));
+    const swayAnimName = isPetal ? 'he-gpu-sway-petal' : 'he-gpu-sway-snow';
+    const xPct = (Math.random() * 98 - 2).toFixed(1);
+
+    outer.style.cssText = 'position:absolute !important; top:0 !important; left:' + xPct + '% !important; width:' + sz + 'px !important; height:' + sz + 'px !important; --he-dx:' + dx + 'px; --he-dy:' + (h + 60) + 'px; --he-op:' + op + '; animation:he-gpu-fall ' + fallDur + 's linear ' + fallDelay + 's infinite !important; will-change:transform,opacity !important;';
+    inner.style.cssText = 'width:100% !important; height:100% !important; background-image:url("' + spUrl + '") !important; background-size:contain !important; background-repeat:no-repeat !important; --he-sw:' + sw + 'px; --he-sw-neg:' + (-sw) + 'px; --he-r1:' + r1 + '; --he-r2:' + r2 + '; animation:' + swayAnimName + ' ' + swayDur + 's ease-in-out ' + swayDelay + 's infinite alternate !important; will-change:transform !important;';
+    outer.appendChild(inner);
+    frag.appendChild(outer);
+  }
+
+  stage.appendChild(frag);
 };
 
 // =========================================================================
