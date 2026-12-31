@@ -2,22 +2,25 @@
 'use strict';
 
 // =========================================================================
-// HeartEcho v1.9.2 模块 4/5：he_theater.js（上篇 · 提纯4款精品景深动效 + 字库混排工坊）
+// HeartEcho v1.9.3 模块 4/5：he_theater.js（上篇 · 离屏精灵0卡顿高刷粒子引擎 + 字库混排工坊）
 // =========================================================================
 
 const HE = window.HeartEchoCore = window.HeartEchoCore || {};
 
 // =========================================================================
-// 一、提纯 4 款精品景深粒子引擎（🌸落樱 / 🌨️蓬松纯白鹅毛柔雪 / 🌧️细雨 / ✨浮光微尘）
+// 一、离屏精灵预烘焙 + Delta-Time 高刷锁速粒子引擎（60Hz~240Hz 双端零GC零卡顿）
 // =========================================================================
 
 const fxState = {
   rafId: 0,
+  lastTs: 0,
   mode: 'off',
   parts: [],
+  sprites: null,
   windPhase: 0,
   cv: null,
   ctx: null,
+  viewerEl: null,
   accentHex: '#c44967',
   isDark: false
 };
@@ -29,140 +32,204 @@ HE.stopTheaterAnimFx = function () {
   }
   fxState.mode = 'off';
   fxState.parts = [];
+  fxState.sprites = null;
+  fxState.lastTs = 0;
   if (fxState.cv) {
     fxState.ctx?.clearRect(0, 0, fxState.cv.width, fxState.cv.height);
     fxState.cv.style.display = 'none';
   }
 };
 
+function makeOffscreenSprite(pxSize, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = pxSize;
+  c.height = pxSize;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  drawFn(g, pxSize);
+  return c;
+}
+
+// 一次性在离屏小画布预烘焙高精度花瓣/鹅毛雪/雨丝/微尘贴图（彻底消灭每帧 shadowBlur 与渐变 GC！）
+function buildPrebakedSprites(mode, accentHex, isDark) {
+  if (mode === 'petals') {
+    const variants = [
+      { bend: 0.0, notch: 0.72, wid: 0.82, blurPx: 0 },
+      { bend: 0.16, notch: 0.66, wid: 0.74, blurPx: 0 },
+      { bend: -0.14, notch: 0.76, wid: 0.88, blurPx: 0 },
+      { bend: 0.08, notch: 0.70, wid: 0.85, blurPx: 3.2 } // 近景光学柔焦大花瓣
+    ];
+    return variants.map(v => makeOffscreenSprite(72, (g, s) => {
+      const r = 22;
+      g.translate(s / 2, s / 2);
+      if (v.blurPx > 0) {
+        try { g.filter = 'blur(' + v.blurPx + 'px)'; } catch (_) {}
+      }
+      const bx = r * v.bend;
+      g.beginPath();
+      g.moveTo(bx * 0.3, r); // 花萼基部微尖
+      g.bezierCurveTo(-r * v.wid + bx, r * 0.44, -r * (v.wid + 0.10) + bx, -r * 0.56, -r * 0.24 + bx, -r);
+      g.quadraticCurveTo(bx, -r * v.notch, r * 0.24 + bx, -r); // 圆润自然的樱瓣V型缺口
+      g.bezierCurveTo(r * (v.wid + 0.10) + bx, -r * 0.56, r * v.wid + bx, r * 0.44, bx * 0.3, r);
+      g.closePath();
+
+      const grad = g.createRadialGradient(bx * 0.3, r * 0.62, r * 0.06, bx * 0.2, -r * 0.1, r * 1.55);
+      if (isDark) {
+        grad.addColorStop(0, HE.hexToRgbaStr(accentHex, 0.88));
+        grad.addColorStop(0.48, 'rgba(255, 224, 234, 0.58)');
+        grad.addColorStop(1, 'rgba(255, 244, 248, 0.14)');
+      } else {
+        grad.addColorStop(0, HE.hexToRgbaStr(accentHex, 0.76));
+        grad.addColorStop(0.52, HE.hexToRgbaStr(accentHex, 0.36));
+        grad.addColorStop(1, 'rgba(255, 248, 250, 0.12)');
+      }
+      g.fillStyle = grad;
+      g.fill();
+
+      // 极细微半透瓣缘柔光与两丝自然叶脉（告别死板扁平瓜子片）
+      if (v.blurPx === 0) {
+        g.strokeStyle = isDark ? 'rgba(255,245,248,0.26)' : 'rgba(255,255,255,0.52)';
+        g.lineWidth = 0.75;
+        g.stroke();
+        g.beginPath();
+        g.moveTo(bx * 0.3, r * 0.78);
+        g.quadraticCurveTo(-r * 0.14 + bx, 0, -r * 0.18 + bx, -r * 0.55);
+        g.moveTo(bx * 0.3, r * 0.78);
+        g.quadraticCurveTo(r * 0.14 + bx, 0, r * 0.18 + bx, -r * 0.55);
+        g.strokeStyle = isDark ? 'rgba(255,240,245,0.16)' : 'rgba(255,255,255,0.38)';
+        g.lineWidth = 0.6;
+        g.stroke();
+      }
+    }));
+  }
+
+  if (mode === 'bigsnow') {
+    // [0]=远景柔雪粒, [1]=中景蓬松多瓣鹅毛雪(预烘焙冷调空气底影), [2]=近景大柔焦雪团
+    const farSp = makeOffscreenSprite(32, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 11);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+      gr.addColorStop(0.55, 'rgba(246,250,255,0.55)');
+      gr.addColorStop(1, 'rgba(240,246,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 11, 0, Math.PI * 2); g.fill();
+    });
+    const midSp = makeOffscreenSprite(72, (g, s) => {
+      g.translate(s / 2, s / 2);
+      if (!isDark) {
+        const sh = g.createRadialGradient(0, 2, 2, 0, 2, 24);
+        sh.addColorStop(0, 'rgba(86, 102, 124, 0.24)');
+        sh.addColorStop(1, 'rgba(86, 102, 124, 0)');
+        g.fillStyle = sh; g.beginPath(); g.arc(0, 2, 24, 0, Math.PI * 2); g.fill();
+      }
+      const lobes = [[0, 0, 17], [-5.5, -3.5, 12], [6, -2.5, 11.5], [1, 5.5, 12]];
+      lobes.forEach(([lx, ly, lr], idx) => {
+        const gr = g.createRadialGradient(lx - 1.5, ly - 1.5, 1, lx, ly, lr);
+        gr.addColorStop(0, idx === 0 ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.76)');
+        gr.addColorStop(0.55, 'rgba(248,252,255,0.52)');
+        gr.addColorStop(1, 'rgba(245,250,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill();
+      });
+    });
+    const nearSp = makeOffscreenSprite(76, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, 32);
+      gr.addColorStop(0, isDark ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.72)');
+      gr.addColorStop(0.5, 'rgba(245,250,255,0.28)');
+      gr.addColorStop(1, 'rgba(240,246,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 32, 0, Math.PI * 2); g.fill();
+    });
+    return [farSp, midSp, nearSp];
+  }
+
+  if (mode === 'rain') {
+    const sp = makeOffscreenSprite(64, (g) => {
+      const gr = g.createLinearGradient(32, 4, 24, 58);
+      const col = isDark ? 'rgba(208, 228, 255, 0.42)' : HE.hexToRgbaStr(accentHex, 0.34);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.75, col);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.strokeStyle = gr; g.lineWidth = 1.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(32, 4); g.lineTo(24, 58); g.stroke();
+    });
+    return [sp];
+  }
+
+  // dust 浮光微尘
+  const dustSp = makeOffscreenSprite(48, (g, s) => {
+    const gr = g.createRadialGradient(s / 2, s / 2, 0.5, s / 2, s / 2, 20);
+    if (isDark) {
+      gr.addColorStop(0, 'rgba(255, 250, 232, 0.95)');
+      gr.addColorStop(0.4, 'rgba(255, 232, 185, 0.42)');
+    } else {
+      gr.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      gr.addColorStop(0.42, HE.hexToRgbaStr(accentHex, 0.26));
+    }
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, 20, 0, Math.PI * 2); g.fill();
+  });
+  return [dustSp];
+}
+
 function spawnSingleParticle(mode, w, h, randomInit, layerHint) {
-  // layer: 0=远景小而慢, 1=中景主体, 2=近景大柔焦
-  const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.16 ? 2 : (Math.random() < 0.36 ? 0 : 1));
-  const depthScale = layer === 2 ? 1.95 : (layer === 0 ? 0.55 : 1.0);
-  const speedScale = layer === 2 ? 1.28 : (layer === 0 ? 0.62 : 1.0);
+  const layer = layerHint !== undefined ? layerHint : (Math.random() < 0.15 ? 2 : (Math.random() < 0.36 ? 0 : 1));
+  const depthScale = layer === 2 ? 1.85 : (layer === 0 ? 0.58 : 1.0);
+  const speedScale = layer === 2 ? 1.25 : (layer === 0 ? 0.64 : 1.0);
 
   if (mode === 'petals') {
     return {
       layer,
+      spIdx: layer === 2 ? 3 : Math.floor(Math.random() * 3),
       x: Math.random() * w,
-      y: randomInit ? Math.random() * h : -26,
-      vx: (-0.22 + Math.random() * 0.76) * speedScale,
-      vy: (0.52 + Math.random() * 0.70) * speedScale,
-      sz: (5.5 + Math.random() * 4.2) * depthScale,
+      y: randomInit ? Math.random() * h : -30,
+      vx: (-0.20 + Math.random() * 0.72) * speedScale,
+      vy: (0.52 + Math.random() * 0.68) * speedScale,
+      drawSz: (18 + Math.random() * 11) * depthScale,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.024,
+      vRot: (Math.random() - 0.5) * 0.022,
       flip: Math.random() * Math.PI * 2,
-      vFlip: 0.02 + Math.random() * 0.024,
+      vFlip: 0.018 + Math.random() * 0.022,
       sway: Math.random() * Math.PI * 2,
-      alpha: layer === 2 ? 0.18 : (layer === 0 ? 0.32 : 0.66)
+      alpha: layer === 2 ? 0.42 : (layer === 0 ? 0.52 : 0.88)
     };
   }
-
   if (mode === 'bigsnow') {
-    // 鹅毛柔雪：大朵不规则蓬松棉絮状雪片 + 柔焦雪团，随风飘摇
-    const rBase = layer === 2 ? (8.5 + Math.random() * 5.0) : (layer === 0 ? (2.2 + Math.random() * 1.8) : (4.6 + Math.random() * 3.8));
     return {
       layer,
       x: Math.random() * (w + 60) - 30,
-      y: randomInit ? Math.random() * h : -32,
-      vx: (Math.random() - 0.5) * 0.35 * speedScale,
-      vy: (0.42 + Math.random() * 0.58) * speedScale,
-      sz: rBase,
-      squash: 0.72 + Math.random() * 0.26,
+      y: randomInit ? Math.random() * h : -34,
+      vx: (Math.random() - 0.5) * 0.34 * speedScale,
+      vy: (0.42 + Math.random() * 0.56) * speedScale,
+      drawSz: layer === 2 ? (34 + Math.random() * 16) : (layer === 0 ? (10 + Math.random() * 6) : (20 + Math.random() * 12)),
+      squash: 0.76 + Math.random() * 0.24,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.014,
+      vRot: (Math.random() - 0.5) * 0.012,
       sway: Math.random() * Math.PI * 2,
-      swayAmp: (0.38 + Math.random() * 0.48) * (layer === 0 ? 0.6 : 1.1),
-      lobeSeed: Math.random() * Math.PI * 2,
-      alpha: layer === 2 ? 0.52 : (layer === 0 ? 0.62 : 0.90)
+      swayAmp: (0.36 + Math.random() * 0.45) * (layer === 0 ? 0.6 : 1.05),
+      alpha: layer === 2 ? 0.65 : (layer === 0 ? 0.68 : 0.94)
     };
   }
-
   if (mode === 'rain') {
     const isFar = Math.random() < 0.46;
     return {
       isFar,
       x: Math.random() * (w + 110) - 30,
-      y: randomInit ? Math.random() * h : -40,
-      vx: isFar ? -0.85 : -1.45,
-      vy: isFar ? (6.8 + Math.random() * 3) : (11.2 + Math.random() * 4.2),
-      len: isFar ? (13 + Math.random() * 10) : (24 + Math.random() * 18),
-      alpha: isFar ? 0.14 : 0.28
+      y: randomInit ? Math.random() * h : -45,
+      vx: isFar ? -0.95 : -1.55,
+      vy: isFar ? (7.2 + Math.random() * 2.8) : (11.5 + Math.random() * 4.0),
+      drawSz: isFar ? (24 + Math.random() * 12) : (40 + Math.random() * 20),
+      alpha: isFar ? 0.48 : 0.85
     };
   }
-
-  // dust 暖白浮光微尘（不挑色卡）
   return {
     layer,
     x: Math.random() * w,
-    y: randomInit ? Math.random() * h : h + 14,
+    y: randomInit ? Math.random() * h : h + 16,
     vx: (Math.random() - 0.5) * 0.22,
-    vy: -0.14 - Math.random() * 0.28,
-    sz: (layer === 2 ? 5.5 : (layer === 0 ? 1.1 : 2.2)) * (0.8 + Math.random() * 0.5),
+    vy: -0.15 - Math.random() * 0.26,
+    drawSz: (layer === 2 ? 28 : (layer === 0 ? 9 : 16)) * (0.8 + Math.random() * 0.45),
     phase: Math.random() * Math.PI * 2,
     vPhase: 0.016 + Math.random() * 0.022,
-    alpha: layer === 2 ? 0.18 : (layer === 0 ? 0.36 : 0.68)
+    alpha: layer === 2 ? 0.34 : (layer === 0 ? 0.48 : 0.82)
   };
-}
-
-function drawGossamerSakuraPetal(c, sz, colHex, baseAlpha, isDark) {
-  c.beginPath();
-  c.moveTo(0, sz);
-  c.bezierCurveTo(-sz * 0.84, sz * 0.42, -sz * 0.90, -sz * 0.58, -sz * 0.20, -sz);
-  c.lineTo(0, -sz * 0.74);
-  c.lineTo(sz * 0.20, -sz);
-  c.bezierCurveTo(sz * 0.90, -sz * 0.58, sz * 0.84, sz * 0.42, 0, sz);
-  c.closePath();
-
-  const grad = c.createRadialGradient(0, sz * 0.55, sz * 0.08, 0, 0, sz * 1.45);
-  grad.addColorStop(0, HE.hexToRgbaStr(colHex, baseAlpha));
-  grad.addColorStop(0.55, isDark ? ('rgba(255,232,238,' + (baseAlpha * 0.52).toFixed(3) + ')') : HE.hexToRgbaStr(colHex, baseAlpha * 0.42));
-  grad.addColorStop(1, isDark ? ('rgba(255,245,248,' + (baseAlpha * 0.08).toFixed(3) + ')') : HE.hexToRgbaStr(colHex, baseAlpha * 0.06));
-  c.fillStyle = grad;
-  c.fill();
-}
-
-function drawFluffyGooseSnow(c, p, isDark) {
-  const r = p.sz;
-  c.translate(p.x, p.y);
-  c.rotate(p.rot);
-  c.scale(1, p.squash);
-
-  // 浅色纸底加极柔和的冷灰蓝空气底影，让纯白鹅毛雪片清晰立体不隐身！
-  if (!isDark && p.layer !== 2) {
-    c.shadowColor = 'rgba(88, 102, 122, 0.26)';
-    c.shadowBlur = r * 0.85;
-    c.shadowOffsetY = 1.2;
-  }
-
-  // 主体蓬松羽化大雪团
-  const gMain = c.createRadialGradient(-r * 0.15, -r * 0.15, r * 0.08, 0, 0, r * 1.25);
-  const coreA = p.alpha * (isDark ? 0.92 : 0.96);
-  gMain.addColorStop(0, 'rgba(255, 255, 255, ' + coreA.toFixed(3) + ')');
-  gMain.addColorStop(0.52, 'rgba(248, 251, 255, ' + (coreA * 0.68).toFixed(3) + ')');
-  gMain.addColorStop(1, 'rgba(240, 246, 255, 0)');
-  c.fillStyle = gMain;
-  c.beginPath();
-  c.arc(0, 0, r * 1.25, 0, Math.PI * 2);
-  c.fill();
-
-  // 中景鹅毛雪叠加 3 瓣天然棉絮状偏心雪簇，呈现真实鹅毛雪片的蓬松簇绒感
-  if (p.layer === 1 && r > 3.6) {
-    c.shadowColor = 'transparent';
-    for (let k = 0; k < 3; k++) {
-      const ang = p.lobeSeed + k * 2.1;
-      const lx = Math.cos(ang) * r * 0.34;
-      const ly = Math.sin(ang) * r * 0.34;
-      const lr = r * 0.72;
-      const gSub = c.createRadialGradient(lx, ly, lr * 0.05, lx, ly, lr);
-      gSub.addColorStop(0, 'rgba(255, 255, 255, ' + (coreA * 0.72).toFixed(3) + ')');
-      gSub.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      c.fillStyle = gSub;
-      c.beginPath();
-      c.arc(lx, ly, lr, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
 }
 
 HE.startTheaterAnimFx = function (effectId, palObj) {
@@ -173,87 +240,107 @@ HE.startTheaterAnimFx = function (effectId, palObj) {
   const box = cv.parentElement;
   const w = Math.max(300, box?.clientWidth || 520);
   const h = Math.max(400, (box?.clientHeight || 680) - 42);
-  cv.width = w; cv.height = h;
+  cv.width = w;
+  cv.height = h;
+  // ★ 强制开启独立 GPU 合成层与绘制隔离，防止 PC 浏览器大屏重绘连坐底层万字 DOM
+  cv.style.setProperty('transform', 'translateZ(0)', 'important');
+  cv.style.setProperty('will-change', 'transform', 'important');
+  cv.style.setProperty('contain', 'layout paint', 'important');
   cv.style.display = 'block';
 
   fxState.cv = cv;
   fxState.ctx = cv.getContext('2d');
+  fxState.viewerEl = document.getElementById('he-theater-viewer');
   fxState.mode = effectId;
   fxState.accentHex = palObj?.accent || '#c44967';
   fxState.isDark = !!palObj?.dark;
   fxState.windPhase = 0;
+  fxState.lastTs = 0;
+  fxState.sprites = buildPrebakedSprites(effectId, fxState.accentHex, fxState.isDark);
 
-  const counts = { petals: 24, bigsnow: 34, rain: 46, dust: 26 };
+  const counts = { petals: 24, bigsnow: 32, rain: 42, dust: 26 };
   const maxCnt = counts[effectId] || 24;
   fxState.parts = Array.from({ length: maxCnt }, (_, idx) => {
-    const lHint = idx < 4 ? 2 : (idx < 14 ? 0 : 1);
+    const lHint = idx < 4 ? 2 : (idx < 13 ? 0 : 1);
     return spawnSingleParticle(effectId, w, h, true, lHint);
   });
 
-  const tick = () => {
-    if (fxState.mode === 'off' || !document.getElementById('he-theater-viewer')?.classList.contains('he-open')) {
+  const tick = (now) => {
+    if (fxState.mode === 'off' || !fxState.viewerEl || !fxState.viewerEl.classList.contains('he-open')) {
       HE.stopTheaterAnimFx();
       return;
     }
+    // ★ 真实时间步长锁速：无论 60Hz 手机还是 165Hz/240Hz 游戏本，速度恒定且彻底消除掉帧顿挫
+    const rawDt = fxState.lastTs ? (now - fxState.lastTs) / 16.6667 : 1;
+    fxState.lastTs = now;
+    const dt = Math.max(0.1, Math.min(2.2, rawDt));
+
     const c = fxState.ctx;
+    const sps = fxState.sprites;
     c.clearRect(0, 0, w, h);
-    fxState.windPhase += 0.008;
-    const globalGust = Math.sin(fxState.windPhase) * 0.38;
+    fxState.windPhase += 0.008 * dt;
+    const globalGust = Math.sin(fxState.windPhase) * 0.36;
 
     for (let i = 0; i < fxState.parts.length; i++) {
       const p = fxState.parts[i];
-      c.save();
+      const half = p.drawSz * 0.5;
 
       if (effectId === 'petals') {
-        p.sway += 0.019; p.flip += p.vFlip; p.rot += p.vRot;
-        p.x += p.vx + Math.sin(p.sway) * 0.45 + globalGust * 0.4;
-        p.y += p.vy;
-        if (p.y > h + 30 || p.x < -40 || p.x > w + 40) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-        if (p.layer === 2) {
-          const g = c.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.sz * 1.3);
-          g.addColorStop(0, HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.45));
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.sz * 1.3, 0, Math.PI * 2); c.fill();
-        } else {
-          c.translate(p.x, p.y); c.rotate(p.rot);
-          c.scale(Math.max(0.24, Math.abs(Math.cos(p.flip))), 1);
-          drawGossamerSakuraPetal(c, p.sz, fxState.accentHex, p.alpha * (fxState.isDark ? 0.78 : 0.62), fxState.isDark);
+        p.sway += 0.019 * dt;
+        p.flip += p.vFlip * dt;
+        p.rot += p.vRot * dt;
+        p.x += (p.vx + Math.sin(p.sway) * 0.44 + globalGust * 0.4) * dt;
+        p.y += p.vy * dt;
+        if (p.y > h + 34 || p.x < -45 || p.x > w + 45) {
+          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
+          continue;
         }
+        c.save();
+        c.globalAlpha = p.alpha;
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        if (p.layer !== 2) c.scale(Math.max(0.24, Math.abs(Math.cos(p.flip))), 0.86 + 0.14 * Math.sin(p.flip));
+        c.drawImage(sps[p.spIdx] || sps[0], -half, -half, p.drawSz, p.drawSz);
+        c.restore();
       } else if (effectId === 'bigsnow') {
-        p.sway += 0.018; p.rot += p.vRot;
-        p.x += p.vx + Math.sin(p.sway) * p.swayAmp + globalGust;
-        p.y += p.vy * (0.88 + 0.16 * Math.cos(p.sway));
-        if (p.y > h + 36 || p.x < -50 || p.x > w + 50) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-        drawFluffyGooseSnow(c, p, fxState.isDark);
-      } else if (effectId === 'rain') {
-        p.x += p.vx; p.y += p.vy;
-        if (p.y > h + 35 || p.x < -50) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
-        const g = c.createLinearGradient(p.x, p.y, p.x + p.vx * 2, p.y + p.len);
-        const rCol = fxState.isDark ? ('rgba(205,225,255,' + p.alpha + ')') : HE.hexToRgbaStr(fxState.accentHex, p.alpha * 0.78);
-        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, rCol);
-        c.strokeStyle = g; c.lineWidth = p.isFar ? 0.75 : 1.15;
-        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.vx * 2, p.y + p.len); c.stroke();
-      } else if (effectId === 'dust') {
-        p.phase += p.vPhase;
-        p.x += p.vx + Math.sin(p.phase * 0.7) * 0.22;
-        p.y += p.vy;
-        if (p.y < -20 || p.x < -20 || p.x > w + 20) fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
-        const pulse = 0.25 + 0.75 * Math.pow(Math.abs(Math.sin(p.phase)), 1.4);
-        const curA = p.alpha * pulse;
-        const g = c.createRadialGradient(p.x, p.y, 0.2, p.x, p.y, p.sz * 2.4);
-        if (fxState.isDark) {
-          g.addColorStop(0, 'rgba(255, 248, 228, ' + curA.toFixed(3) + ')');
-          g.addColorStop(0.45, 'rgba(255, 232, 185, ' + (curA * 0.38).toFixed(3) + ')');
-        } else {
-          g.addColorStop(0, 'rgba(255, 255, 255, ' + Math.min(1, curA * 1.15).toFixed(3) + ')');
-          g.addColorStop(0.45, HE.hexToRgbaStr(fxState.accentHex, curA * 0.24));
+        p.sway += 0.018 * dt;
+        p.rot += p.vRot * dt;
+        p.x += (p.vx + Math.sin(p.sway) * p.swayAmp + globalGust) * dt;
+        p.y += p.vy * (0.88 + 0.15 * Math.cos(p.sway)) * dt;
+        if (p.y > h + 38 || p.x < -50 || p.x > w + 50) {
+          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
+          continue;
         }
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = g;
-        c.beginPath(); c.arc(p.x, p.y, p.sz * 2.4, 0, Math.PI * 2); c.fill();
+        c.save();
+        c.globalAlpha = p.alpha;
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        c.scale(1, p.squash);
+        c.drawImage(sps[p.layer] || sps[1], -half, -half, p.drawSz, p.drawSz);
+        c.restore();
+      } else if (effectId === 'rain') {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.y > h + 45 || p.x < -55) {
+          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false);
+          continue;
+        }
+        c.globalAlpha = p.alpha;
+        c.drawImage(sps[0], p.x - half, p.y - half, p.drawSz, p.drawSz);
+      } else if (effectId === 'dust') {
+        p.phase += p.vPhase * dt;
+        p.x += (p.vx + Math.sin(p.phase * 0.7) * 0.22) * dt;
+        p.y += p.vy * dt;
+        if (p.y < -24 || p.x < -24 || p.x > w + 24) {
+          fxState.parts[i] = spawnSingleParticle(effectId, w, h, false, p.layer);
+          continue;
+        }
+        const pulse = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(p.phase)), 1.4);
+        c.globalAlpha = p.alpha * pulse;
+        c.drawImage(sps[0], p.x - half, p.y - half, p.drawSz, p.drawSz);
       }
-      c.restore();
     }
+    c.globalAlpha = 1;
     fxState.rafId = requestAnimationFrame(tick);
   };
   fxState.rafId = requestAnimationFrame(tick);
@@ -440,7 +527,7 @@ HE.openCustomSkinWorkshopModal = function (onSavedCallback) {
     if (typeof onSavedCallback === 'function') onSavedCallback();
   });
 };
-// === [he_theater.js 上篇结束！回复“继续”获取下篇（WPS文档式搜索工具栏）即可完结] ===
+// === [he_theater.js 上篇替换结束！下面直接衔接原有的「// === [he_theater.js 中篇起点...」即可] ===
   // === [he_theater.js 中篇起点：紧接上篇末尾粘贴（WPS文档式两行搜索装帧栏 + 全屏阅读器）] ===
 
 let cachedStageSelection = '', selectionWatcherBound = false, cachedWheelImageData = null;
